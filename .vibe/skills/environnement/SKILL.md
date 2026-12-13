@@ -1,0 +1,47 @@
+---
+name: environnement
+description: Charge ce skill au moindre problème d'affichage, de démarrage, de GPU ou de clavier dans le projet lejeux (WSL2/WSLg, wgpu, winit) — avant de déboguer dans le code.
+---
+
+# Environnement lejeux — WSL2 / wgpu / winit
+
+## Contexte
+
+Windows + WSL2 (Kali), affichage via WSLg (Wayland). Rendu Vulkan via Mesa.
+Détails des décisions : voir DECISIONS.md.
+
+## Rendu GPU
+
+- **Pas de Dozen** (Vulkan→D3D12) dans les paquets Mesa de Kali : le rendu
+  passe par **lavapipe/llvmpipe** (logiciel, CPU). Suffisant pour le dev,
+  lent en charge ; ne pas en conclure que le moteur est lent.
+- La couche de validation Vulkan est installée
+  (`vulkan-validation-layers`) — les erreurs d'usage wgpu sont détectées en
+  build debug : les traiter, pas les filtrer.
+- Le warning `VK_EXT_physical_device_drm` manquant au démarrage est normal
+  sous lavapipe ; il disparaîtra avec un vrai GPU.
+
+## Affichage
+
+- **Fenêtre noire ou rien à l'écran** : bug connu du compositeur WSLg.
+  Solution vérifiée : **redémarrer WSL** (`wsl --shutdown` côté Windows) puis
+  relancer `cargo run`. Ne pas chercher un bug moteur d'abord.
+- Le pilote clavier de winit exige `libxkbcommon0` / `libxkbcommon-x11-0`
+  (installés).
+
+## Souris et clavier (winit)
+
+- Wayland n'émet pas `DeviceEvent::MouseMotion` : les deltas souris sont
+  calculés depuis `CursorMoved`. Fonctionne identiquement sous X11.
+- Les warnings Wayland internes (`sctk_adwaita`, `calloop`) sont filtrés par
+  défaut dans `main.rs` (`RUST_LOG` reste prioritaire pour déboguer).
+
+## Moteur
+
+- Ne jamais ajouter de dépendance sans justifier dans DECISIONS.md.
+- Pièges d'API consignés dans DECISIONS.md (Rapier 0.36 : PhysicsWorld,
+  glam natif ; gravité seulement en l'air ; scène physique = source de
+  vérité du visuel). Les consulter avant de « corriger » un comportement
+  qui a déjà coûté un débogage.
+- Portabilité desktop garantie ; WASM hors objectif — ne pas introduire de
+  code spécifique plateforme.
