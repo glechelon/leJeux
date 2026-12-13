@@ -14,7 +14,9 @@ glam = "0.33"
 bytemuck = { version = "1", features = ["derive"] }
 log = "0.4"
 env_logger = "0.11"
+anyhow = "1"
 rapier3d = "0.36"
+gltf = "1"
 cucumber = "0.23"
 tokio = "1"
 

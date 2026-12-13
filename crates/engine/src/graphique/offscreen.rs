@@ -77,7 +77,7 @@ impl HarnaisOffscreen {
                 passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
                 passe.set_index_buffer(
                     maillage.tampon_indices().slice(..),
-                    wgpu::IndexFormat::Uint16,
+                    maillage.format_indices(),
                 );
                 passe.set_bind_group(1, maillage.groupe_modele(), &[]);
                 passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);

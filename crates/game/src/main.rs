@@ -17,11 +17,12 @@ fn main() {
     let mut monde: Option<Monde> = None;
 
     engine::application::demarrer(
-        "Le Jeux — M2",
+        "Le Jeux — M3a",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, _temps| {
             let scene = scene.get_or_insert_with(|| {
                 Scene::construire(&contexte.device, contexte.disposition_modele())
+                    .expect("construction de la scène")
             });
             let monde = monde.get_or_insert_with(Monde::nouveau);
 

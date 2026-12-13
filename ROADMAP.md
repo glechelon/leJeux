@@ -28,11 +28,28 @@ collisions mur et caisses, caméra qui suit le personnage, visuel aligné
 sur la physique. Suite de tests : 8 TU, 3 scénarios cucumber en français,
 1 test de rendu offscreen — tous verts, clippy/fmt sans avertissement.
 
-## M3 — Scène cyberpunk + PNJ
-Premier environnement explorable, chargement glTF (assets), un ou deux PNJ
-avec dialogue minimal.
-**Critère :** la démo des étapes 1-5 de VISION.md tient debout dans la zone
-cyberpunk.
+## M3 — Scène cyberpunk + PNJ *(découpé en trois sous-jalons)*
+
+### M3a — Import glTF ✅ *(terminé 2026-12-13)*
+Dépendance `gltf`, chargement d'un modèle simple, conversion vers le format
+de maillage du moteur, affichage dans le pipeline actuel.
+**Critère :** un modèle glTF s'affiche correctement, test de rendu offscreen.
+**Vérifié en conditions réelles :** cube bleu glTF affiché avec ombrage
+cohérent (visuel seul — les colliders des modèles viendront avec le fichier
+de scène en M3b). Suite : 11 TU, 2 rendus offscreen, 3 scénarios cucumber.
+
+### M3b — Scène cyberpunk explorable ⬜
+Premier environnement : immeubles simples, ruelle, éclairage travaillé.
+Mix géométrie procédurale et modèles glTF. La scène physique reste la source
+de vérité des collisions — elle passe d'une const Rust à un fichier de scène
+RON dans `assets/scenes/` (validation du principe actée, format détaillé au
+démarrage du jalon).
+**Critère :** zone parcourable à pied, cohérence visuelle, collisions
+crédibles — vérifié en conditions réelles.
+
+### M3c — PNJ + dialogue minimal ⬜
+Un ou deux PNJ, interaction (touche E à proximité), boîte de dialogue simple.
+**Critère :** dialogue déclenché et affiché en jeu, scénario Gherkin vert.
 
 ## M4 — Transition + scène solarpunk
 Zone de transition, second environnement, continuité d'expérience.

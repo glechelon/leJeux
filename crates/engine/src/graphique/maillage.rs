@@ -47,6 +47,7 @@ impl Sommet {
 pub struct Maillage {
     sommets: wgpu::Buffer,
     indices: wgpu::Buffer,
+    format_indices: wgpu::IndexFormat,
     modele: wgpu::Buffer,
     groupe_modele: wgpu::BindGroup,
     pub nombre_indices: u32,
@@ -58,6 +59,37 @@ impl Maillage {
         disposition_modele: &wgpu::BindGroupLayout,
         sommets: &[Sommet],
         indices: &[u16],
+    ) -> Self {
+        Self::avec_tampons(
+            device,
+            disposition_modele,
+            sommets,
+            bytemuck::cast_slice(indices),
+            wgpu::IndexFormat::Uint16,
+        )
+    }
+
+    pub fn nouveau_u32(
+        device: &wgpu::Device,
+        disposition_modele: &wgpu::BindGroupLayout,
+        sommets: &[Sommet],
+        indices: &[u32],
+    ) -> Self {
+        Self::avec_tampons(
+            device,
+            disposition_modele,
+            sommets,
+            bytemuck::cast_slice(indices),
+            wgpu::IndexFormat::Uint32,
+        )
+    }
+
+    fn avec_tampons(
+        device: &wgpu::Device,
+        disposition_modele: &wgpu::BindGroupLayout,
+        sommets: &[Sommet],
+        indices_bruts: &[u8],
+        format_indices: wgpu::IndexFormat,
     ) -> Self {
         let modele = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("matrice modèle"),
@@ -81,12 +113,13 @@ impl Maillage {
             }),
             indices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("indices"),
-                contents: bytemuck::cast_slice(indices),
+                contents: indices_bruts,
                 usage: wgpu::BufferUsages::INDEX,
             }),
+            format_indices,
             modele,
             groupe_modele,
-            nombre_indices: indices.len() as u32,
+            nombre_indices: (indices_bruts.len() / taille_index(format_indices)) as u32,
         }
     }
 
@@ -96,6 +129,10 @@ impl Maillage {
             0,
             bytemuck::bytes_of(&modele.to_cols_array_2d()),
         );
+    }
+
+    pub(crate) fn format_indices(&self) -> wgpu::IndexFormat {
+        self.format_indices
     }
 
     pub(crate) fn tampon_sommets(&self) -> &wgpu::Buffer {
@@ -108,5 +145,12 @@ impl Maillage {
 
     pub(crate) fn groupe_modele(&self) -> &wgpu::BindGroup {
         &self.groupe_modele
+    }
+}
+
+fn taille_index(format: wgpu::IndexFormat) -> usize {
+    match format {
+        wgpu::IndexFormat::Uint16 => 2,
+        wgpu::IndexFormat::Uint32 => 4,
     }
 }

@@ -39,11 +39,13 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 
 | Module | Responsabilité |
 |---|---|
-| `engine::graphique` | Device wgpu, pipeline de rendu, maillages, depth buffer, harnais de rendu offscreen |
+| `engine::graphique` | Device wgpu, pipeline de rendu, maillages (u16/u32), depth buffer, harnais de rendu offscreen |
+| `engine::graphique::modele_gltf` | Chargement glTF → maillages + matrices locales (le format de fichier ne sort pas d'ici) |
 | `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
 | `game::simulation::schema` | Définition déclarative de la scène physique (sol, obstacles) |
-| `game::scene` | Maillages visuels correspondant à la scène physique |
+| `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF placés |
+| `assets/` | Fichiers de ressources (glTF pour l'instant), hors crates |
 
 Ce tableau est mis à jour à chaque jalon.

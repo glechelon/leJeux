@@ -143,6 +143,32 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   flèches) : la traduction touche→intention est une préoccupation de
   plateforme ; la simulation reçoit une structure `Entrees` abstraite.
 
+## 2026-12-13 — M3a : import glTF dans le moteur, sans textures
+
+- **`gltf` (crate engine)** : parsing glTF/GLB, Rust pur, référence de
+  l'écosystème. Entrée au moment prévu par la roadmap (assets).
+- **Le format de fichier ne traverse pas la frontière engine/game** :
+  `graphique::modele_gltf` produit des `Maillage` + matrices locales ; `game`
+  ne voit jamais les types glTF.
+- **Hiérarchie aplatie en matrices** : chaque primitive glTF devient un
+  sous-maillage avec sa matrice de nœuds composée au parent. Peaux et
+  animations ignorées (pas de besoin).
+- **Pas de textures en M3a** : la `base_color_factor` du matériau est cuite
+  dans la couleur des sommets (le pipeline actuel n'a pas de sampler). Un
+  modèle texturé s'affiche en couleurs plates ; le support réel des textures
+  viendra quand M3b en aura le besoin. Un avertissement est émis.
+- **`Maillage` accepte indices u16 ou u32** : les modèles réels dépassent
+  65 536 sommets. Le format d'index est porté par le maillage (les sites de
+  dessin ne codent plus `Uint16` en dur).
+- **Asset de test auto-produit** (`assets/cube_test.gltf`, buffer embarqué
+  en base64) : évite une dépendance réseau et un asset binaire tierce.
+  Résolution des chemins via `CARGO_MANIFEST_DIR` (le répertoire courant
+  varie selon d'où on lance cargo).
+- **Leçon de débogage** : un asset de test mal cuit (offsets bufferViews
+  erronés) donnait des indices absurdes → maillage invisible, sans erreur
+  GPU. Le TU qui vérifie les *valeurs* des indices (pas seulement leur
+  nombre) est ce qui a localisé le bug ; il reste en garde-fou.
+
 ## 2026-12-13 — Posture de portabilité
 
 - **Desktop natif (Linux/Windows/macOS) garanti par construction** : wgpu
