@@ -40,3 +40,13 @@ prématurée.
 L'API wgpu d'initialisation (adapter/device) est async. Le blocage est limité
 au démarrage ; `pollster` est la dépendance canonique minimale pour ça,
 préférée à un runtime async complet (tokio) ou à un polling fait main.
+
+## 2026-12-13 — Conventions de nommage et de commentaires
+
+- Identifiants en français sans accents pour tout ce qui nous appartient ;
+  les noms hérités de wgpu/winit restent en anglais pour rester alignés avec
+  la documentation officielle et les messages d'erreur.
+- Commentaires au strict minimum : le code s'exprime seul, la pédagogie vit
+  dans les échanges et DECISIONS.md.
+- Code M0 refactoré en conséquence et revérifié (build sans erreur ni
+  avertissement, rendu testé).

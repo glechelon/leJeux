@@ -30,7 +30,7 @@ crates/
 
 | Module | Responsabilité |
 |---|---|
-| `engine::graphics` | Device wgpu + surface de fenêtre, clear color, resize |
-| `engine::app` | Boucle d'événements winit, boucle de frames |
+| `engine::graphique` | Device wgpu + surface de fenêtre, clear color, resize |
+| `engine::application` | Boucle d'événements winit, boucle de frames |
 
 Ce tableau est mis à jour à chaque jalon.

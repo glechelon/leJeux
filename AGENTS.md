@@ -25,6 +25,19 @@ Règles impératives pour tout agent IA travaillant sur ce dépôt.
 - Dépendances : ajoute-les seulement au moment du besoin, justifie chaque
   ajout dans DECISIONS.md.
 
+## Conventions de code
+
+- **Nommage en français** (sans accents) pour tout ce qui nous appartient :
+  structs, méthodes, variables, modules, champs propres. Exemples :
+  `ContexteGraphique`, `demarrer`, `fenetre`, `couleur_fond`.
+- Les noms hérités des API externes (`device`, `queue`, `surface`, types
+  `wgpu::*`, `winit::*`) restent en anglais : les renommer créerait une
+  couche de traduction avec la documentation officielle.
+- **Commentaires au strict minimum** : le code doit exprimer son
+  fonctionnement. Pas de commentaires narratifs ; doc courte seulement sur
+  les abstractions non évidentes. Les explications pédagogiques vivent dans
+  les échanges et DECISIONS.md, pas dans le code.
+
 ## Qualité
 
 - Rust idiomatique et lisible ; erreurs gérées proprement, pas de
