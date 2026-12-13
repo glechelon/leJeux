@@ -1,0 +1,42 @@
+# DECISIONS
+
+Décisions structurantes, datées, avec leur raison. Une décision peut être
+révisée : on ajoute une entrée, on ne réécrit pas l'historique.
+
+## 2026-12-13 — Stack technique initiale
+
+- `wgpu` (rendu), `winit` (fenêtre), `glam` (math 3D) pour M0.
+- Raisons : standards de l'écosystème Rust, maintenancement actif,
+  exposition directe des concepts GPU (pédagogie recherchée).
+- **Différées jusqu'à besoin réel** : `rapier3d` (jalon personnage/collisions),
+  `gltf` + `serde`/`ron` (jalon assets), `kira` (jalon audio),
+  `egui` (éditeur/debug).
+- Règle : chaque dépendance est ajoutée quand elle devient nécessaire,
+  avec une entrée ici.
+
+## 2026-12-13 — Workspace `engine` + `game` dès le départ
+
+Deux crates plutôt qu'un seul : frontière de compilation explicite qui garantit
+l'indépendance moteur/jeu, pour un coût quasi nul (pas de traits ni de
+génériques pour l'instant). Réversible à faible coût si la séparation s'avère
+prématurée.
+
+## 2026-12-13 — Environnement de développement : WSL2
+
+- WSLg fournit l'affichage fenêtré et PulseAudio (audio OK pour plus tard).
+- Rendu GPU : pilote Vulkan requis. `mesa-vulkan-drivers` fournit Dozen
+  (Vulkan sur D3D12, GPU réel) et lavapipe (rendu logiciel, filet de sécurité).
+- **Verdict M0 (test réel) :** wgpu s'initialise et rend via **llvmpipe
+  (lavapipe, rendu logiciel CPU)**. Le pilote Dozen est absent des paquets
+  Mesa de Kali (pas d'ICD `dzn`), donc pas d'accès au GPU Windows pour
+  l'instant. Acceptable pour M0-M2 ; à réévaluer si les performances
+  deviennent un facteur (pistes : Mesa plus récent, ou ICD D3D12 de
+  Microsoft installé manuellement).
+- Manquait aussi `libxkbcommon0` / `libxkbcommon-x11-0` (requis par winit
+  pour le clavier) — installés.
+
+## 2026-12-13 — `pollster` pour l'initialisation GPU
+
+L'API wgpu d'initialisation (adapter/device) est async. Le blocage est limité
+au démarrage ; `pollster` est la dépendance canonique minimale pour ça,
+préférée à un runtime async complet (tokio) ou à un polling fait main.

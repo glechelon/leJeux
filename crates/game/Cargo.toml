@@ -1,0 +1,10 @@
+[package]
+name = "game"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+engine = { path = "../engine" }
+log = { workspace = true }
+env_logger = { workspace = true }

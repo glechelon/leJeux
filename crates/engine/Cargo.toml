@@ -1,0 +1,13 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wgpu = { workspace = true }
+winit = { workspace = true }
+log = { workspace = true }
+anyhow = "1"
+# block_on pour l'init GPU (async). Minuscule, usage limité au démarrage.
+pollster = "0.4"
