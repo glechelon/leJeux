@@ -36,6 +36,15 @@ Détails des décisions : voir DECISIONS.md.
 - Les warnings Wayland internes (`sctk_adwaita`, `calloop`) sont filtrés par
   défaut dans `main.rs` (`RUST_LOG` reste prioritaire pour déboguer).
 
+## Outils manquants du snapshot Kali
+
+- Pas de `rg` ni de `/usr/bin/time` : chercher avec `grep -rn`,
+  chronométrer avec `date +%s` (avant/après).
+- Pas de `mold` : le linker est **lld** (installé via apt, référencé dans
+  `.cargo/config.toml` par `-fuse-ld=lld`).
+- Toute compilation dépassant ~2 min passe en arrière-plan (process),
+  jamais en bloquant.
+
 ## Moteur
 
 - Ne jamais ajouter de dépendance sans justifier dans DECISIONS.md.

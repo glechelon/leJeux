@@ -1,0 +1,4 @@
+# Linker lld : réduit fortement le temps d'édition de liens des binaires
+# et tests. Nécessite le paquet lld (apt install lld).
+[target.'x86_64-unknown-linux-gnu']
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]
