@@ -103,3 +103,18 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
 - **Vérification visuelle automatique** (rendu offscreen + assertions sur
   pixels, steps cucumber) : mise en place à M2 avec la frontière
   simulation/rendu qui la rend possible.
+
+## 2026-12-13 — Posture de portabilité
+
+- **Desktop natif (Linux/Windows/macOS) garanti par construction** : wgpu
+  choisit le backend natif (Vulkan/DX12/Metal) automatiquement ; le code
+  ne fait aucune hypothèse de plateforme (vérifié jusqu'ici, à maintenir).
+- **WebAssembly hors objectif**, y compris pour la démo : il exigerait un
+  travail dédié (pas de `block_on` au navigateur, boucle d'événements
+  différente) sans bénéfice pour le projet.
+- Vigilances permanentes pour la préserver :
+  - `Features::empty()` / `Limits::default()` : ne demander que le minimum,
+    justifier chaque ajout ;
+  - present modes et formats : toujours prévoir un fallback ;
+  - assets : passer par un système d'assets, jamais de chemins absolus
+    (à partir du jalon glTF).
