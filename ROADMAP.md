@@ -55,7 +55,22 @@ incrémental ~45 s → 4 s).
 
 ### M3c — PNJ + dialogue minimal ⬜
 Un ou deux PNJ, interaction (touche E à proximité), boîte de dialogue simple.
+PNJ en géométrie simple colorée (mannequin) : l'objectif du jalon est la
+mécanique d'interaction, pas le look.
 **Critère :** dialogue déclenché et affiché en jeu, scénario Gherkin vert.
+
+### M3d — Modèles détaillés + matériaux ⬜
+Support des vrais modèles glTF : UV dans le vertex buffer, sampler + texture
+dans le pipeline WGSL, décodage d'image (`image`) pour les textures
+référencées. Affichage correct des `base_color_factor` par matériau (la
+couleur vient du matériau, le détail de la forme — l'esthétique toy-like
+n'exige pas de textures partout ; elles seront ajoutées si les assets le
+demandent). Sources d'assets : modèles stylisés gratuits (Kenney,
+Quaternius…) pour valider le pipeline, puis **production custom scriptée**
+(Blender headless via scripts Python versionnés dans le dépôt) — modèle
+itératif : script → vérification visuelle utilisateur → ajustement.
+**Critère :** un modèle multi-matériaux non cubique (ex. un PNJ ou une
+lampe) s'affiche fidèlement, test de rendu offscreen.
 
 ## M4 — Transition + scène solarpunk
 Zone de transition, second environnement, continuité d'expérience.
