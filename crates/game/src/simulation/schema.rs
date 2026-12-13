@@ -1,64 +1,185 @@
+use anyhow::Context;
 use glam::Vec3;
 use rapier3d::pipeline::PhysicsWorld;
 use rapier3d::prelude::{ColliderBuilder, RigidBodyBuilder};
+use serde::Deserialize;
 
-pub const DEMI_COTE_SOL: f32 = 8.0;
+pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
 
-/// Boîte alignée sur les axes : centre et demi-dimensions.
+#[derive(Deserialize)]
+#[serde(rename = "Scene", deny_unknown_fields)]
+struct DonneesScene {
+    sol: DonneesSol,
+    mur_reference: DonneesBoite,
+    boites: Vec<DonneesBoite>,
+    #[serde(default)]
+    modeles: Vec<DonneesModele>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Sol", deny_unknown_fields)]
+struct DonneesSol {
+    demi_dimensions: [f32; 3],
+    couleur: [f32; 4],
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Boite", deny_unknown_fields)]
+struct DonneesBoite {
+    centre: [f32; 3],
+    demi_dimensions: [f32; 3],
+    couleur: [f32; 4],
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Modele", deny_unknown_fields)]
+struct DonneesModele {
+    chemin: String,
+    position: [f32; 3],
+    #[serde(default)]
+    rotation_y_degres: f32,
+    demi_dimensions_collision: Option<[f32; 3]>,
+}
+
+#[derive(Clone, Copy)]
 pub struct Boite {
     pub centre: Vec3,
     pub demi_dimensions: Vec3,
+    pub couleur: [f32; 4],
 }
 
-pub const OBSTACLES: &[Boite] = &[
-    // Mur au nord du point de départ
-    Boite {
-        centre: Vec3::new(0.0, 1.0, -3.0),
-        demi_dimensions: Vec3::new(2.0, 1.0, 0.25),
-    },
-    // Quelques caisses
-    Boite {
-        centre: Vec3::new(2.0, 0.4, 1.0),
-        demi_dimensions: Vec3::new(0.4, 0.4, 0.4),
-    },
-    Boite {
-        centre: Vec3::new(-2.5, 0.4, 0.5),
-        demi_dimensions: Vec3::new(0.4, 0.4, 0.4),
-    },
-];
+pub struct Sol {
+    pub demi_dimensions: Vec3,
+    pub couleur: [f32; 4],
+}
 
-pub fn installer_scene(physique: &mut PhysicsWorld) {
+pub struct ModeleScene {
+    pub chemin: String,
+    pub position: Vec3,
+    pub rotation_y: f32,
+    pub demi_dimensions_collision: Option<Vec3>,
+}
+
+pub struct SceneDonnees {
+    pub sol: Sol,
+    pub mur_reference: Boite,
+    pub boites: Vec<Boite>,
+    pub modeles: Vec<ModeleScene>,
+}
+
+impl SceneDonnees {
+    pub fn embarquee() -> &'static str {
+        include_str!("../../../../assets/scenes/cyberpunk.ron")
+    }
+
+    pub fn analyser(texte: &str) -> anyhow::Result<Self> {
+        let donnees: DonneesScene =
+            ron::from_str(texte).map_err(|e| anyhow::anyhow!("scène illisible: {e}"))?;
+        Ok(Self {
+            sol: Sol {
+                demi_dimensions: donnees.sol.demi_dimensions.into(),
+                couleur: donnees.sol.couleur,
+            },
+            mur_reference: Boite::depuis(&donnees.mur_reference),
+            boites: donnees.boites.iter().map(Boite::depuis).collect(),
+            modeles: donnees
+                .modeles
+                .iter()
+                .map(|m| ModeleScene {
+                    chemin: m.chemin.clone(),
+                    position: m.position.into(),
+                    rotation_y: m.rotation_y_degres.to_radians(),
+                    demi_dimensions_collision: m.demi_dimensions_collision.map(Into::into),
+                })
+                .collect(),
+        })
+    }
+
+    pub fn charger() -> anyhow::Result<Self> {
+        let chemin = engine::graphique::chemin_asset(CHEMIN_SCENE);
+        let texte = std::fs::read_to_string(&chemin)
+            .with_context(|| format!("lecture de {}", chemin.display()))?;
+        Self::analyser(&texte)
+    }
+}
+
+impl Boite {
+    fn depuis(donnees: &DonneesBoite) -> Self {
+        Self {
+            centre: donnees.centre.into(),
+            demi_dimensions: donnees.demi_dimensions.into(),
+            couleur: donnees.couleur,
+        }
+    }
+}
+
+pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
     let corps_sol = physique.bodies.insert(
         RigidBodyBuilder::fixed()
-            .translation(Vec3::new(0.0, -0.5, 0.0))
+            .translation(Vec3::new(0.0, -scene.sol.demi_dimensions.y, 0.0))
             .build(),
     );
     physique.colliders.insert_with_parent(
-        ColliderBuilder::cuboid(DEMI_COTE_SOL, 0.5, DEMI_COTE_SOL),
+        ColliderBuilder::cuboid(
+            scene.sol.demi_dimensions.x,
+            scene.sol.demi_dimensions.y,
+            scene.sol.demi_dimensions.z,
+        ),
         corps_sol,
         &mut physique.bodies,
     );
 
-    for boite in OBSTACLES {
-        let corps = physique
-            .bodies
-            .insert(RigidBodyBuilder::fixed().translation(boite.centre).build());
-        physique.colliders.insert_with_parent(
-            ColliderBuilder::cuboid(
-                boite.demi_dimensions.x,
-                boite.demi_dimensions.y,
-                boite.demi_dimensions.z,
-            ),
-            corps,
-            &mut physique.bodies,
-        );
+    for boite in scene.toutes_les_boites_solides() {
+        ajouter_cuboid_fixe(physique, boite.centre, boite.demi_dimensions);
+    }
+
+    for modele in &scene.modeles {
+        if let Some(demi_dimensions) = modele.demi_dimensions_collision {
+            ajouter_cuboid_fixe(physique, modele.position, demi_dimensions);
+        }
     }
 }
 
-/// Distance horizontale du point donné à la face sud du mur (le premier
-/// obstacle de OBSTACLES), celle que croise un personnage venant du sud.
-pub fn distance_mur(position: Vec3) -> f32 {
-    let mur = &OBSTACLES[0];
+fn ajouter_cuboid_fixe(physique: &mut PhysicsWorld, centre: Vec3, demi_dimensions: Vec3) {
+    let corps = physique
+        .bodies
+        .insert(RigidBodyBuilder::fixed().translation(centre).build());
+    physique.colliders.insert_with_parent(
+        ColliderBuilder::cuboid(demi_dimensions.x, demi_dimensions.y, demi_dimensions.z),
+        corps,
+        &mut physique.bodies,
+    );
+}
+
+impl SceneDonnees {
+    pub fn toutes_les_boites_solides(&self) -> impl Iterator<Item = &Boite> {
+        std::iter::once(&self.mur_reference).chain(self.boites.iter())
+    }
+}
+
+/// Distance horizontale du point donné à la face sud du mur de référence,
+/// celle que croise un personnage venant du sud.
+pub fn distance_mur(position: Vec3, mur: &Boite) -> f32 {
     let limite = mur.centre.z + mur.demi_dimensions.z;
     (position.z - limite).abs()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_scene_embarquee_est_valide() {
+        let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+        assert!(scene.boites.len() >= 8, "ruelle peuplée");
+        assert!(!scene.modeles.is_empty(), "au moins un modèle glTF placé");
+    }
+
+    #[test]
+    fn le_mur_de_reference_bloque_le_nord() {
+        let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+        let mur = &scene.mur_reference;
+        assert!(mur.centre.z < 0.0, "mur au nord du départ");
+        assert!(mur.demi_dimensions.x >= 3.0, "mur plus large que la ruelle");
+    }
 }

@@ -1,7 +1,6 @@
 use engine::camera::CameraOrbitale;
 use engine::graphique::HarnaisOffscreen;
 use game::scene::Scene;
-use game::simulation::Monde;
 use glam::Vec3;
 
 async fn creer_device() -> (wgpu::Device, wgpu::Queue) {
@@ -27,6 +26,18 @@ async fn creer_device() -> (wgpu::Device, wgpu::Queue) {
         .expect("device test")
 }
 
+fn monde_de_test() -> game::simulation::Monde {
+    use game::simulation::schema::SceneDonnees;
+    let donnees = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    game::simulation::Monde::nouveau(&donnees)
+}
+
+fn scene_de_test(device: &wgpu::Device, disposition: &wgpu::BindGroupLayout) -> Scene {
+    use game::simulation::schema::SceneDonnees;
+    let donnees = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    Scene::construire(&donnees, device, disposition).expect("construction de la scène")
+}
+
 fn est_orange(p: [u8; 4]) -> bool {
     p[0] > 200 && (140..210).contains(&p[1]) && (80..160).contains(&p[2]) && p[3] == 255
 }
@@ -39,10 +50,9 @@ fn est_bleu_glt(p: [u8; 4]) -> bool {
 fn le_personnage_est_rendu_au_centre_de_l_ecran() {
     let (device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
-    let scene =
-        Scene::construire(&device, harnais.disposition_modele()).expect("construction de la scène");
+    let scene = scene_de_test(&device, harnais.disposition_modele());
 
-    let mut monde = Monde::nouveau();
+    let mut monde = monde_de_test();
     let entrees = game::simulation::Entrees::default();
     monde.mettre_a_jour(1.0 / 60.0, &entrees);
     let position = monde.position_personnage();
@@ -68,8 +78,7 @@ fn le_personnage_est_rendu_au_centre_de_l_ecran() {
 fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
     let (device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
-    let scene =
-        Scene::construire(&device, harnais.disposition_modele()).expect("construction de la scène");
+    let scene = scene_de_test(&device, harnais.disposition_modele());
 
     let position_cube = Vec3::new(2.5, 0.5, -3.0);
     let mut camera = CameraOrbitale::nouvelle(position_cube, 4.0);

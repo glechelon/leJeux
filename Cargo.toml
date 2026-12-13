@@ -17,11 +17,18 @@ env_logger = "0.11"
 anyhow = "1"
 rapier3d = "0.36"
 gltf = "1"
+# Scènes déclaratives (M3b) : désérialisation du fichier de scène.
+serde = { version = "1", features = ["derive"] }
+ron = "0.8"
 cucumber = "0.23"
 tokio = "1"
 
 [profile.dev]
 opt-level = 1
+# Line tables seulement : backtraces lisibles, codegen nettement moins cher
+# que la debuginfo complète. Passer à debug = 2 ponctuellement pour déboguer.
+debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3
+debug = false

@@ -1,0 +1,38 @@
+// Ruelle cyberpunk — source de vérité du visuel ET des collisions.
+// Toutes les dimensions sont des demi-dimensions (moitié de la taille totale).
+// En RON, un tableau de taille fixe s'écrit comme un tuple : (x, y, z).
+Scene(
+    sol: Sol(
+        demi_dimensions: (12.0, 0.5, 12.0),
+        couleur: (0.16, 0.17, 0.19, 1.0),
+    ),
+    mur_reference: Boite(
+        centre: (0.0, 1.5, -5.5),
+        demi_dimensions: (3.0, 1.5, 0.3),
+        couleur: (0.20, 0.22, 0.26, 1.0),
+    ),
+    boites: [
+        // Rangée ouest
+        Boite(centre: (-6.0, 2.0, -7.5), demi_dimensions: (2.0, 2.0, 2.5), couleur: (0.13, 0.15, 0.19, 1.0)),
+        Boite(centre: (-7.5, 3.0, -2.5), demi_dimensions: (2.5, 3.0, 2.5), couleur: (0.15, 0.17, 0.21, 1.0)),
+        Boite(centre: (-6.5, 2.5, 2.5),  demi_dimensions: (2.0, 2.5, 2.5), couleur: (0.12, 0.14, 0.18, 1.0)),
+        Boite(centre: (-8.0, 3.5, 7.5),  demi_dimensions: (2.5, 3.5, 2.5), couleur: (0.14, 0.16, 0.20, 1.0)),
+        // Rangée est
+        Boite(centre: (6.5, 2.5, -6.5), demi_dimensions: (2.0, 2.5, 3.0), couleur: (0.16, 0.14, 0.13, 1.0)),
+        Boite(centre: (7.5, 3.5, -1.0), demi_dimensions: (2.5, 3.5, 2.0), couleur: (0.13, 0.15, 0.19, 1.0)),
+        Boite(centre: (6.0, 2.0, 3.5),  demi_dimensions: (2.0, 2.0, 2.0), couleur: (0.17, 0.19, 0.23, 1.0)),
+        Boite(centre: (7.0, 4.0, 8.0),  demi_dimensions: (2.5, 4.0, 2.5), couleur: (0.12, 0.14, 0.18, 1.0)),
+        // Caisses et débris dans la ruelle
+        Boite(centre: (1.8, 0.4, 2.0),    demi_dimensions: (0.4, 0.4, 0.4),   couleur: (0.30, 0.24, 0.16, 1.0)),
+        Boite(centre: (1.8, 1.1, 2.0),    demi_dimensions: (0.3, 0.3, 0.3),   couleur: (0.32, 0.26, 0.18, 1.0)),
+        Boite(centre: (-2.0, 0.35, -1.5), demi_dimensions: (0.35, 0.35, 0.35), couleur: (0.28, 0.22, 0.15, 1.0)),
+        Boite(centre: (-1.2, 0.3, 4.0),   demi_dimensions: (0.5, 0.3, 0.5),   couleur: (0.24, 0.20, 0.16, 1.0)),
+    ],
+    modeles: [
+        Modele(
+            chemin: "cube_test.gltf",
+            position: (2.5, 0.5, -3.0),
+            demi_dimensions_collision: Some((0.5, 0.5, 0.5)),
+        ),
+    ],
+)

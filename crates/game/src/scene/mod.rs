@@ -3,21 +3,23 @@ mod geometrie;
 use anyhow::Context;
 use glam::{Mat4, Vec3};
 
+use crate::simulation::schema::SceneDonnees;
 use engine::graphique::{chemin_asset, Maillage, ModeleGltf};
 
+use crate::simulation::personnage::DEMI_HAUTEUR;
+
 const COTE_PERSONNAGE: f32 = 0.6;
-const POSITION_CUBE_GLT: Vec3 = Vec3::new(2.5, 0.5, -3.0);
 
 pub struct Scene {
     pub personnage: Maillage,
-    pub sol: Maillage,
-    pub obstacles: Vec<Maillage>,
-    positions_obstacles: Vec<Vec3>,
-    cube_gltf: ModeleGltf,
+    sol: Maillage,
+    boites: Vec<(Maillage, Vec3)>,
+    modeles: Vec<(ModeleGltf, Vec3, f32)>,
 }
 
 impl Scene {
     pub fn construire(
+        scene: &SceneDonnees,
         device: &wgpu::Device,
         disposition_modele: &wgpu::BindGroupLayout,
     ) -> anyhow::Result<Self> {
@@ -30,48 +32,50 @@ impl Scene {
             &indices_personnage,
         );
 
-        let (sommets_sol, indices_sol) =
-            geometrie::geometrie_plan(16.0, 16.0, [0.55, 0.58, 0.50, 1.0]);
+        let (sommets_sol, indices_sol) = geometrie::geometrie_plan(
+            scene.sol.demi_dimensions.x * 2.0,
+            scene.sol.demi_dimensions.z * 2.0,
+            scene.sol.couleur,
+        );
         let sol = Maillage::nouveau(device, disposition_modele, &sommets_sol, &indices_sol);
 
-        let mut obstacles = Vec::new();
-        let mut positions_obstacles = Vec::new();
-        for boite in crate::simulation::schema::OBSTACLES {
+        let mut boites = Vec::new();
+        for boite in scene.toutes_les_boites_solides() {
             let (sommets, indices) =
-                geometrie::geometrie_cube(boite.demi_dimensions * 2.0, [0.42, 0.38, 0.34, 1.0]);
-            obstacles.push(Maillage::nouveau(
-                device,
-                disposition_modele,
-                &sommets,
-                &indices,
-            ));
-            positions_obstacles.push(boite.centre);
+                geometrie::geometrie_cube(boite.demi_dimensions * 2.0, boite.couleur);
+            let maillage = Maillage::nouveau(device, disposition_modele, &sommets, &indices);
+            boites.push((maillage, boite.centre));
         }
 
-        let cube_gltf =
-            ModeleGltf::charger(&chemin_asset("cube_test.gltf"), device, disposition_modele)
-                .context("chargement du cube glTF de test")?;
+        let mut modeles = Vec::new();
+        for modele in &scene.modeles {
+            let chemin = chemin_asset(&modele.chemin);
+            let gltf = ModeleGltf::charger(&chemin, device, disposition_modele)
+                .with_context(|| format!("chargement du modèle {}", modele.chemin))?;
+            modeles.push((gltf, modele.position, modele.rotation_y));
+        }
 
         Ok(Self {
             personnage,
             sol,
-            obstacles,
-            positions_obstacles,
-            cube_gltf,
+            boites,
+            modeles,
         })
     }
 
-    pub fn maillages(&self, position_personnage: Vec3) -> Vec<(&Maillage, glam::Mat4)> {
-        let position_visuelle = position_personnage
-            - Vec3::Y * (crate::simulation::personnage::DEMI_HAUTEUR - COTE_PERSONNAGE / 2.0);
-        let modele_personnage = glam::Mat4::from_translation(position_visuelle);
-        let mut rendus = vec![(&self.sol, glam::Mat4::IDENTITY)];
-        for (obstacle, position) in self.obstacles.iter().zip(&self.positions_obstacles) {
-            rendus.push((obstacle, glam::Mat4::from_translation(*position)));
+    pub fn maillages(&self, position_personnage: Vec3) -> Vec<(&Maillage, Mat4)> {
+        let position_visuelle =
+            position_personnage - Vec3::Y * (DEMI_HAUTEUR - COTE_PERSONNAGE / 2.0);
+        let modele_personnage = Mat4::from_translation(position_visuelle);
+        let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
+        for (maillage, centre) in &self.boites {
+            rendus.push((maillage, Mat4::from_translation(*centre)));
         }
-        for (maillage, locale) in self.cube_gltf.sous_maillages() {
-            let monde = Mat4::from_translation(POSITION_CUBE_GLT) * *locale;
-            rendus.push((maillage, monde));
+        for (modele, position, rotation_y) in &self.modeles {
+            let monde = Mat4::from_translation(*position) * Mat4::from_rotation_y(*rotation_y);
+            for (maillage, locale) in modele.sous_maillages() {
+                rendus.push((maillage, monde * *locale));
+            }
         }
         rendus.push((&self.personnage, modele_personnage));
         rendus

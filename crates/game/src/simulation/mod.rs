@@ -21,14 +21,15 @@ pub struct Monde {
     physique: MondePhysique,
     controleur: KinematicCharacterController,
     personnage: personnage::Personnage,
+    mur_reference: schema::Boite,
     pub azimut_camera: f32,
 }
 
 impl Monde {
-    pub fn nouveau() -> Self {
+    pub fn nouveau(scene: &schema::SceneDonnees) -> Self {
         let mut physique = MondePhysique::new();
 
-        schema::installer_scene(&mut physique);
+        schema::installer_scene(scene, &mut physique);
         let personnage = personnage::Personnage::nouveau(
             &mut physique,
             Vec3::new(0.0, personnage::DEMI_HAUTEUR, 0.0),
@@ -38,6 +39,7 @@ impl Monde {
             physique,
             controleur: KinematicCharacterController::default(),
             personnage,
+            mur_reference: scene.mur_reference,
             azimut_camera: 0.0,
         }
     }
@@ -66,6 +68,6 @@ impl Monde {
     }
 
     pub fn distance_personnage_mur(&self) -> f32 {
-        schema::distance_mur(self.position_personnage())
+        schema::distance_mur(self.position_personnage(), &self.mur_reference)
     }
 }

@@ -169,6 +169,45 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   GPU. Le TU qui vérifie les *valeurs* des indices (pas seulement leur
   nombre) est ce qui a localisé le bug ; il reste en garde-fou.
 
+## 2026-12-13 — M3b : scène déclarée en RON, colliders explicites
+
+- **`serde` + `ron` ajoutés côté `game` seulement** : le format de fichier
+  est une affaire de contenu de jeu ; `engine` n'en sait rien. DTO
+  (`DonneesScene`…) renommés par serde vers `Scene`, `Sol`, `Boite`,
+  `Modele` dans le fichier, avec `deny_unknown_fields` (une faute de
+  frappe dans le RON est une erreur, pas un silence).
+- **Conventions RON apprises à l'usage** : un tableau serde de taille
+  fixe `[f32; 3]` s'écrit comme un tuple `(x, y, z)` dans le fichier ;
+  `Option` s'écrit `Some(...)` explicitement (pas de `null` implicite).
+- **Colliders des modèles glTF déclarés explicitement dans la scène**
+  (option `collision = Some((dx, dy, dz))`) plutôt que générés
+  automatiquement (hull convexe) : le créateur de niveau sait ce qui doit
+  bloquer ; l'auto-génération reviendra si le besoin devient réel.
+- **Scène embarquée pour les tests headless** : `embarquee()` via
+  `include_str!` sur le vrai fichier — les TU et cucumber testent le
+  même contenu que le jeu, sans toucher au disque ni au chemin d'assets.
+
+## 2026-12-13 — Optimisation du temps de compilation
+
+Mesures (`cargo test --timings`) : la pile wgpu + naga représentait ~90 %
+du coût des builds de dépendances ; l'essentiel du coût des runs
+incrémentaux était l'édition de liens.
+
+- **`debug = "line-tables-only"`** (notre code) et **`debug = false`**
+  (dépendances) dans `[profile.dev]` : la debuginfo complète à
+  `opt-level = 3` est un coût majeur de codegen. Compromis assumé : pas de
+  pas-à-pas dans les deps (backtraces restent lisibles) ; `debug = 2`
+  ponctuellement si besoin.
+- **`opt-level = 3` des deps conservé** : c'est lui qui garde rapier et le
+  rendu rapides dans les tests ; baisser aurait économisé peu de compilation.
+- **Linker `lld`** (`.cargo/config.toml`, `-fuse-ld=lld`) : mold n'est pas
+  packagé dans le snapshot Kali ; lld donne l'essentiel du gain.
+- **Résultat** : run incrémental complet `cargo test` passé de ~45-50 s à
+  **4 s**. Le build à froid complet (369 unités, ~14 min) n'arrive qu'aux
+  changements de dépendances.
+- **Workflow** : `cargo check` entre deux édits (pas de codegen), `cargo test`
+  pour la vérification complète.
+
 ## 2026-12-13 — Posture de portabilité
 
 - **Desktop natif (Linux/Windows/macOS) garanti par construction** : wgpu

@@ -2,7 +2,6 @@ use glam::Vec3;
 
 use engine::application::EntreesClavier;
 use engine::camera::CameraOrbitale;
-use game::scene::Scene;
 use game::simulation::{Entrees, Monde};
 
 const DT: f32 = 1.0 / 60.0;
@@ -13,18 +12,24 @@ fn main() {
     )
     .init();
 
-    let mut scene: Option<Scene> = None;
+    let mut scene: Option<game::scene::Scene> = None;
     let mut monde: Option<Monde> = None;
+    let donnees_scene = game::simulation::schema::SceneDonnees::charger()
+        .expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
-        "Le Jeux — M3a",
+        "Le Jeux — M3b",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, _temps| {
             let scene = scene.get_or_insert_with(|| {
-                Scene::construire(&contexte.device, contexte.disposition_modele())
-                    .expect("construction de la scène")
+                game::scene::Scene::construire(
+                    &donnees_scene,
+                    &contexte.device,
+                    contexte.disposition_modele(),
+                )
+                .expect("construction de la scène")
             });
-            let monde = monde.get_or_insert_with(Monde::nouveau);
+            let monde = monde.get_or_insert_with(|| Monde::nouveau(&donnees_scene));
 
             monde.azimut_camera = camera.azimut();
             monde.mettre_a_jour(DT, &vers_entrees(entrees));

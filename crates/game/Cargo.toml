@@ -24,6 +24,8 @@ rapier3d = { workspace = true }
 log = { workspace = true }
 env_logger = { workspace = true }
 anyhow = { workspace = true }
+serde = { workspace = true }
+ron = { workspace = true }
 pollster = "0.4"
 
 [dev-dependencies]

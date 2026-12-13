@@ -1,6 +1,13 @@
 use super::*;
 
+use super::schema::SceneDonnees;
+
 const DT: f32 = 1.0 / 60.0;
+
+fn monde_neuf() -> Monde {
+    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    Monde::nouveau(&scene)
+}
 
 fn avancer_pendant(monde: &mut Monde, secondes: f32) {
     let entrees = Entrees {
@@ -15,7 +22,7 @@ fn avancer_pendant(monde: &mut Monde, secondes: f32) {
 
 #[test]
 fn le_personnage_avance_vers_le_nord() {
-    let mut monde = Monde::nouveau();
+    let mut monde = monde_neuf();
     let position_initiale = monde.position_personnage();
 
     avancer_pendant(&mut monde, 1.0);
@@ -30,7 +37,7 @@ fn le_personnage_avance_vers_le_nord() {
 
 #[test]
 fn le_personnage_reste_au_sol() {
-    let mut monde = Monde::nouveau();
+    let mut monde = monde_neuf();
 
     avancer_pendant(&mut monde, 2.0);
 
@@ -40,7 +47,7 @@ fn le_personnage_reste_au_sol() {
 
 #[test]
 fn le_personnage_ne_traverse_pas_le_mur() {
-    let mut monde = Monde::nouveau();
+    let mut monde = monde_neuf();
 
     avancer_pendant(&mut monde, 3.0);
 
@@ -53,7 +60,7 @@ fn le_personnage_ne_traverse_pas_le_mur() {
 
 #[test]
 fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
-    let mut monde = Monde::nouveau();
+    let mut monde = monde_neuf();
     monde.teleporter_personnage(glam::Vec3::new(0.0, 5.0, 0.0));
 
     let entrees = Entrees::default();

@@ -38,7 +38,7 @@ de maillage du moteur, affichage dans le pipeline actuel.
 cohérent (visuel seul — les colliders des modèles viendront avec le fichier
 de scène en M3b). Suite : 11 TU, 2 rendus offscreen, 3 scénarios cucumber.
 
-### M3b — Scène cyberpunk explorable ⬜
+### M3b — Scène cyberpunk explorable ✅ *(terminé 2026-12-13)*
 Premier environnement : immeubles simples, ruelle, éclairage travaillé.
 Mix géométrie procédurale et modèles glTF. La scène physique reste la source
 de vérité des collisions — elle passe d'une const Rust à un fichier de scène
@@ -46,6 +46,12 @@ RON dans `assets/scenes/` (validation du principe actée, format détaillé au
 démarrage du jalon).
 **Critère :** zone parcourable à pied, cohérence visuelle, collisions
 crédibles — vérifié en conditions réelles.
+**Vérifié en conditions réelles :** ruelle bordée d'immeubles, caisses,
+cube glTF avec collision, mur de référence nommé au nord — visuel et
+physique alignés. Suite : 7 TU engine, 6 TU game (dont 2 parsing RON),
+2 rendus offscreen, 3 scénarios cucumber — tous verts, clippy/fmt sans
+avertissement. Temps de compilation optimisé au passage (`cargo test`
+incrémental ~45 s → 4 s).
 
 ### M3c — PNJ + dialogue minimal ⬜
 Un ou deux PNJ, interaction (touche E à proximité), boîte de dialogue simple.
