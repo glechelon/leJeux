@@ -27,13 +27,12 @@ impl CameraOrbitale {
 
     pub fn orbiter(&mut self, delta_azimut: f32, delta_elevation: f32) {
         self.azimut += delta_azimut;
-        self.elevation = (self.elevation + delta_elevation)
-            .clamp(self.elevation_min, self.elevation_max);
+        self.elevation =
+            (self.elevation + delta_elevation).clamp(self.elevation_min, self.elevation_max);
     }
 
     pub fn zoomer(&mut self, delta: f32) {
-        self.distance =
-            (self.distance + delta).clamp(self.distance_min, self.distance_max);
+        self.distance = (self.distance + delta).clamp(self.distance_min, self.distance_max);
     }
 
     pub fn position(&self) -> Vec3 {

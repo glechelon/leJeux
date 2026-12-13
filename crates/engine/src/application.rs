@@ -9,8 +9,7 @@ use winit::window::{Window, WindowId};
 use crate::camera::CameraOrbitale;
 use crate::graphique::ContexteGraphique;
 
-pub type FermetureImage<'a> =
-    Box<dyn FnMut(&mut ContexteGraphique, &CameraOrbitale, f64) + 'a>;
+pub type FermetureImage<'a> = Box<dyn FnMut(&mut ContexteGraphique, &CameraOrbitale, f64) + 'a>;
 
 pub fn demarrer(
     titre: &str,
@@ -54,8 +53,7 @@ impl Application<'_> {
     }
 
     fn gerer_bouton_souris(&mut self, etat: ElementState, bouton: MouseButton) {
-        self.souris_pressee =
-            etat == ElementState::Pressed && bouton == MouseButton::Left;
+        self.souris_pressee = etat == ElementState::Pressed && bouton == MouseButton::Left;
         if self.souris_pressee {
             self.position_curseur = None;
         }

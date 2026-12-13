@@ -92,3 +92,14 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   le moteur rend des maillages, il ne connaît pas de primitives.
 - Les maillages sont créés à la première frame (le device n'existe qu'après
   l'init GPU, qui est async).
+
+## 2026-12-13 — Outillage qualité
+
+- **`cargo clippy` + `cargo fmt`** : zéro avertissement exigé à chaque jalon.
+- **`cargo-llvm-cov`** pour la couverture. Bilan M1 : 91,9 % sur la logique
+  pure (camera.rs), 0 % sur le câblage GPU/événements — attendu, ce code se
+  vérifie par le rendu. La couverture n'est une métrique utile que sur la
+  logique de simulation (à partir de M2).
+- **Vérification visuelle automatique** (rendu offscreen + assertions sur
+  pixels, steps cucumber) : mise en place à M2 avec la frontière
+  simulation/rendu qui la rend possible.

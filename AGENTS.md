@@ -47,6 +47,10 @@ Règles impératives pour tout agent IA travaillant sur ce dépôt.
   vérifiée.** Un test non exécuté est un test échoué.
 - Ne comble pas un écart avec le résultat attendu en modifiant la
   spécification.
+- Vérifications systématiques après chaque changement :
+  `cargo fmt`, `cargo clippy` (zéro avertissement attendu), `cargo test`.
+  Couverture quand utile : `cargo llvm-cov --summary-only` — elle n'a de
+  sens que sur la logique pure, pas sur le câblage GPU/événements.
 
 ## Pédagogie
 
