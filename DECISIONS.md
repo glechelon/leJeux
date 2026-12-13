@@ -104,6 +104,45 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   pixels, steps cucumber) : mise en place à M2 avec la frontière
   simulation/rendu qui la rend possible.
 
+## 2026-12-13 — M2 : personnage kinematique Rapier, pas de corps dynamique
+
+- `rapier3d` 0.36 : le personnage est un corps **kinematique position-based**
+  déplacé par `KinematicCharacterController::move_shape` (casting de forme,
+  glissement, détection d'appui au sol). Un corps dynamique avec capsule
+  aurait posé des problèmes de rotation/friction non désirés pour un
+  contrôleur de jeu.
+- **Gravité gérée manuellement** (constante du jeu, non celle de Rapier) :
+  elle ne s'applique qu'en l'air. Au sol, déplacement souhaité nul → le
+  contrôleur dé-pénètre proprement. Appliquer la gravité en permanence
+  provoquait un enfoncement progressif dans le sol (le contrôleur ne
+  dé-pénètre que si le déplacement demandé est quasi nul) — bug détecté
+  par le TU de chute, corrigé par cette règle.
+- **Glissement de version API** : Rapier 0.36 a remplacé `World` par
+  `PhysicsWorld` et utilise `glam` nativement (`Vector = Vec3`, `Pose`),
+  ce qui élimine toute conversion nalgebra. `glam` du workspace aligné sur
+  0.33 pour n'avoir qu'une seule version. wgpu attend un NDC Z∈[0,1] :
+  matrices de projection de `glam::camera::rh::proj::directx`.
+- **La scène physique (`simulation::schema`) est la source de vérité** :
+  la scène visuelle (`scene.rs`) en dérive ses maillages, dimensions et
+  positions. Une première version où les obstacles visuels restaient à
+  l'origine cachait le personnage — détecté par le test de rendu offscreen,
+  d'où l'intérêt de ce test dès M2.
+
+## 2026-12-13 — M2 : stratégie de test effective
+
+- **TU simulation** (`game/src/simulation/tests.rs`) : 4 tests headless
+  (avancer, rester au sol, mur, chute + atterrissage après téléportation).
+- **Cucumber en français** (`# language: fr` supporté nativement par le
+  parseur gherkin) : `tests/features/deplacement.feature`, 3 scénarios,
+  harnais `tests/cucumber.rs` avec `harness = false` (le harnais libtest de
+  Cargo écraserait sinon le `main` de cucumber).
+- **Rendu offscreen** (`tests/rendu.rs`) : device headless (lavapipe),
+  rendu 640×360, assertions sur les pixels orange du personnage. Couvre le
+  câblage GPU que ni les TU ni cucumber n'atteignent.
+- **Entrées clavier dans `engine`** (`EntreesClavier`, ZQSD + WASD +
+  flèches) : la traduction touche→intention est une préoccupation de
+  plateforme ; la simulation reçoit une structure `Entrees` abstraite.
+
 ## 2026-12-13 — Posture de portabilité
 
 - **Desktop natif (Linux/Windows/macOS) garanti par construction** : wgpu

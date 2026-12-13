@@ -9,7 +9,8 @@ use winit::window::{Window, WindowId};
 use crate::camera::CameraOrbitale;
 use crate::graphique::ContexteGraphique;
 
-pub type FermetureImage<'a> = Box<dyn FnMut(&mut ContexteGraphique, &CameraOrbitale, f64) + 'a>;
+pub type FermetureImage<'a> =
+    Box<dyn FnMut(&mut ContexteGraphique, &mut CameraOrbitale, &EntreesClavier, f64) + 'a>;
 
 pub fn demarrer(
     titre: &str,
@@ -26,12 +27,43 @@ pub fn demarrer(
         contexte: None,
         souris_pressee: false,
         position_curseur: None,
+        entrees: EntreesClavier::default(),
         fermeture,
         debut: std::time::Instant::now(),
     };
 
     boucle.run_app(&mut application)?;
     Ok(())
+}
+
+#[derive(Default, Clone, Copy)]
+pub struct EntreesClavier {
+    pub avancer: bool,
+    pub reculer: bool,
+    pub gauche: bool,
+    pub droite: bool,
+}
+
+impl EntreesClavier {
+    fn definir(&mut self, touche: &Key, pressée: bool) {
+        match touche {
+            Key::Character(caractere) => match caractere.as_str() {
+                "z" | "w" => self.avancer = pressée,
+                "s" => self.reculer = pressée,
+                "q" | "a" => self.gauche = pressée,
+                "d" => self.droite = pressée,
+                _ => {}
+            },
+            Key::Named(nommée) => match nommée {
+                NamedKey::ArrowUp => self.avancer = pressée,
+                NamedKey::ArrowDown => self.reculer = pressée,
+                NamedKey::ArrowLeft => self.gauche = pressée,
+                NamedKey::ArrowRight => self.droite = pressée,
+                _ => {}
+            },
+            _ => {}
+        }
+    }
 }
 
 struct Application<'a> {
@@ -41,15 +73,20 @@ struct Application<'a> {
     contexte: Option<ContexteGraphique>,
     souris_pressee: bool,
     position_curseur: Option<(f64, f64)>,
+    entrees: EntreesClavier,
     fermeture: FermetureImage<'a>,
     debut: std::time::Instant,
 }
 
 impl Application<'_> {
-    fn gerer_clavier(&mut self, boucle: &ActiveEventLoop, touche: Key) {
+    fn gerer_clavier(&mut self, boucle: &ActiveEventLoop, etat: ElementState, touche: Key) {
         if touche == Key::Named(NamedKey::Escape) {
-            boucle.exit();
+            if etat == ElementState::Pressed {
+                boucle.exit();
+            }
+            return;
         }
+        self.entrees.definir(&touche, etat == ElementState::Pressed);
     }
 
     fn gerer_bouton_souris(&mut self, etat: ElementState, bouton: MouseButton) {
@@ -95,12 +132,12 @@ impl Application<'_> {
         let (Some(fenetre), Some(contexte), Some(camera)) = (
             self.fenetre.as_ref(),
             self.contexte.as_mut(),
-            self.camera.as_ref(),
+            self.camera.as_mut(),
         ) else {
             return;
         };
         let temps = self.debut.elapsed().as_secs_f64();
-        (self.fermeture)(contexte, camera, temps);
+        (self.fermeture)(contexte, camera, &self.entrees, temps);
         fenetre.request_redraw();
     }
 }
@@ -131,9 +168,7 @@ impl ApplicationHandler for Application<'_> {
         match evenement {
             WindowEvent::CloseRequested => boucle.exit(),
             WindowEvent::KeyboardInput { event, .. } => {
-                if event.state == ElementState::Pressed {
-                    self.gerer_clavier(boucle, event.logical_key);
-                }
+                self.gerer_clavier(boucle, event.state, event.logical_key);
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 self.gerer_bouton_souris(state, button);

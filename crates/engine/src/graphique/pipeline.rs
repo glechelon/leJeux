@@ -14,6 +14,8 @@ struct UniformesCamera {
 };
 @group(0) @binding(0) var<uniform> camera: UniformesCamera;
 
+@group(1) @binding(0) var<uniform> modele: mat4x4<f32>;
+
 struct SortieVertex {
     @builtin(position) position: vec4<f32>,
     @location(0) couleur: vec4<f32>,
@@ -27,7 +29,7 @@ fn vs_main(
     @location(2) couleur: vec4<f32>,
 ) -> SortieVertex {
     var sortie: SortieVertex;
-    sortie.position = camera.projection * camera.vue * vec4<f32>(position, 1.0);
+    sortie.position = camera.projection * camera.vue * modele * vec4<f32>(position, 1.0);
     sortie.couleur = couleur;
     sortie.normale = normale;
     return sortie;
@@ -64,10 +66,17 @@ impl UniformesCamera {
     }
 }
 
+#[repr(C)]
+#[derive(Copy, Clone, Pod, Zeroable)]
+pub(crate) struct UniformesModele {
+    pub modele: [[f32; 4]; 4],
+}
+
 pub(crate) struct RessourcesPipeline {
     pub pipeline: wgpu::RenderPipeline,
     pub uniformes: wgpu::Buffer,
     pub groupe: wgpu::BindGroup,
+    pub disposition_modele: wgpu::BindGroupLayout,
 }
 
 impl RessourcesPipeline {
@@ -93,12 +102,36 @@ impl RessourcesPipeline {
             }],
         });
 
-        let pipeline = Self::pipeline(device, &module, format_cible, &disposition_uniformes);
+        let disposition_modele =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("matrice modèle"),
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(
+                            std::mem::size_of::<UniformesModele>() as u64,
+                        ),
+                    },
+                    count: None,
+                }],
+            });
+
+        let pipeline = Self::pipeline(
+            device,
+            &module,
+            format_cible,
+            &disposition_uniformes,
+            &disposition_modele,
+        );
 
         Self {
             pipeline,
             uniformes,
             groupe,
+            disposition_modele,
         }
     }
 
@@ -125,10 +158,11 @@ impl RessourcesPipeline {
         module: &wgpu::ShaderModule,
         format_cible: wgpu::TextureFormat,
         disposition_uniformes: &wgpu::BindGroupLayout,
+        disposition_modele: &wgpu::BindGroupLayout,
     ) -> wgpu::RenderPipeline {
         let disposition_pipeline = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("pipeline"),
-            bind_group_layouts: &[disposition_uniformes],
+            bind_group_layouts: &[disposition_uniformes, disposition_modele],
             push_constant_ranges: &[],
         });
 

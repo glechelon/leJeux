@@ -1,21 +1,46 @@
-mod scene;
-
 use glam::Vec3;
 
+use engine::application::EntreesClavier;
 use engine::camera::CameraOrbitale;
+use game::scene::Scene;
+use game::simulation::{Entrees, Monde};
+
+const DT: f32 = 1.0 / 60.0;
 
 fn main() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    env_logger::Builder::from_env(
+        env_logger::Env::default().default_filter_or("info,sctk_adwaita=off,calloop=off"),
+    )
+    .init();
 
-    let mut scene: Option<scene::Scene> = None;
+    let mut scene: Option<Scene> = None;
+    let mut monde: Option<Monde> = None;
 
     engine::application::demarrer(
-        "Le Jeux — M1",
-        CameraOrbitale::nouvelle(Vec3::new(0.0, 0.5, 0.0), 4.0),
-        Box::new(move |contexte, camera, _temps| {
-            let scene = scene.get_or_insert_with(|| scene::construire(&contexte.device));
-            contexte.rendre(camera, &[&scene.cube, &scene.sol]);
+        "Le Jeux — M2",
+        CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
+        Box::new(move |contexte, camera, entrees, _temps| {
+            let scene = scene.get_or_insert_with(|| {
+                Scene::construire(&contexte.device, contexte.disposition_modele())
+            });
+            let monde = monde.get_or_insert_with(Monde::nouveau);
+
+            monde.azimut_camera = camera.azimut();
+            monde.mettre_a_jour(DT, &vers_entrees(entrees));
+
+            camera.definir_cible(monde.position_personnage() + Vec3::Y * 0.8);
+
+            contexte.rendre(camera, &scene.maillages(monde.position_personnage()));
         }),
     )
     .expect("boucle d'application");
+}
+
+fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
+    Entrees {
+        avancer: entrees.avancer,
+        reculer: entrees.reculer,
+        gauche: entrees.gauche,
+        droite: entrees.droite,
+    }
 }

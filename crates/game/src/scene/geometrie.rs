@@ -2,19 +2,8 @@ use glam::Vec3;
 
 use engine::graphique::Sommet;
 
-pub(crate) fn deplacer(sommets: Vec<Sommet>, decalage: Vec3) -> Vec<Sommet> {
-    sommets
-        .into_iter()
-        .map(|mut sommet| {
-            let position = Vec3::from_array(sommet.position) + decalage;
-            sommet.position = position.to_array();
-            sommet
-        })
-        .collect()
-}
-
-pub(crate) fn geometrie_cube(cote: f32, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<u16>) {
-    let h = cote / 2.0;
+pub(crate) fn geometrie_cube(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<u16>) {
+    let demi = dimensions * 0.5;
     let faces = [
         (Vec3::X, Vec3::Z, Vec3::Y),
         (Vec3::NEG_X, Vec3::NEG_Z, Vec3::Y),
@@ -27,9 +16,9 @@ pub(crate) fn geometrie_cube(cote: f32, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<
     let mut sommets = Vec::with_capacity(24);
     let mut indices = Vec::with_capacity(36);
     for (normale, tangente_u, tangente_v) in faces {
-        let centre = normale * h;
+        let centre = normale * demi;
         for (du, dv) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            let position = centre + tangente_u * (du * h) + tangente_v * (dv * h);
+            let position = centre + tangente_u * (du * demi) + tangente_v * (dv * demi);
             sommets.push(Sommet::nouveau(position, normale, couleur));
         }
         let base = (sommets.len() - 4) as u16;

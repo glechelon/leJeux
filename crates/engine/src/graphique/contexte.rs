@@ -16,6 +16,7 @@ pub struct ContexteGraphique {
     pipeline: wgpu::RenderPipeline,
     uniformes_camera: wgpu::Buffer,
     groupe_uniformes: wgpu::BindGroup,
+    disposition_modele: wgpu::BindGroupLayout,
     vue_profondeur: wgpu::TextureView,
 }
 
@@ -33,8 +34,13 @@ impl ContexteGraphique {
             pipeline: ressources.pipeline,
             uniformes_camera: ressources.uniformes,
             groupe_uniformes: ressources.groupe,
+            disposition_modele: ressources.disposition_modele,
             vue_profondeur,
         })
+    }
+
+    pub fn disposition_modele(&self) -> &wgpu::BindGroupLayout {
+        &self.disposition_modele
     }
 
     pub fn redimensionner(&mut self, largeur: u32, hauteur: u32) {
@@ -46,13 +52,16 @@ impl ContexteGraphique {
         }
     }
 
-    pub fn rendre(&mut self, camera: &CameraOrbitale, maillages: &[&Maillage]) {
+    pub fn rendre(&mut self, camera: &CameraOrbitale, maillages: &[(&Maillage, glam::Mat4)]) {
         let ratio = self.config.width as f32 / self.config.height as f32;
         self.queue.write_buffer(
             &self.uniformes_camera,
             0,
             bytemuck::bytes_of(&UniformesCamera::depuis(camera, ratio)),
         );
+        for (maillage, modele) in maillages {
+            maillage.definir_modele(&self.queue, *modele);
+        }
 
         let image = self.recuperer_image();
         let vue_couleur = image
@@ -108,15 +117,20 @@ impl ContexteGraphique {
         })
     }
 
-    fn dessiner_maillages<'a>(&'a self, passe: &mut wgpu::RenderPass<'a>, maillages: &[&Maillage]) {
+    fn dessiner_maillages<'a>(
+        &'a self,
+        passe: &mut wgpu::RenderPass<'a>,
+        maillages: &[(&'a Maillage, glam::Mat4)],
+    ) {
         passe.set_pipeline(&self.pipeline);
         passe.set_bind_group(0, &self.groupe_uniformes, &[]);
-        for maillage in maillages {
+        for (maillage, _) in maillages {
             passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
             passe.set_index_buffer(
                 maillage.tampon_indices().slice(..),
                 wgpu::IndexFormat::Uint16,
             );
+            passe.set_bind_group(1, maillage.groupe_modele(), &[]);
             passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
         }
     }

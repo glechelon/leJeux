@@ -4,18 +4,61 @@ use glam::Vec3;
 
 use engine::graphique::Maillage;
 
+const COTE_PERSONNAGE: f32 = 0.6;
+
 pub struct Scene {
-    pub cube: Maillage,
+    pub personnage: Maillage,
     pub sol: Maillage,
+    pub obstacles: Vec<Maillage>,
+    positions_obstacles: Vec<Vec3>,
 }
 
-pub fn construire(device: &wgpu::Device) -> Scene {
-    let (sommets_cube, indices_cube) = geometrie::geometrie_cube(1.0, [0.92, 0.45, 0.20, 1.0]);
-    let sommets_cube = geometrie::deplacer(sommets_cube, Vec3::new(0.0, 0.5, 0.0));
-    let cube = Maillage::nouveau(device, &sommets_cube, &indices_cube);
+impl Scene {
+    pub fn construire(device: &wgpu::Device, disposition_modele: &wgpu::BindGroupLayout) -> Self {
+        let (sommets_personnage, indices_personnage) =
+            geometrie::geometrie_cube(Vec3::splat(COTE_PERSONNAGE), [0.92, 0.45, 0.20, 1.0]);
+        let personnage = Maillage::nouveau(
+            device,
+            disposition_modele,
+            &sommets_personnage,
+            &indices_personnage,
+        );
 
-    let (sommets_sol, indices_sol) = geometrie::geometrie_plan(16.0, 16.0, [0.55, 0.58, 0.50, 1.0]);
-    let sol = Maillage::nouveau(device, &sommets_sol, &indices_sol);
+        let (sommets_sol, indices_sol) =
+            geometrie::geometrie_plan(16.0, 16.0, [0.55, 0.58, 0.50, 1.0]);
+        let sol = Maillage::nouveau(device, disposition_modele, &sommets_sol, &indices_sol);
 
-    Scene { cube, sol }
+        let mut obstacles = Vec::new();
+        let mut positions_obstacles = Vec::new();
+        for boite in crate::simulation::schema::OBSTACLES {
+            let (sommets, indices) =
+                geometrie::geometrie_cube(boite.demi_dimensions * 2.0, [0.42, 0.38, 0.34, 1.0]);
+            obstacles.push(Maillage::nouveau(
+                device,
+                disposition_modele,
+                &sommets,
+                &indices,
+            ));
+            positions_obstacles.push(boite.centre);
+        }
+
+        Self {
+            personnage,
+            sol,
+            obstacles,
+            positions_obstacles,
+        }
+    }
+
+    pub fn maillages(&self, position_personnage: Vec3) -> Vec<(&Maillage, glam::Mat4)> {
+        let position_visuelle = position_personnage
+            - Vec3::Y * (crate::simulation::personnage::DEMI_HAUTEUR - COTE_PERSONNAGE / 2.0);
+        let modele_personnage = glam::Mat4::from_translation(position_visuelle);
+        let mut rendus = vec![(&self.sol, glam::Mat4::IDENTITY)];
+        for (obstacle, position) in self.obstacles.iter().zip(&self.positions_obstacles) {
+            rendus.push((obstacle, glam::Mat4::from_translation(*position)));
+        }
+        rendus.push((&self.personnage, modele_personnage));
+        rendus
+    }
 }

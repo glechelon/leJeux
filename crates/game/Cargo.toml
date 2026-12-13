@@ -4,10 +4,27 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+[lib]
+name = "game"
+path = "src/lib.rs"
+
+[[bin]]
+name = "game"
+path = "src/main.rs"
+
+[[test]]
+name = "cucumber"
+harness = false
+
 [dependencies]
 engine = { path = "../engine" }
 glam = { workspace = true }
 wgpu = { workspace = true }
+rapier3d = { workspace = true }
 log = { workspace = true }
 env_logger = { workspace = true }
 pollster = "0.4"
+
+[dev-dependencies]
+cucumber = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

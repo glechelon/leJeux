@@ -1,0 +1,105 @@
+use cucumber::{given, then, when, World};
+use game::simulation::{Entrees, Monde};
+
+const DT: f32 = 1.0 / 60.0;
+
+#[derive(Default, World)]
+#[world(init = MondeJeu::nouveau)]
+pub struct MondeJeu {
+    monde: Option<Monde>,
+    position_avant_relache: Option<glam::Vec3>,
+}
+
+impl std::fmt::Debug for MondeJeu {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MondeJeu")
+            .field("monde_instancie", &self.monde.is_some())
+            .finish()
+    }
+}
+
+impl MondeJeu {
+    fn nouveau() -> Self {
+        Self::default()
+    }
+
+    fn monde(&mut self) -> &mut Monde {
+        self.monde.get_or_insert_with(Monde::nouveau)
+    }
+
+    fn simuler(&mut self, secondes: f32, entrees: Entrees) {
+        let nombre_frames = (secondes / DT) as u32;
+        for _ in 0..nombre_frames {
+            self.monde().mettre_a_jour(DT, &entrees);
+        }
+    }
+}
+
+#[given("un personnage au point de départ")]
+fn personnage_au_depart(monde_jeu: &mut MondeJeu) {
+    monde_jeu.monde();
+}
+
+#[when(regex = r"il maintient la touche avancer pendant (\d+(?:\.\d+)?) secondes?")]
+fn maintient_avancer(monde_jeu: &mut MondeJeu, secondes: f32) {
+    let entrees = Entrees {
+        avancer: true,
+        ..Entrees::default()
+    };
+    monde_jeu.simuler(secondes, entrees);
+}
+
+#[when(regex = r"il relâche toutes les touches pendant (\d+(?:\.\d+)?) secondes?")]
+fn relache_toutes_les_touches(monde_jeu: &mut MondeJeu, secondes: f32) {
+    let position = monde_jeu.monde().position_personnage();
+    monde_jeu.position_avant_relache = Some(position);
+    monde_jeu.simuler(secondes, Entrees::default());
+}
+
+#[then(regex = r"il s'est déplacé d'au moins (\d+(?:\.\d+)?) mètre vers le nord")]
+fn deplace_vers_le_nord(monde_jeu: &mut MondeJeu, metres: f32) {
+    let position = monde_jeu.monde().position_personnage();
+    assert!(
+        position.z < -metres,
+        "déplacement nord insuffisant: {position:?}"
+    );
+    assert!(
+        position.x.abs() < 0.1,
+        "dérive latérale inattendue: {position:?}"
+    );
+}
+
+#[then("il reste au sol")]
+fn reste_au_sol(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().personnage_au_sol(),
+        "le personnage devrait être au sol"
+    );
+}
+
+#[then("il s'est arrêté devant le mur")]
+fn arrete_devant_le_mur(monde_jeu: &mut MondeJeu) {
+    let distance = monde_jeu.monde().distance_personnage_mur();
+    assert!(
+        distance < 0.5,
+        "le personnage est trop loin du mur: {distance} m"
+    );
+}
+
+#[then("il ne bouge presque plus")]
+fn ne_bouge_presque_plus(monde_jeu: &mut MondeJeu) {
+    let position_avant = monde_jeu
+        .position_avant_relache
+        .expect("position avant relâchement");
+    let position = monde_jeu.monde().position_personnage();
+    let glissement = (position - position_avant).length();
+    assert!(
+        glissement < 0.1,
+        "le personnage glisse encore: {glissement} m"
+    );
+}
+
+#[tokio::main]
+async fn main() {
+    MondeJeu::cucumber().run_and_exit("tests/features").await;
+}

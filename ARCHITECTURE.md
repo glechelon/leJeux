@@ -4,8 +4,8 @@
 
 ```
 crates/
-├── engine/   lib — fenêtre, rendu, (plus tard : physique, audio, assets)
-└── game/     bin — logique et contenu du jeu
+├── engine/   lib — fenêtre, rendu, entrées, (plus tard : physique, audio, assets)
+└── game/     lib + bin — simulation, scène et logique du jeu
 ```
 
 - Dépendance **unidirectionnelle** : `game` → `engine`. Jamais l'inverse.
@@ -26,12 +26,24 @@ crates/
 4. **Dépendances à la demande.** Chaque dépendance entre au moment où elle
    est nécessaire, jamais en anticipation (voir DECISIONS.md).
 
-## Modules actuels (M0)
+## Frontière simulation / rendu (M2)
+
+La simulation (`game::simulation`) vit sans GPU : un `Monde` headless avance
+par pas de temps fixes (1/60 s) à partir d'entrées abstraites (`Entrees`),
+et expose des positions. Le rendu (`game::scene`) construit des maillages
+wgpu et lit ces positions. La boucle (`game::main`) ne fait que le câblage :
+entrées clavier → simulation → positions → rendu. C'est ce qui permet les
+TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
+
+## Modules actuels
 
 | Module | Responsabilité |
 |---|---|
-| `engine::graphique` | Device wgpu, pipeline de rendu, maillages, depth buffer |
+| `engine::graphique` | Device wgpu, pipeline de rendu, maillages, depth buffer, harnais de rendu offscreen |
 | `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
-| `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris |
+| `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
+| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
+| `game::simulation::schema` | Définition déclarative de la scène physique (sol, obstacles) |
+| `game::scene` | Maillages visuels correspondant à la scène physique |
 
 Ce tableau est mis à jour à chaque jalon.

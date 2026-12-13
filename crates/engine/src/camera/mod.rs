@@ -25,6 +25,14 @@ impl CameraOrbitale {
         }
     }
 
+    pub fn definir_cible(&mut self, cible: Vec3) {
+        self.cible = cible;
+    }
+
+    pub fn azimut(&self) -> f32 {
+        self.azimut
+    }
+
     pub fn orbiter(&mut self, delta_azimut: f32, delta_elevation: f32) {
         self.azimut += delta_azimut;
         self.elevation =
@@ -48,11 +56,11 @@ impl CameraOrbitale {
     }
 
     pub fn matrice_vue(&self) -> Mat4 {
-        Mat4::look_at_rh(self.position(), self.cible, Vec3::Y)
+        glam::camera::rh::view::look_at_mat4(self.position(), self.cible, Vec3::Y)
     }
 
     pub fn matrice_projection(&self, ratio: f32) -> Mat4 {
-        Mat4::perspective_rh(60.0_f32.to_radians(), ratio, 0.1, 100.0)
+        glam::camera::rh::proj::directx::perspective(60.0_f32.to_radians(), ratio, 0.1, 100.0)
     }
 }
 

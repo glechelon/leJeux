@@ -16,13 +16,17 @@ buffer), cube + sol avec ombrage Lambert, caméra orbitale (glam) pilotée à
 la souris. **Vérifié en conditions réelles :** scène 3D navigable, orbite
 clic-gauche, zoom molette, 4 tests unitaires caméra verts.
 
-## M2 — Personnage contrôlable + collisions
+## M2 — Personnage contrôlable + collisions ✅ *(terminé 2026-12-13)*
 Personnage simple, contrôles clavier, collisions via `rapier3d` (première
 dépendance physique, justifiée à ce stade). Frontière **simulation / rendu**
 (simulation headless testable) et BDD `cucumber` : premiers scénarios
 Gherkin sur le déplacement et les collisions.
 **Critère :** déplacement fluide, collisions crédibles avec le sol et
 quelques obstacles ; scénarios Gherkin verts.
+**Vérifié en conditions réelles :** déplacement ZQSD/flèches, gravité,
+collisions mur et caisses, caméra qui suit le personnage, visuel aligné
+sur la physique. Suite de tests : 8 TU, 3 scénarios cucumber en français,
+1 test de rendu offscreen — tous verts, clippy/fmt sans avertissement.
 
 ## M3 — Scène cyberpunk + PNJ
 Premier environnement explorable, chargement glTF (assets), un ou deux PNJ

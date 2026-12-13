@@ -1,4 +1,5 @@
 use bytemuck::{Pod, Zeroable};
+use glam::Mat4;
 use wgpu::util::DeviceExt;
 
 #[repr(C)]
@@ -46,11 +47,32 @@ impl Sommet {
 pub struct Maillage {
     sommets: wgpu::Buffer,
     indices: wgpu::Buffer,
+    modele: wgpu::Buffer,
+    groupe_modele: wgpu::BindGroup,
     pub nombre_indices: u32,
 }
 
 impl Maillage {
-    pub fn nouveau(device: &wgpu::Device, sommets: &[Sommet], indices: &[u16]) -> Self {
+    pub fn nouveau(
+        device: &wgpu::Device,
+        disposition_modele: &wgpu::BindGroupLayout,
+        sommets: &[Sommet],
+        indices: &[u16],
+    ) -> Self {
+        let modele = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("matrice modèle"),
+            contents: bytemuck::bytes_of(&Mat4::IDENTITY.to_cols_array_2d()),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let groupe_modele = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("groupe modèle"),
+            layout: disposition_modele,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: modele.as_entire_binding(),
+            }],
+        });
+
         Self {
             sommets: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("sommets"),
@@ -62,8 +84,18 @@ impl Maillage {
                 contents: bytemuck::cast_slice(indices),
                 usage: wgpu::BufferUsages::INDEX,
             }),
+            modele,
+            groupe_modele,
             nombre_indices: indices.len() as u32,
         }
+    }
+
+    pub fn definir_modele(&self, queue: &wgpu::Queue, modele: Mat4) {
+        queue.write_buffer(
+            &self.modele,
+            0,
+            bytemuck::bytes_of(&modele.to_cols_array_2d()),
+        );
     }
 
     pub(crate) fn tampon_sommets(&self) -> &wgpu::Buffer {
@@ -72,5 +104,9 @@ impl Maillage {
 
     pub(crate) fn tampon_indices(&self) -> &wgpu::Buffer {
         &self.indices
+    }
+
+    pub(crate) fn groupe_modele(&self) -> &wgpu::BindGroup {
+        &self.groupe_modele
     }
 }
