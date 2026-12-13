@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
@@ -46,6 +46,67 @@ struct Application<'a> {
     debut: std::time::Instant,
 }
 
+impl Application<'_> {
+    fn gerer_clavier(&mut self, boucle: &ActiveEventLoop, touche: Key) {
+        if touche == Key::Named(NamedKey::Escape) {
+            boucle.exit();
+        }
+    }
+
+    fn gerer_bouton_souris(&mut self, etat: ElementState, bouton: MouseButton) {
+        self.souris_pressee =
+            etat == ElementState::Pressed && bouton == MouseButton::Left;
+        if self.souris_pressee {
+            self.position_curseur = None;
+        }
+    }
+
+    fn gerer_deplacement_curseur(&mut self, position: winit::dpi::PhysicalPosition<f64>) {
+        if self.souris_pressee {
+            if let Some((ancien_x, ancien_y)) = self.position_curseur {
+                if let Some(camera) = &mut self.camera {
+                    let delta = (position.x - ancien_x, position.y - ancien_y);
+                    camera.orbiter(delta.0 as f32 * 0.006, delta.1 as f32 * 0.006);
+                }
+            }
+        }
+        self.position_curseur = Some((position.x, position.y));
+    }
+
+    fn gerer_molette(&mut self, delta: winit::event::MouseScrollDelta) {
+        let Some(camera) = &mut self.camera else {
+            return;
+        };
+        match delta {
+            winit::event::MouseScrollDelta::LineDelta(_, lignes) => {
+                camera.zoomer(lignes * 0.4);
+            }
+            winit::event::MouseScrollDelta::PixelDelta(pixels) => {
+                camera.zoomer(pixels.y as f32 * 0.01);
+            }
+        }
+    }
+
+    fn gerer_redimensionnement(&mut self, taille: winit::dpi::PhysicalSize<u32>) {
+        if let Some(contexte) = &mut self.contexte {
+            contexte.redimensionner(taille.width, taille.height);
+        }
+    }
+
+    fn rendre_image(&mut self) {
+        let (Some(fenetre), Some(contexte), Some(camera)) = (
+            self.fenetre.as_ref(),
+            self.contexte.as_mut(),
+            self.camera.as_ref(),
+        ) else {
+            return;
+        };
+        let temps = self.debut.elapsed().as_secs_f64();
+        (self.fermeture)(contexte, camera, temps);
+        fenetre.request_redraw();
+    }
+}
+
 impl ApplicationHandler for Application<'_> {
     fn resumed(&mut self, boucle: &ActiveEventLoop) {
         let attributs = Window::default_attributes()
@@ -71,66 +132,20 @@ impl ApplicationHandler for Application<'_> {
     ) {
         match evenement {
             WindowEvent::CloseRequested => boucle.exit(),
-            WindowEvent::KeyboardInput {
-                event:
-                    KeyEvent {
-                        state: ElementState::Pressed,
-                        logical_key: touche,
-                        ..
-                    },
-                ..
-            } => {
-                if touche == Key::Named(NamedKey::Escape) {
-                    boucle.exit();
+            WindowEvent::KeyboardInput { event, .. } => {
+                if event.state == ElementState::Pressed {
+                    self.gerer_clavier(boucle, event.logical_key);
                 }
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                self.souris_pressee =
-                    state == ElementState::Pressed && button == MouseButton::Left;
-                if self.souris_pressee {
-                    self.position_curseur = None;
-                }
+                self.gerer_bouton_souris(state, button);
             }
             WindowEvent::CursorMoved { position, .. } => {
-                if self.souris_pressee {
-                    if let Some((ancien_x, ancien_y)) = self.position_curseur {
-                        if let Some(camera) = &mut self.camera {
-                            let delta = (position.x - ancien_x, position.y - ancien_y);
-                            camera.orbiter(delta.0 as f32 * 0.006, delta.1 as f32 * 0.006);
-                        }
-                    }
-                }
-                self.position_curseur = Some((position.x, position.y));
+                self.gerer_deplacement_curseur(position);
             }
-            WindowEvent::MouseWheel { delta, .. } => {
-                if let Some(camera) = &mut self.camera {
-                    match delta {
-                        winit::event::MouseScrollDelta::LineDelta(_, lignes) => {
-                            camera.zoomer(lignes * 0.4);
-                        }
-                        winit::event::MouseScrollDelta::PixelDelta(pixels) => {
-                            camera.zoomer(pixels.y as f32 * 0.01);
-                        }
-                    }
-                }
-            }
-            WindowEvent::Resized(taille) => {
-                if let Some(contexte) = &mut self.contexte {
-                    contexte.redimensionner(taille.width, taille.height);
-                }
-            }
-            WindowEvent::RedrawRequested => {
-                let (Some(fenetre), Some(contexte), Some(camera)) = (
-                    self.fenetre.as_ref(),
-                    self.contexte.as_mut(),
-                    self.camera.as_ref(),
-                ) else {
-                    return;
-                };
-                let temps = self.debut.elapsed().as_secs_f64();
-                (self.fermeture)(contexte, camera, temps);
-                fenetre.request_redraw();
-            }
+            WindowEvent::MouseWheel { delta, .. } => self.gerer_molette(delta),
+            WindowEvent::Resized(taille) => self.gerer_redimensionnement(taille),
+            WindowEvent::RedrawRequested => self.rendre_image(),
             _ => {}
         }
     }
