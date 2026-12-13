@@ -73,3 +73,22 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   lui-même ; tests d'image de référence éventuels plus tard.
 - Règle : cucumber teste ce que le jeu fait, les tests unitaires vérifient
   comment le moteur le calcule. Pas de redondance entre niveaux.
+
+## 2026-12-13 — M1 : dépendances et choix de rendu
+
+- **`glam`** réintroduit : les matrices vue/projection de la caméra en
+  dépendent directement. **`bytemuck`** : copie sûre des uniforms
+  CPU→GPU (repr(C) → octets), usage strictement limité à ça.
+- **Depth buffer dès M1** (Depth24Plus, comparaison Less) : indispensable
+  dès le premier volume, évite de s'en apercevoir trop tard.
+- **Culling de faces désactivé** pour M1 : le cube est généré en code,
+  le tri par profondeur suffit ; le culling reviendra avec les assets glTF.
+- **Éclairage Lambert simple** dans le fragment shader (directionnelle
+  fixe, ambiant 0.15) : juste assez pour lire le volume ; PBR attendra M3.
+- **Entrées souris via `CursorMoved`** (deltas calculés manuellement) et
+  non `DeviceEvent::MouseMotion` : ce dernier n'est pas émis sous Wayland,
+  la session WSLg tournant sur Wayland. Fonctionne identiquement sous X11.
+- Les géométries (cube, sol) sont construites côté `game` (`scene.rs`) :
+  le moteur rend des maillages, il ne connaît pas de primitives.
+- Les maillages sont créés à la première frame (le device n'existe qu'après
+  l'init GPU, qui est async).

@@ -6,5 +6,8 @@ rust-version.workspace = true
 
 [dependencies]
 engine = { path = "../engine" }
+glam = { workspace = true }
+wgpu = { workspace = true }
 log = { workspace = true }
 env_logger = { workspace = true }
+pollster = "0.4"

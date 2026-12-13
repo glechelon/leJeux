@@ -7,6 +7,8 @@ rust-version.workspace = true
 [dependencies]
 wgpu = { workspace = true }
 winit = { workspace = true }
+glam = { workspace = true }
+bytemuck = { workspace = true }
 log = { workspace = true }
 anyhow = "1"
 # block_on pour l'init GPU (async). Minuscule, usage limité au démarrage.

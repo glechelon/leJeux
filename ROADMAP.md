@@ -10,9 +10,11 @@ couleur, fermeture propre (Échap/croix), logs propres. Verdict backend GPU
 consigné dans DECISIONS.md. **Vérifié en conditions réelles** (affichage
 WSLg validé après redémarrage du compositeur).
 
-## M1 — Premier rendu 3D + caméra
-Un triangle/quad texturé en 3D, pipeline de rendu, caméra orbitale (glam).
-**Critère :** scène 3D navigable à la souris.
+## M1 — Premier rendu 3D + caméra ✅ *(terminé 2026-12-13)*
+Pipeline de rendu (shaders WGSL, vertex/index/uniform buffers, depth
+buffer), cube + sol avec ombrage Lambert, caméra orbitale (glam) pilotée à
+la souris. **Vérifié en conditions réelles :** scène 3D navigable, orbite
+clic-gauche, zoom molette, 4 tests unitaires caméra verts.
 
 ## M2 — Personnage contrôlable + collisions
 Personnage simple, contrôles clavier, collisions via `rapier3d` (première

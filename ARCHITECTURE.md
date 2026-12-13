@@ -30,7 +30,8 @@ crates/
 
 | Module | Responsabilité |
 |---|---|
-| `engine::graphique` | Device wgpu + surface de fenêtre, clear color, resize |
-| `engine::application` | Boucle d'événements winit, boucle de frames |
+| `engine::graphique` | Device wgpu, pipeline de rendu, maillages, depth buffer |
+| `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
+| `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris |
 
 Ce tableau est mis à jour à chaque jalon.

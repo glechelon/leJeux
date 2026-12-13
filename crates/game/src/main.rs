@@ -1,16 +1,21 @@
+mod scene;
+
+use glam::Vec3;
+
+use engine::camera::CameraOrbitale;
+
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .init();
 
+    let mut scene: Option<scene::Scene> = None;
+
     engine::application::demarrer(
-        "Le Jeux — M0",
-        Box::new(|contexte, temps| {
-            let r = 0.5 + 0.5 * (temps * 0.4).sin();
-            let g = 0.5 + 0.5 * (temps * 0.4 + 2.0).sin();
-            let b = 0.5 + 0.5 * (temps * 0.4 + 4.0).sin();
-            if let Err(e) = contexte.rendre([r, g, b, 1.0]) {
-                log::error!("erreur de rendu: {e}");
-            }
+        "Le Jeux — M1",
+        CameraOrbitale::nouvelle(Vec3::new(0.0, 0.5, 0.0), 4.0),
+        Box::new(move |contexte, camera, _temps| {
+            let scene = scene.get_or_insert_with(|| scene::construire(&contexte.device));
+            contexte.rendre(camera, &[&scene.cube, &scene.sol]);
         }),
     )
     .expect("boucle d'application");
