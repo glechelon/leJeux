@@ -61,3 +61,15 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   logique d'entités) sera séparée du rendu pour être testable headless.
 - Pas introduit avant M2 : aucun comportement observable n'existe encore à
   M1, les scénarios seraient de la façade.
+
+## 2026-12-13 — Stratégie de test par niveau
+
+- **Moteur (`engine`) : tests unitaires natifs** (`#[cfg(test)]`), au fil de
+  l'eau dès qu'une logique pure apparaît (premier cas : caméra orbitale à
+  M1). Le code de câblage wgpu/winit sans logique propre n'est pas testé.
+- **Jeu (`game`, dès M2) : scénarios cucumber** sur les comportements de
+  gameplay observables.
+- **Rendu : ni l'un ni l'autre pour l'instant** — vérification par le rendu
+  lui-même ; tests d'image de référence éventuels plus tard.
+- Règle : cucumber teste ce que le jeu fait, les tests unitaires vérifient
+  comment le moteur le calcule. Pas de redondance entre niveaux.
