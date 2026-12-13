@@ -50,3 +50,14 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   dans les échanges et DECISIONS.md.
 - Code M0 refactoré en conséquence et revérifié (build sans erreur ni
   avertissement, rendu testé).
+
+## 2026-12-13 — BDD avec cucumber, introduit au jalon M2
+
+- Crate retenue : `cucumber` (cucumber-rs), référence de l'écosystème Rust
+  pour le BDD Gherkin.
+- Cible : comportements de gameplay (déplacement, collisions, dialogues),
+  pas le rendu visuel.
+- Conséquence d'architecture assumée : à M2, la simulation (physique,
+  logique d'entités) sera séparée du rendu pour être testable headless.
+- Pas introduit avant M2 : aucun comportement observable n'existe encore à
+  M1, les scénarios seraient de la façade.

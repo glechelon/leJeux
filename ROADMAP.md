@@ -16,9 +16,11 @@ Un triangle/quad texturé en 3D, pipeline de rendu, caméra orbitale (glam).
 
 ## M2 — Personnage contrôlable + collisions
 Personnage simple, contrôles clavier, collisions via `rapier3d` (première
-dépendance physique, justifiée à ce stade).
+dépendance physique, justifiée à ce stade). Frontière **simulation / rendu**
+(simulation headless testable) et BDD `cucumber` : premiers scénarios
+Gherkin sur le déplacement et les collisions.
 **Critère :** déplacement fluide, collisions crédibles avec le sol et
-quelques obstacles.
+quelques obstacles ; scénarios Gherkin verts.
 
 ## M3 — Scène cyberpunk + PNJ
 Premier environnement explorable, chargement glTF (assets), un ou deux PNJ
