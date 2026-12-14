@@ -26,6 +26,10 @@ Détails des décisions : voir DECISIONS.md.
 - **Fenêtre noire ou rien à l'écran** : bug connu du compositeur WSLg.
   Solution vérifiée : **redémarrer WSL** (`wsl --shutdown` côté Windows) puis
   relancer `cargo run`. Ne pas chercher un bug moteur d'abord.
+- **Cadre fantôme après maximisation** (bordure transparente de l'ancienne
+  fenêtre qui reste par-dessus le contenu) : bug upstream WSLg
+  (microsoft/wslg#1521), pas un bug moteur. Interaction normale. Contourner
+  avec le backend X11 (`WINIT_UNIX_BACKEND=x11`) si cela gêne.
 - Le pilote clavier de winit exige `libxkbcommon0` / `libxkbcommon-x11-0`
   (installés).
 
