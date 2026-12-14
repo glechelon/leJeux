@@ -4,3 +4,4 @@
 pub mod application;
 pub mod camera;
 pub mod graphique;
+pub mod pas_fixe;

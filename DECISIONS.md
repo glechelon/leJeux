@@ -267,3 +267,25 @@ incrémentaux était l'édition de liens.
   - present modes et formats : toujours prévoir un fallback ;
   - assets : passer par un système d'assets, jamais de chemins absolus
     (à partir du jalon glTF).
+
+## 2026-12-13 — Boucle de simulation à pas fixe (accumulateur)
+
+- **Problème découvert en vérifiant M3c** : la simulation recevait un `dt`
+  fixe de 1/60 s par **image rendue**, alors que la boucle tourne au rythme
+  que la machine permet. Sous 60 FPS (passe egui en plus, lavapipe), le
+  personnage ralentissait réellement ; au-dessus, il accélérait.
+- **Choix : pas fixe avec accumulateur** plutôt que dt variable. La
+  simulation avance par pas de 1/60 s, autant de fois que le temps réel
+  mesuré l'exige (`engine::pas_fixe`), le rendu reste une fois par image.
+  Déterministe avec Rapier, cohérent avec la frontière simulation/rendu.
+- **dt réel plafonné à 100 ms** dans `application.rs` : une stall ne fait
+  jamais rattraper plus de ~6 pas — pas de spirale de la mort, pas de
+  traversée de mur en une image.
+- **Compteur de FPS** : calculé côté engine, overlay egui en haut à droite,
+  basculé avec F3 (caché par défaut, comme les overlays de debug standard).
+- **Docker écarté pour le jeu** : les problèmes d'environnement observés
+  (libs X11, compositeur WSLg) vivent côté hôte et ne sont pas réglés par
+  un conteneur ; les sockets Wayland/X11 et les drivers Mesa traversent la
+  frontière. Alternative retenue : script de dépendances système versionné
+  (à écrire) + skill environnement. Réévaluer pour Blender headless (M3d),
+  cas idéal de conteneur sans interface.

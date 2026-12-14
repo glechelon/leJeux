@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, WindowEvent};
@@ -9,8 +10,12 @@ use winit::window::{Window, WindowId};
 use crate::camera::CameraOrbitale;
 use crate::graphique::ContexteGraphique;
 
+/// Le dt réel plafonné (secondes) depuis l'image précédente est transmis à
+/// la fermeture : la simulation l'accumule pour avancer à pas fixe.
 pub type FermetureImage<'a> =
     Box<dyn FnMut(&mut ContexteGraphique, &mut CameraOrbitale, &EntreesClavier, f64) + 'a>;
+
+const DT_MAX: f64 = 0.1;
 
 #[cfg(target_os = "linux")]
 fn creer_boucle() -> anyhow::Result<EventLoop<()>> {
@@ -47,7 +52,11 @@ pub fn demarrer(
         position_curseur: None,
         entrees: EntreesClavier::default(),
         fermeture,
-        debut: std::time::Instant::now(),
+        derniere_image: Instant::now(),
+        mesure_fps: Instant::now(),
+        images: 0,
+        fps: None,
+        afficher_fps: false,
     };
 
     boucle.run_app(&mut application)?;
@@ -93,7 +102,11 @@ struct Application<'a> {
     position_curseur: Option<(f64, f64)>,
     entrees: EntreesClavier,
     fermeture: FermetureImage<'a>,
-    debut: std::time::Instant,
+    derniere_image: Instant,
+    mesure_fps: Instant,
+    images: u32,
+    fps: Option<f32>,
+    afficher_fps: bool,
 }
 
 impl Application<'_> {
@@ -137,6 +150,9 @@ impl Application<'_> {
     }
 
     fn rendre_image(&mut self) {
+        let dt = self.derniere_image.elapsed().as_secs_f64().min(DT_MAX);
+        self.derniere_image = Instant::now();
+        let fps = self.actualiser_fps();
         let (Some(fenetre), Some(contexte), Some(camera)) = (
             self.fenetre.as_ref(),
             self.contexte.as_mut(),
@@ -144,9 +160,20 @@ impl Application<'_> {
         ) else {
             return;
         };
-        let temps = self.debut.elapsed().as_secs_f64();
-        (self.fermeture)(contexte, camera, &self.entrees, temps);
+        contexte.definir_fps(self.afficher_fps.then_some(fps).flatten());
+        (self.fermeture)(contexte, camera, &self.entrees, dt);
         fenetre.request_redraw();
+    }
+
+    fn actualiser_fps(&mut self) -> Option<f32> {
+        self.images += 1;
+        let seconde_ecoulee = self.mesure_fps.elapsed().as_secs_f32();
+        if seconde_ecoulee >= 1.0 {
+            self.fps = Some(self.images as f32 / seconde_ecoulee);
+            self.images = 0;
+            self.mesure_fps = Instant::now();
+        }
+        self.fps
     }
 
     fn gerer_evenement(&mut self, evenement: WindowEvent) {
@@ -209,6 +236,12 @@ impl ApplicationHandler for Application<'_> {
             {
                 // Échap ferme toujours, même quand l'interface capte le clavier.
                 boucle.exit()
+            }
+            WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key == Key::Named(NamedKey::F3)
+                    && event.state == ElementState::Pressed =>
+            {
+                self.afficher_fps = !self.afficher_fps;
             }
             WindowEvent::RedrawRequested => self.rendre_image(),
             _ => self.gerer_evenement(evenement),

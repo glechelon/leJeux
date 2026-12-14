@@ -20,6 +20,7 @@ pub struct ContexteGraphique {
     vue_profondeur: wgpu::TextureView,
     fenetre: Arc<Window>,
     interface: Option<InterfaceEcran>,
+    fps: Option<f32>,
 }
 
 impl ContexteGraphique {
@@ -41,11 +42,16 @@ impl ContexteGraphique {
             vue_profondeur,
             interface: Some(interface),
             fenetre,
+            fps: None,
         })
     }
 
     pub fn disposition_modele(&self) -> &wgpu::BindGroupLayout {
         &self.disposition_modele
+    }
+
+    pub fn definir_fps(&mut self, fps: Option<f32>) {
+        self.fps = fps;
     }
 
     pub fn interface_mut(&mut self) -> Option<&mut InterfaceEcran> {
@@ -77,11 +83,23 @@ impl ContexteGraphique {
             maillage.definir_modele(&self.queue, *modele);
         }
 
-        let rendu_interface = interface_ui.and_then(|contenu| {
-            self.interface.as_mut().map(|interface| {
-                interface.afficher(&self.device, &self.queue, &self.fenetre, contenu)
+        let fps = self.fps;
+        let contenu_jeu =
+            interface_ui.map(|contenu| Box::new(contenu) as Box<dyn FnOnce(&egui::Context)>);
+        let rendu_interface = (contenu_jeu.is_some() || fps.is_some())
+            .then(|| {
+                self.interface.as_mut().map(|interface| {
+                    interface.afficher(&self.device, &self.queue, &self.fenetre, |ctx| {
+                        if let Some(contenu) = contenu_jeu {
+                            contenu(ctx);
+                        }
+                        if let Some(fps) = fps {
+                            dessiner_fps(ctx, fps);
+                        }
+                    })
+                })
             })
-        });
+            .flatten();
 
         let image = self.recuperer_image();
         let vue_couleur = image
@@ -192,6 +210,14 @@ impl ContexteGraphique {
             ..Default::default()
         })
     }
+}
+
+fn dessiner_fps(ctx: &egui::Context, fps: f32) {
+    egui::Area::new(egui::Id::new("compteur_fps"))
+        .anchor(egui::Align2::RIGHT_TOP, [-10.0, 10.0])
+        .show(ctx, |ui| {
+            ui.monospace(format!("{fps:.0} FPS"));
+        });
 }
 
 fn couleur_fond() -> wgpu::Color {
