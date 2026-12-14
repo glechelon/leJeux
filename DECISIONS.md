@@ -211,6 +211,17 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   animation d'apparition, aucune forme peinte ; il faut une frame d'avance.
   Les deltas d'atlas de fontes de cette frame doivent quand même être
   chargés (sinon `Tried to update a texture that has not been allocated`).
+- **Passe UI séparée obligatoire** : dessiner l'egui dans la même passe que
+  la 3D échoue à la validation wgpu (notre passe a un attachment
+  `Depth24Plus`, le pipeline egui n'en a pas). L'UI est donc rendue dans
+  une seconde passe sur la même image, `LoadOp::Load` (l'image 3D est
+  conservée), sans attachment de profondeur.
+- **Warning `linear (sRGBA aware) framebuffer` assumé** : notre surface est
+  en `Bgra8UnormSrgb` (choix M1 pour la cohérence des couleurs) et egui
+  préférerait un framebuffer linéaire pour son mélange de couleurs.
+  Conséquence : bords du texte d'anti-aliasing légèrement dégradés, non
+  visible à notre échelle. La vraie correction (cible 3D linéaire
+  intermédiaire + egui sur la swapchain) attendra d'en voir l'effet réel.
 - **Coût** : arbre de dépendances conséquent (epaint, ecolor…), accepté car
   l'éditeur de scènes prévu réutilisera la même intégration.
 

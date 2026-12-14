@@ -106,11 +106,26 @@ impl ContexteGraphique {
         {
             let mut passe = self.demarrer_passe(&mut encodeur, &vue_couleur);
             self.dessiner_maillages(&mut passe, maillages);
-            if let (Some(interface), Some((peintures, ecran))) =
-                (self.interface.as_ref(), &interface)
-            {
-                interface.peindre(&mut passe.forget_lifetime(), peintures, ecran);
-            }
+        }
+
+        if let (Some(interface), Some((peintures, ecran))) = (self.interface.as_ref(), &interface) {
+            let mut passe_ui = encodeur
+                .begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("pass interface"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &vue_couleur,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                        depth_slice: None,
+                    })],
+                    depth_stencil_attachment: None,
+                    ..Default::default()
+                })
+                .forget_lifetime();
+            interface.peindre(&mut passe_ui, peintures, ecran);
         }
 
         self.queue.submit([encodeur.finish()]);
