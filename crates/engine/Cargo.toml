@@ -19,3 +19,10 @@ pollster = "0.4"
 egui = { workspace = true }
 egui-wgpu = { workspace = true }
 egui-winit = { workspace = true }
+
+[dev-dependencies]
+# Tests de rendu de l'interface (crates/engine/tests).
+wgpu = { workspace = true }
+egui = { workspace = true }
+egui-wgpu = { workspace = true }
+pollster = "0.4"

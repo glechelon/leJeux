@@ -81,4 +81,8 @@ impl Monde {
         let ecart = self.position_personnage() - position_rebelle;
         ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_REBELLE * PORTEE_REBELLE
     }
+
+    pub fn position_rebelle(&self) -> Option<Vec3> {
+        self.position_rebelle
+    }
 }

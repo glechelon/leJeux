@@ -103,6 +103,46 @@ fn ne_bouge_presque_plus(monde_jeu: &mut MondeJeu) {
     );
 }
 
+#[when("il se téléporte à côté du rebelle")]
+fn teleporte_pres_du_rebelle(monde_jeu: &mut MondeJeu) {
+    let position_rebelle = monde_jeu
+        .monde()
+        .position_rebelle()
+        .expect("le rebelle est placé dans la scène");
+    monde_jeu
+        .monde()
+        .teleporter_personnage(position_rebelle + glam::Vec3::X * 1.0);
+    monde_jeu.simuler(0.1, Entrees::default());
+}
+
+#[when("il s'éloigne du rebelle")]
+fn eloigne_du_rebelle(monde_jeu: &mut MondeJeu) {
+    let position_rebelle = monde_jeu
+        .monde()
+        .position_rebelle()
+        .expect("le rebelle est placé dans la scène");
+    monde_jeu
+        .monde()
+        .teleporter_personnage(position_rebelle + glam::Vec3::X * 3.0);
+    monde_jeu.simuler(0.1, Entrees::default());
+}
+
+#[then("l'Assistant lui propose de communiquer")]
+fn propose_communication(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().rebelle_a_portee(),
+        "le rebelle devrait être à portée de communication"
+    );
+}
+
+#[then("l'Assistant ne lui propose plus de communiquer")]
+fn ne_propose_plus_communication(monde_jeu: &mut MondeJeu) {
+    assert!(
+        !monde_jeu.monde().rebelle_a_portee(),
+        "le rebelle ne devrait plus être à portée"
+    );
+}
+
 #[tokio::main]
 async fn main() {
     MondeJeu::cucumber().run_and_exit("tests/features").await;

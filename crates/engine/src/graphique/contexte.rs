@@ -77,14 +77,11 @@ impl ContexteGraphique {
             maillage.definir_modele(&self.queue, *modele);
         }
 
-        let interface = match (self.interface.as_mut(), interface_ui) {
-            (Some(interface), Some(contenu)) => {
-                let (peintures, ecran) =
-                    interface.afficher(&self.device, &self.queue, &self.fenetre, contenu);
-                Some((peintures, ecran))
-            }
-            _ => None,
-        };
+        let rendu_interface = interface_ui.and_then(|contenu| {
+            self.interface.as_mut().map(|interface| {
+                interface.afficher(&self.device, &self.queue, &self.fenetre, contenu)
+            })
+        });
 
         let image = self.recuperer_image();
         let vue_couleur = image
@@ -96,40 +93,69 @@ impl ContexteGraphique {
                 label: Some("encodeur image"),
             });
 
-        if let Some((peintures, ecran)) = &interface {
+        if let Some((peintures, ecran)) = &rendu_interface {
             self.interface
                 .as_mut()
                 .expect("interface présente")
                 .mettre_a_jour_tampons(&self.device, &self.queue, &mut encodeur, peintures, ecran);
         }
 
+        self.dessiner_maillages(&mut encodeur, &vue_couleur, maillages);
+        if let (Some(interface), Some((peintures, ecran))) =
+            (self.interface.as_ref(), &rendu_interface)
         {
-            let mut passe = self.demarrer_passe(&mut encodeur, &vue_couleur);
-            self.dessiner_maillages(&mut passe, maillages);
-        }
-
-        if let (Some(interface), Some((peintures, ecran))) = (self.interface.as_ref(), &interface) {
-            let mut passe_ui = encodeur
-                .begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("pass interface"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &vue_couleur,
-                        resolve_target: None,
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Load,
-                            store: wgpu::StoreOp::Store,
-                        },
-                        depth_slice: None,
-                    })],
-                    depth_stencil_attachment: None,
-                    ..Default::default()
-                })
-                .forget_lifetime();
-            interface.peindre(&mut passe_ui, peintures, ecran);
+            self.dessiner_interface(&mut encodeur, &vue_couleur, interface, peintures, ecran);
         }
 
         self.queue.submit([encodeur.finish()]);
         image.present();
+    }
+
+    fn dessiner_maillages(
+        &self,
+        encodeur: &mut wgpu::CommandEncoder,
+        vue_couleur: &wgpu::TextureView,
+        maillages: &[(&Maillage, glam::Mat4)],
+    ) {
+        let mut passe = self.demarrer_passe(encodeur, vue_couleur);
+        passe.set_pipeline(&self.pipeline);
+        passe.set_bind_group(0, &self.groupe_uniformes, &[]);
+        for (maillage, _) in maillages {
+            passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
+            passe.set_index_buffer(
+                maillage.tampon_indices().slice(..),
+                maillage.format_indices(),
+            );
+            passe.set_bind_group(1, maillage.groupe_modele(), &[]);
+            passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
+        }
+    }
+
+    fn dessiner_interface(
+        &self,
+        encodeur: &mut wgpu::CommandEncoder,
+        vue_couleur: &wgpu::TextureView,
+        interface: &InterfaceEcran,
+        peintures: &[egui::epaint::ClippedPrimitive],
+        ecran: &egui_wgpu::ScreenDescriptor,
+    ) {
+        let mut passe = encodeur
+            .begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("pass interface"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: vue_couleur,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                    depth_slice: None,
+                })],
+                depth_stencil_attachment: None,
+                ..Default::default()
+            })
+            .forget_lifetime();
+        interface.peindre(&mut passe, peintures, ecran);
     }
 
     fn recuperer_image(&self) -> wgpu::SurfaceTexture {
@@ -165,24 +191,6 @@ impl ContexteGraphique {
             }),
             ..Default::default()
         })
-    }
-
-    fn dessiner_maillages<'a>(
-        &'a self,
-        passe: &mut wgpu::RenderPass<'a>,
-        maillages: &[(&'a Maillage, glam::Mat4)],
-    ) {
-        passe.set_pipeline(&self.pipeline);
-        passe.set_bind_group(0, &self.groupe_uniformes, &[]);
-        for (maillage, _) in maillages {
-            passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
-            passe.set_index_buffer(
-                maillage.tampon_indices().slice(..),
-                maillage.format_indices(),
-            );
-            passe.set_bind_group(1, maillage.groupe_modele(), &[]);
-            passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
-        }
     }
 }
 
