@@ -1,9 +1,11 @@
+//! Scène visuelle : dérive ses maillages des données de simulation.
+
 mod geometrie;
 
 use anyhow::Context;
 use glam::{Mat4, Vec3};
 
-use crate::simulation::schema::SceneDonnees;
+use crate::simulation::schema::{Rebelle, SceneDonnees};
 use engine::graphique::{chemin_asset, Maillage, ModeleGltf};
 
 use crate::simulation::personnage::DEMI_HAUTEUR;
@@ -101,7 +103,7 @@ impl Scene {
 }
 
 fn construire_rebelle(
-    rebelle: &crate::simulation::schema::Rebelle,
+    rebelle: &Rebelle,
     device: &wgpu::Device,
     disposition_modele: &wgpu::BindGroupLayout,
 ) -> CorpsRebelle {

@@ -12,12 +12,30 @@ use crate::graphique::ContexteGraphique;
 pub type FermetureImage<'a> =
     Box<dyn FnMut(&mut ContexteGraphique, &mut CameraOrbitale, &EntreesClavier, f64) + 'a>;
 
+#[cfg(target_os = "linux")]
+fn creer_boucle() -> anyhow::Result<EventLoop<()>> {
+    use winit::platform::x11::EventLoopBuilderExtX11;
+
+    // X11 forcé sous Linux : WSLg gère mal les fenêtres Wayland (cadre
+    // fantôme à la maximisation, wslg#1521) et n'émet pas DeviceEvent.
+    // XWayland est toujours disponible dans cet environnement.
+    EventLoop::builder()
+        .with_x11()
+        .build()
+        .map_err(|e| anyhow::anyhow!("boucle d'événements X11: {e}"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn creer_boucle() -> anyhow::Result<EventLoop<()>> {
+    EventLoop::new().map_err(|e| anyhow::anyhow!("boucle d'événements: {e}"))
+}
+
 pub fn demarrer(
     titre: &str,
     camera: CameraOrbitale,
     fermeture: FermetureImage<'_>,
 ) -> anyhow::Result<()> {
-    let boucle = EventLoop::new()?;
+    let boucle = creer_boucle()?;
     boucle.set_control_flow(ControlFlow::Poll);
 
     let mut application = Application {
