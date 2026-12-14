@@ -42,8 +42,24 @@ Détails des décisions : voir DECISIONS.md.
   chronométrer avec `date +%s` (avant/après).
 - Pas de `mold` : le linker est **lld** (installé via apt, référencé dans
   `.cargo/config.toml` par `-fuse-ld=lld`).
+- Pas de `curl` utile vers crates.io : pour sonder des versions de crates,
+  projets jetables dans /tmp (`cargo new` + `cargo add crate@version` +
+  `cargo tree -e normal | grep 'dep v'`).
 - Toute compilation dépassant ~2 min passe en arrière-plan (process),
   jamais en bloquant.
+
+## Choisir une version de crate compatible avec notre pile
+
+La pile (wgpu 27, winit 0.30) contraint les versions des crates
+d'adaptation (egui…). Recette vérifiée au M3c (egui) :
+
+1. Projets jetables dans /tmp, un par version candidate, `cargo tree`
+   sur chacun pour lire les versions transitives réelles.
+2. Chercher la version dont les dépendances correspondent **exactement**
+   aux nôtres — sinon cargo duplique la pile (deux wgpu compilés, types
+   incompatibles).
+3. Consigner la contrainte et son motif dans DECISIONS.md, avec la
+   mention « à réévaluer à la prochaine montée de wgpu ».
 
 ## Moteur
 
