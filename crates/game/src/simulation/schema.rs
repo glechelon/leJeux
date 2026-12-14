@@ -14,6 +14,8 @@ struct DonneesScene {
     boites: Vec<DonneesBoite>,
     #[serde(default)]
     modeles: Vec<DonneesModele>,
+    #[serde(default)]
+    rebelle: Option<DonneesRebelle>,
 }
 
 #[derive(Deserialize)]
@@ -41,6 +43,14 @@ struct DonneesModele {
     demi_dimensions_collision: Option<[f32; 3]>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename = "Rebelle", deny_unknown_fields)]
+struct DonneesRebelle {
+    position: [f32; 3],
+    #[serde(default)]
+    rotation_y_degres: f32,
+}
+
 #[derive(Clone, Copy)]
 pub struct Boite {
     pub centre: Vec3,
@@ -60,11 +70,17 @@ pub struct ModeleScene {
     pub demi_dimensions_collision: Option<Vec3>,
 }
 
+pub struct Rebelle {
+    pub position: Vec3,
+    pub rotation_y: f32,
+}
+
 pub struct SceneDonnees {
     pub sol: Sol,
     pub mur_reference: Boite,
     pub boites: Vec<Boite>,
     pub modeles: Vec<ModeleScene>,
+    pub rebelle: Option<Rebelle>,
 }
 
 impl SceneDonnees {
@@ -92,6 +108,10 @@ impl SceneDonnees {
                     demi_dimensions_collision: m.demi_dimensions_collision.map(Into::into),
                 })
                 .collect(),
+            rebelle: donnees.rebelle.map(|r| Rebelle {
+                position: r.position.into(),
+                rotation_y: r.rotation_y_degres.to_radians(),
+            }),
         })
     }
 
@@ -138,6 +158,14 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
             ajouter_cuboid_fixe(physique, modele.position, demi_dimensions);
         }
     }
+
+    if let Some(rebelle) = &scene.rebelle {
+        ajouter_cuboid_fixe(
+            physique,
+            rebelle.position + Vec3::Y * 0.9,
+            Vec3::new(0.3, 0.9, 0.3),
+        );
+    }
 }
 
 fn ajouter_cuboid_fixe(physique: &mut PhysicsWorld, centre: Vec3, demi_dimensions: Vec3) {
@@ -173,6 +201,7 @@ mod tests {
         let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
         assert!(scene.boites.len() >= 8, "ruelle peuplée");
         assert!(!scene.modeles.is_empty(), "au moins un modèle glTF placé");
+        assert!(scene.rebelle.is_some(), "le rebelle du scénario est placé");
     }
 
     #[test]

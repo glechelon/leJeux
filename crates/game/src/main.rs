@@ -36,15 +36,18 @@ fn main() {
 
             camera.definir_cible(monde.position_personnage() + Vec3::Y * 0.8);
 
+            let rebelle_a_portee = monde.rebelle_a_portee();
             contexte.rendre(
                 camera,
                 &scene.maillages(monde.position_personnage()),
                 Some(|ctx: &egui::Context| {
-                    egui::Window::new("Assistant (intégration test)")
-                        .anchor(egui::Align2::LEFT_BOTTOM, [12.0, -12.0])
-                        .show(ctx, |ui| {
-                            ui.label("Canal chiffré actif.");
-                        });
+                    if rebelle_a_portee {
+                        egui::Area::new(egui::Id::new("invite_rebelle"))
+                            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+                            .show(ctx, |ui| {
+                                ui.label("E : communiquer avec le rebel");
+                            });
+                    }
                 }),
             );
         }),

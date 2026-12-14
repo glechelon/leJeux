@@ -9,12 +9,19 @@ use engine::graphique::{chemin_asset, Maillage, ModeleGltf};
 use crate::simulation::personnage::DEMI_HAUTEUR;
 
 const COTE_PERSONNAGE: f32 = 0.6;
+const COULEUR_REBELLE: [f32; 4] = [0.72, 0.22, 0.18, 1.0];
 
 pub struct Scene {
     pub personnage: Maillage,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
+    rebelle: Option<CorpsRebelle>,
+}
+
+struct CorpsRebelle {
+    maillages: Vec<(Maillage, Mat4)>,
+    monde: Mat4,
 }
 
 impl Scene {
@@ -55,11 +62,17 @@ impl Scene {
             modeles.push((gltf, modele.position, modele.rotation_y));
         }
 
+        let rebelle = scene
+            .rebelle
+            .as_ref()
+            .map(|rebelle| construire_rebelle(rebelle, device, disposition_modele));
+
         Ok(Self {
             personnage,
             sol,
             boites,
             modeles,
+            rebelle,
         })
     }
 
@@ -77,7 +90,33 @@ impl Scene {
                 rendus.push((maillage, monde * *locale));
             }
         }
+        if let Some(corps) = &self.rebelle {
+            for (maillage, locale) in &corps.maillages {
+                rendus.push((maillage, corps.monde * *locale));
+            }
+        }
         rendus.push((&self.personnage, modele_personnage));
         rendus
+    }
+}
+
+fn construire_rebelle(
+    rebelle: &crate::simulation::schema::Rebelle,
+    device: &wgpu::Device,
+    disposition_modele: &wgpu::BindGroupLayout,
+) -> CorpsRebelle {
+    let (sommets_torse, indices_torse) =
+        geometrie::geometrie_cube(Vec3::new(0.5, 0.8, 0.35), COULEUR_REBELLE);
+    let torse = Maillage::nouveau(device, disposition_modele, &sommets_torse, &indices_torse);
+
+    let (sommets_tete, indices_tete) = geometrie::geometrie_cube(Vec3::splat(0.3), COULEUR_REBELLE);
+    let tete = Maillage::nouveau(device, disposition_modele, &sommets_tete, &indices_tete);
+
+    CorpsRebelle {
+        maillages: vec![
+            (torse, Mat4::from_translation(Vec3::Y * 0.4)),
+            (tete, Mat4::from_translation(Vec3::Y * 0.95)),
+        ],
+        monde: Mat4::from_translation(rebelle.position) * Mat4::from_rotation_y(rebelle.rotation_y),
     }
 }

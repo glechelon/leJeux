@@ -51,7 +51,9 @@ impl Personnage {
     pub fn teleporter(&mut self, physique: &mut PhysicsWorld, position: Vec3) {
         self.vitesse_verticale = 0.0;
         self.au_sol = false;
-        physique.bodies[self.corps].set_next_kinematic_position(Pose::from_translation(position));
+        // Application immédiate : set_next_kinematic_position serait écrasé
+        // par le prochain deplacer (position committée + translation).
+        physique.bodies[self.corps].set_translation(position, true);
     }
 
     pub fn deplacer(

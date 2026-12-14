@@ -83,3 +83,49 @@ fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
         "le personnage doit reposer sur le sol: y={y_atterri}"
     );
 }
+
+#[test]
+fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
+    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let position_rebelle = scene.rebelle.as_ref().expect("rebelle placé").position;
+    let mut monde = Monde::nouveau(&scene);
+
+    let a_portee = |monde: &mut Monde, position: glam::Vec3| {
+        monde.teleporter_personnage(position);
+        for _ in 0..5 {
+            monde.mettre_a_jour(DT, &Entrees::default());
+        }
+        monde.rebelle_a_portee()
+    };
+
+    assert!(
+        a_portee(&mut monde, position_rebelle + glam::Vec3::X * 1.0),
+        "à 1 m: dans la portée"
+    );
+    assert!(
+        !a_portee(&mut monde, position_rebelle + glam::Vec3::X * 3.0),
+        "à 3 m: hors de portée"
+    );
+}
+
+#[test]
+fn le_rebelle_bloque_le_passage() {
+    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let position_rebelle = scene.rebelle.as_ref().expect("rebelle placé").position;
+    let mut monde = Monde::nouveau(&scene);
+
+    monde.teleporter_personnage(position_rebelle + glam::Vec3::Z * 1.0);
+    let entrees = Entrees {
+        avancer: true,
+        ..Default::default()
+    };
+    for _ in 0..120 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+
+    let ecart = monde.position_personnage() - position_rebelle;
+    assert!(
+        ecart.length() > 0.6,
+        "le personnage ne doit pas traverser le rebelle: écart={ecart}"
+    );
+}

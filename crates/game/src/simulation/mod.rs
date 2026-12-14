@@ -8,6 +8,7 @@ use rapier3d::control::KinematicCharacterController;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 pub const GRAVITE: f32 = 20.0;
+pub const PORTEE_REBELLE: f32 = 1.5;
 
 #[derive(Default)]
 pub struct Entrees {
@@ -22,6 +23,7 @@ pub struct Monde {
     controleur: KinematicCharacterController,
     personnage: personnage::Personnage,
     mur_reference: schema::Boite,
+    position_rebelle: Option<Vec3>,
     pub azimut_camera: f32,
 }
 
@@ -40,6 +42,7 @@ impl Monde {
             controleur: KinematicCharacterController::default(),
             personnage,
             mur_reference: scene.mur_reference,
+            position_rebelle: scene.rebelle.as_ref().map(|r| r.position),
             azimut_camera: 0.0,
         }
     }
@@ -69,5 +72,13 @@ impl Monde {
 
     pub fn distance_personnage_mur(&self) -> f32 {
         schema::distance_mur(self.position_personnage(), &self.mur_reference)
+    }
+
+    pub fn rebelle_a_portee(&self) -> bool {
+        let Some(position_rebelle) = self.position_rebelle else {
+            return false;
+        };
+        let ecart = self.position_personnage() - position_rebelle;
+        ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_REBELLE * PORTEE_REBELLE
     }
 }

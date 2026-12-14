@@ -216,6 +216,13 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
   `Depth24Plus`, le pipeline egui n'en a pas). L'UI est donc rendue dans
   une seconde passe sur la même image, `LoadOp::Load` (l'image 3D est
   conservée), sans attachment de profondeur.
+- **Bug corrigé au passage — téléport inefficace** : `teleporter` utilisait
+  `set_next_kinematic_position`, que le prochain `deplacer` écrase (il
+  repose sur la position committée + translation). Le test de gravité ne le
+  détectait pas : ses assertions passent avec ou sans téléport effectif.
+  Correction : `set_translation(position, wake_up)` — application
+  immédiate. Leçon : un test qui « passe » ne prouve pas ce qu'il croit
+  tester ; le nouveau TU de portée du rebelle expose le bug.
 - **Warning `linear (sRGBA aware) framebuffer` assumé** : notre surface est
   en `Bgra8UnormSrgb` (choix M1 pour la cohérence des couleurs) et egui
   préférerait un framebuffer linéaire pour son mélange de couleurs.
