@@ -18,6 +18,7 @@ harness = false
 
 [dependencies]
 engine = { path = "../engine" }
+egui = { workspace = true }
 glam = { workspace = true }
 wgpu = { workspace = true }
 rapier3d = { workspace = true }

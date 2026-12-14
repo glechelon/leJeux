@@ -10,6 +10,9 @@ rust-version = "1.85"
 [workspace.dependencies]
 wgpu = "27"
 winit = "0.30"
+egui = "0.33"
+egui-wgpu = "0.33"
+egui-winit = "0.33"
 glam = "0.33"
 bytemuck = { version = "1", features = ["derive"] }
 log = "0.4"

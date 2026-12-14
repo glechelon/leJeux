@@ -79,16 +79,6 @@ struct Application<'a> {
 }
 
 impl Application<'_> {
-    fn gerer_clavier(&mut self, boucle: &ActiveEventLoop, etat: ElementState, touche: Key) {
-        if touche == Key::Named(NamedKey::Escape) {
-            if etat == ElementState::Pressed {
-                boucle.exit();
-            }
-            return;
-        }
-        self.entrees.definir(&touche, etat == ElementState::Pressed);
-    }
-
     fn gerer_bouton_souris(&mut self, etat: ElementState, bouton: MouseButton) {
         self.souris_pressee = etat == ElementState::Pressed && bouton == MouseButton::Left;
         if self.souris_pressee {
@@ -140,6 +130,34 @@ impl Application<'_> {
         (self.fermeture)(contexte, camera, &self.entrees, temps);
         fenetre.request_redraw();
     }
+
+    fn gerer_evenement(&mut self, evenement: WindowEvent) {
+        let consomme = self
+            .contexte
+            .as_mut()
+            .and_then(|contexte| contexte.interface_mut())
+            .zip(self.fenetre.clone())
+            .map(|(interface, fenetre)| interface.gerer_evenement(&fenetre, &evenement).consumed)
+            .unwrap_or(false);
+        if consomme {
+            return;
+        }
+        match evenement {
+            WindowEvent::KeyboardInput { event, .. } => {
+                self.entrees
+                    .definir(&event.logical_key, event.state == ElementState::Pressed);
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                self.gerer_bouton_souris(state, button);
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                self.gerer_deplacement_curseur(position);
+            }
+            WindowEvent::MouseWheel { delta, .. } => self.gerer_molette(delta),
+            WindowEvent::Resized(taille) => self.gerer_redimensionnement(taille),
+            _ => {}
+        }
+    }
 }
 
 impl ApplicationHandler for Application<'_> {
@@ -167,19 +185,15 @@ impl ApplicationHandler for Application<'_> {
     ) {
         match evenement {
             WindowEvent::CloseRequested => boucle.exit(),
-            WindowEvent::KeyboardInput { event, .. } => {
-                self.gerer_clavier(boucle, event.state, event.logical_key);
+            WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key == Key::Named(NamedKey::Escape)
+                    && event.state == ElementState::Pressed =>
+            {
+                // Échap ferme toujours, même quand l'interface capte le clavier.
+                boucle.exit()
             }
-            WindowEvent::MouseInput { state, button, .. } => {
-                self.gerer_bouton_souris(state, button);
-            }
-            WindowEvent::CursorMoved { position, .. } => {
-                self.gerer_deplacement_curseur(position);
-            }
-            WindowEvent::MouseWheel { delta, .. } => self.gerer_molette(delta),
-            WindowEvent::Resized(taille) => self.gerer_redimensionnement(taille),
             WindowEvent::RedrawRequested => self.rendre_image(),
-            _ => {}
+            _ => self.gerer_evenement(evenement),
         }
     }
 

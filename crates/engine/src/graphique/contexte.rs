@@ -5,7 +5,7 @@ use log::info;
 use winit::window::Window;
 
 use super::pipeline::{RessourcesPipeline, UniformesCamera};
-use super::Maillage;
+use super::{InterfaceEcran, Maillage};
 use crate::camera::CameraOrbitale;
 
 pub struct ContexteGraphique {
@@ -18,13 +18,16 @@ pub struct ContexteGraphique {
     groupe_uniformes: wgpu::BindGroup,
     disposition_modele: wgpu::BindGroupLayout,
     vue_profondeur: wgpu::TextureView,
+    fenetre: Arc<Window>,
+    interface: Option<InterfaceEcran>,
 }
 
 impl ContexteGraphique {
     pub async fn nouveau(fenetre: Arc<Window>) -> anyhow::Result<Self> {
-        let (device, queue, surface, config) = initialiser_device(fenetre).await?;
+        let (device, queue, surface, config) = initialiser_device(fenetre.clone()).await?;
         let ressources = RessourcesPipeline::nouveau(&device, config.format);
         let vue_profondeur = creer_vue_profondeur(&device, &config);
+        let interface = InterfaceEcran::nouveau(&device, config.format, &fenetre);
 
         Ok(Self {
             device,
@@ -36,11 +39,17 @@ impl ContexteGraphique {
             groupe_uniformes: ressources.groupe,
             disposition_modele: ressources.disposition_modele,
             vue_profondeur,
+            interface: Some(interface),
+            fenetre,
         })
     }
 
     pub fn disposition_modele(&self) -> &wgpu::BindGroupLayout {
         &self.disposition_modele
+    }
+
+    pub fn interface_mut(&mut self) -> Option<&mut InterfaceEcran> {
+        self.interface.as_mut()
     }
 
     pub fn redimensionner(&mut self, largeur: u32, hauteur: u32) {
@@ -52,7 +61,12 @@ impl ContexteGraphique {
         }
     }
 
-    pub fn rendre(&mut self, camera: &CameraOrbitale, maillages: &[(&Maillage, glam::Mat4)]) {
+    pub fn rendre(
+        &mut self,
+        camera: &CameraOrbitale,
+        maillages: &[(&Maillage, glam::Mat4)],
+        interface_ui: Option<impl FnOnce(&egui::Context)>,
+    ) {
         let ratio = self.config.width as f32 / self.config.height as f32;
         self.queue.write_buffer(
             &self.uniformes_camera,
@@ -62,6 +76,15 @@ impl ContexteGraphique {
         for (maillage, modele) in maillages {
             maillage.definir_modele(&self.queue, *modele);
         }
+
+        let interface = match (self.interface.as_mut(), interface_ui) {
+            (Some(interface), Some(contenu)) => {
+                let (peintures, ecran) =
+                    interface.afficher(&self.device, &self.queue, &self.fenetre, contenu);
+                Some((peintures, ecran))
+            }
+            _ => None,
+        };
 
         let image = self.recuperer_image();
         let vue_couleur = image
@@ -73,9 +96,21 @@ impl ContexteGraphique {
                 label: Some("encodeur image"),
             });
 
+        if let Some((peintures, ecran)) = &interface {
+            self.interface
+                .as_mut()
+                .expect("interface présente")
+                .mettre_a_jour_tampons(&self.device, &self.queue, &mut encodeur, peintures, ecran);
+        }
+
         {
             let mut passe = self.demarrer_passe(&mut encodeur, &vue_couleur);
             self.dessiner_maillages(&mut passe, maillages);
+            if let (Some(interface), Some((peintures, ecran))) =
+                (self.interface.as_ref(), &interface)
+            {
+                interface.peindre(&mut passe.forget_lifetime(), peintures, ecran);
+            }
         }
 
         self.queue.submit([encodeur.finish()]);

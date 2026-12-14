@@ -18,7 +18,7 @@ fn main() {
         .expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
-        "Le Jeux — M3b",
+        "Le Jeux — M3c",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, _temps| {
             let scene = scene.get_or_insert_with(|| {
@@ -36,7 +36,17 @@ fn main() {
 
             camera.definir_cible(monde.position_personnage() + Vec3::Y * 0.8);
 
-            contexte.rendre(camera, &scene.maillages(monde.position_personnage()));
+            contexte.rendre(
+                camera,
+                &scene.maillages(monde.position_personnage()),
+                Some(|ctx: &egui::Context| {
+                    egui::Window::new("Assistant (intégration test)")
+                        .anchor(egui::Align2::LEFT_BOTTOM, [12.0, -12.0])
+                        .show(ctx, |ui| {
+                            ui.label("Canal chiffré actif.");
+                        });
+                }),
+            );
         }),
     )
     .expect("boucle d'application");

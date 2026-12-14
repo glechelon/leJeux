@@ -15,3 +15,7 @@ anyhow = { workspace = true }
 gltf = { workspace = true }
 # block_on pour l'init GPU (async). Minuscule, usage limité au démarrage.
 pollster = "0.4"
+# Interface 2D (M3c) : boîte de dialogue de l'Assistant, futur éditeur.
+egui = { workspace = true }
+egui-wgpu = { workspace = true }
+egui-winit = { workspace = true }

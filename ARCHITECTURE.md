@@ -40,6 +40,7 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 | Module | Responsabilité |
 |---|---|
 | `engine::graphique` | Device wgpu, pipeline de rendu, maillages (u16/u32), depth buffer, harnais de rendu offscreen |
+| `engine::graphique::interface` | Interface 2D egui en espace écran : passe de rendu UI par-dessus la 3D, routage des événements (M3c) |
 | `engine::graphique::modele_gltf` | Chargement glTF → maillages + matrices locales (le format de fichier ne sort pas d'ici) |
 | `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |

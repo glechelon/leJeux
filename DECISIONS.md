@@ -171,6 +171,7 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
 
 ## 2026-12-13 — M3b : scène déclarée en RON, colliders explicites
 
+
 - **`serde` + `ron` ajoutés côté `game` seulement** : le format de fichier
   est une affaire de contenu de jeu ; `engine` n'en sait rien. DTO
   (`DonneesScene`…) renommés par serde vers `Scene`, `Sol`, `Boite`,
@@ -186,6 +187,32 @@ préférée à un runtime async complet (tokio) ou à un polling fait main.
 - **Scène embarquée pour les tests headless** : `embarquee()` via
   `include_str!` sur le vrai fichier — les TU et cucumber testent le
   même contenu que le jeu, sans toucher au disque ni au chemin d'assets.
+
+## 2026-12-13 — M3c : egui pour l'interface de l'Assistant
+
+- **Besoin** : afficher du texte dans la fenêtre (le chat de l'Assistant) —
+  le pipeline ne sait dessiner que des triangles 3D.
+- **`egui` + `egui-wgpu` + `egui-winit` 0.33** : GUI en mode immédiat,
+  re décrite chaque frame. L'état réel du dialogue reste dans la simulation
+  (Rust pur, testable) ; egui n'est qu'une fonction d'affichage — la
+  frontière simulation/rendu est conservée.
+- **Version 0.33 imposée par la pile** : egui-wgpu 0.33 dépend de wgpu 27.0.1
+  (la nôtre) et egui-winit 0.33 de winit 0.30 (la nôtre). Les versions plus
+  récentes (0.34-0.38) exigent wgpu 29/30 → duplication de la pile. À
+  réévaluer ensemble à la prochaine montée de wgpu.
+- **Intégration moteur** : `graphique::interface` (InterfaceEcran) enveloppe
+  egui sans exposer ses types hors du moteur qu'à travers `egui::Context`
+  dans le callback d'affichage. Passe 2D espace écran (pas de depth buffer),
+  dessinée dans la même passe que la 3D, après les maillages.
+- **Routage des événements** : egui-winit reçoit les entrées et peut les
+  consommer (clic dans l'UI, saisie clavier) — alors le jeu ne les voit pas.
+  Échap reste traité côté moteur avant egui.
+- **Pièges appris** : première frame d'une fenêtre flottante = état +
+  animation d'apparition, aucune forme peinte ; il faut une frame d'avance.
+  Les deltas d'atlas de fontes de cette frame doivent quand même être
+  chargés (sinon `Tried to update a texture that has not been allocated`).
+- **Coût** : arbre de dépendances conséquent (epaint, ecolor…), accepté car
+  l'éditeur de scènes prévu réutilisera la même intégration.
 
 ## 2026-12-13 — Optimisation du temps de compilation
 
