@@ -53,11 +53,15 @@ physique alignés. Suite : 7 TU engine, 6 TU game (dont 2 parsing RON),
 avertissement. Temps de compilation optimisé au passage (`cargo test`
 incrémental ~45 s → 4 s).
 
-### M3c — PNJ + dialogue minimal ⬜
-Un ou deux PNJ, interaction (touche E à proximité), boîte de dialogue simple.
-PNJ en géométrie simple colorée (mannequin) : l'objectif du jalon est la
-mécanique d'interaction, pas le look.
-**Critère :** dialogue déclenché et affiché en jeu, scénario Gherkin vert.
+### M3c — L'Assistant + contact avec le rebel ⬜
+Le système de dialogue du jeu est l'Assistant (chat diégétique, VISION.md) :
+interaction (touche E à proximité d'un point d'intérêt ou du rebel), boîte de
+texte dans l'écran, messages de l'Assistant qui guident le joueur. Le rebel
+est présent dans la scène mais ne dialogue pas encore : l'Assistant commente.
+PNJ et décor en géométrie simple colorée : l'objectif est la mécanique
+d'interaction et de dialogue, pas le look.
+**Critère :** interaction déclenchée et message de l'Assistant affiché en
+jeu, scénario Gherkin vert.
 
 ### M3d — Modèles détaillés + matériaux ⬜
 Support des vrais modèles glTF : UV dans le vertex buffer, sampler + texture
