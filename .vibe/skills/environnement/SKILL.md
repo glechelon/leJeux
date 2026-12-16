@@ -48,6 +48,20 @@ Vulkan via Mesa (PPA kisak-mesa). Détails des décisions : voir DECISIONS.md.
   pas un bug moteur** : sans `/dev/dri`, pas de DRI3, et le swapchain X11
   de Mesa recopie tout le framebuffer (~3,5 Mo) via un `writev` bloquant
   ~20 ms + futex ~10 ms par image. CPU-bound (92 % d'un cœur).
+- **C'est l'issue wslg#1498** (« D3D12 GPU presentation falls to ~8 FPS
+  at 640x480 due to system-memory readback ») : le chemin de présentation
+  D3D12 de WSLg est CPU/readback-bound, limitation d'architecture de la
+  première génération du vGPU. Ouvert, pas de correctif universel.
+  Seul contournement signalé : mettre à jour le pilote GPU Windows
+  (gain incertain, testé sur Intel).
+- `/dev/dri/renderD128` n'existera pas dans WSL2 (architecture GPU-PV via
+  `/dev/dxg` uniquement, cf. wslg#1531) : ne pas chercher à l'activer.
+- **Ne pas mettre à jour WSL vers 3.x** : régression de perf OpenGL
+  documentée (WSL#41756, après 2.7.14). Rester en 2.7.x tant que rien
+  n'impose le contraire.
+- Aucun réglage `.wslconfig` n'améliore ce chemin de présentation.
+  Uniquement utile : `memory`/`swap` si la RAM manque (machine à 2,8 Go
+  alloués : builds avec `-j 2`, sinon la machine swappe).
 - Conséquences : couper la validation Vulkan n'y change rien, Wayland est
   pire que X11 (5 FPS), et **optimiser le moteur pour ce plafond est une
   impasse**. Ne pas dépenser de temps moteur dessus.
