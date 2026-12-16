@@ -3,8 +3,17 @@ use engine::graphique::HarnaisOffscreen;
 use game::scene::Scene;
 use glam::Vec3;
 
-async fn creer_device() -> (wgpu::Device, wgpu::Queue) {
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+// L'instance est rendue par la valeur de retour : si elle est droppée
+// pendant que le device vit, le loader Vulkan décharge les pilotes. Le
+// backend est restreint à Vulkan et le flag expose dzn (non conforme) —
+// sinon l'adaptateur GL/EGL de WSLg est choisi et le device meurt.
+async fn creer_device() -> (wgpu::Instance, wgpu::Device, wgpu::Queue) {
+    let description = wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::VULKAN,
+        flags: wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
+        ..Default::default()
+    };
+    let instance = wgpu::Instance::new(&description);
     let adaptateur = instance
         .request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
@@ -13,7 +22,7 @@ async fn creer_device() -> (wgpu::Device, wgpu::Queue) {
         })
         .await
         .expect("adaptateur Vulkan pour test offscreen");
-    adaptateur
+    let (device, queue) = adaptateur
         .request_device(&wgpu::DeviceDescriptor {
             label: Some("device test"),
             required_features: wgpu::Features::empty(),
@@ -23,7 +32,8 @@ async fn creer_device() -> (wgpu::Device, wgpu::Queue) {
             experimental_features: wgpu::ExperimentalFeatures::disabled(),
         })
         .await
-        .expect("device test")
+        .expect("device test");
+    (instance, device, queue)
 }
 
 fn monde_de_test() -> game::simulation::Monde {
@@ -46,9 +56,8 @@ fn est_bleu_glt(p: [u8; 4]) -> bool {
     p[3] == 255 && p[2] > 100 && p[2] > p[1] && p[1] > p[0]
 }
 
-#[test]
 fn le_personnage_est_rendu_au_centre_de_l_ecran() {
-    let (device, queue) = pollster::block_on(creer_device());
+    let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
     let scene = scene_de_test(&device, harnais.disposition_modele());
 
@@ -74,9 +83,8 @@ fn le_personnage_est_rendu_au_centre_de_l_ecran() {
     );
 }
 
-#[test]
 fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
-    let (device, queue) = pollster::block_on(creer_device());
+    let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
     let scene = scene_de_test(&device, harnais.disposition_modele());
 
@@ -96,4 +104,11 @@ fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
         "le cube glTF bleu devrait être visible: \
          {bleus} pixels bleus trouvés"
     );
+}
+
+fn main() {
+    le_personnage_est_rendu_au_centre_de_l_ecran();
+    println!("rendu: personnage au centre — ok");
+    le_cube_gltf_est_rendu_avec_sa_couleur_de_base();
+    println!("rendu: cube glTF — ok");
 }

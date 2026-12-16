@@ -16,6 +16,13 @@ path = "src/main.rs"
 name = "cucumber"
 harness = false
 
+# Même motif que interface_rendu : le harnais (thread + TLS) segfaulte avec
+# la pile Vulkan Mesa/WSLg ; sans harnais, le test tourne sur le thread
+# principal. Voir DECISIONS.md.
+[[test]]
+name = "rendu"
+harness = false
+
 [dependencies]
 engine = { path = "../engine" }
 egui = { workspace = true }

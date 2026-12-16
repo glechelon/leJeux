@@ -7,19 +7,28 @@ description: Charge ce skill au moindre problème d'affichage, de démarrage, de
 
 ## Contexte
 
-Windows + WSL2 (Kali), affichage via WSLg (Wayland). Rendu Vulkan via Mesa.
-Détails des décisions : voir DECISIONS.md.
+Windows + WSL2 (Ubuntu, ex-Kali), affichage via WSLg (Wayland). Rendu
+Vulkan via Mesa (PPA kisak-mesa). Détails des décisions : voir DECISIONS.md.
 
 ## Rendu GPU
 
-- **Pas de Dozen** (Vulkan→D3D12) dans les paquets Mesa de Kali : le rendu
-  passe par **lavapipe/llvmpipe** (logiciel, CPU). Suffisant pour le dev,
-  lent en charge ; ne pas en conclure que le moteur est lent.
+- **GPU réel via Dozen (dzn, Vulkan→D3D12)** : les paquets Mesa des dépôts
+  Ubuntu ne compilent pas dzn ; il vient du **PPA `ppa:kisak/kisak-mesa`**
+  (à installer après `outillage/environnement.sh`). Vérifier avec
+  `vulkaninfo --summary` : « AMD Radeon … (Dozen) » en GPU0, llvmpipe en
+  GPU1 (fallback CPU).
+- **wgpu cache dzn** (pilote non conforme) et retombe sur l'adaptateur
+  GL/EGL de WSLg, qui plante (« Parent device is lost »). Le code du projet
+  pose donc `InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER` — ne pas
+  le « corriger ».
+- **Tests de rendu sans harnais** (`harness = false` dans Cargo.toml) :
+  le harnais libtest segfaulte en fin de thread avec cette pile Mesa —
+  bug natif contourné, voir DECISIONS.md avant de « remettre le harnais ».
 - La couche de validation Vulkan est installée
-  (`vulkan-validation-layers`) — les erreurs d'usage wgpu sont détectées en
-  build debug : les traiter, pas les filtrer.
-- Le warning `VK_EXT_physical_device_drm` manquant au démarrage est normal
-  sous lavapipe ; il disparaîtra avec un vrai GPU.
+  (`vulkan-validationlayers`, nom Ubuntu) — les erreurs d'usage wgpu sont
+  détectées en build debug : les traiter, pas les filtrer.
+- Le warning `VK_EXT_physical_device_drm` manquant au démarrage est bénin ;
+  le warning « dzn is not a conformant Vulkan implementation » aussi.
 
 ## Affichage
 
@@ -40,15 +49,14 @@ Détails des décisions : voir DECISIONS.md.
 - Les warnings Wayland internes (`sctk_adwaita`, `calloop`) sont filtrés par
   défaut dans `main.rs` (`RUST_LOG` reste prioritaire pour déboguer).
 
-## Outils manquants du snapshot Kali
+## Outils du snapshot Ubuntu
 
-- Pas de `rg` ni de `/usr/bin/time` : chercher avec `grep -rn`,
-  chronométrer avec `date +%s` (avant/après).
+- Pas de `rg` : chercher avec `grep -rn`. (`/usr/bin/time` et `curl` sont
+  là.)
 - Pas de `mold` : le linker est **lld** (installé via apt, référencé dans
   `.cargo/config.toml` par `-fuse-ld=lld`).
-- Pas de `curl` utile vers crates.io : pour sonder des versions de crates,
-  projets jetables dans /tmp (`cargo new` + `cargo add crate@version` +
-  `cargo tree -e normal | grep 'dep v'`).
+- Pour sonder des versions de crates, projets jetables dans /tmp
+  (`cargo new` + `cargo add crate@version` + `cargo tree -e normal | grep 'dep v'`).
 - Toute compilation dépassant ~2 min passe en arrière-plan (process),
   jamais en bloquant.
 

@@ -289,3 +289,52 @@ incrémentaux était l'édition de liens.
   frontière. Alternative retenue : script de dépendances système versionné
   (à écrire) + skill environnement. Réévaluer pour Blender headless (M3d),
   cas idéal de conteneur sans interface.
+
+## 2026-12-15 — Environnement reconstruit : GPU réel sous WSL2 (Dozen)
+
+- **Install fraîche sous Ubuntu (WSL2)** : `outillage/environnement.sh`
+  corrigé — le paquet des couches de validation s'appelle
+  `vulkan-validationlayers` sur Ubuntu (nom Debian/Kali :
+  `vulkan-validation-layers`) ; l'ancien nom faisait mourir le script
+  avant l'installation de Rust.
+- **Rendu GPU réel : Mesa « kisak-mesa » PPA** (recommandation
+  communautaire WSL2). Les dépôts Ubuntu ne compilent pas le pilote dzn
+  (Dozen : Vulkan→D3D12 via /dev/dxg) ; le PPA l'inclut.
+  `vulkaninfo --summary` montre alors « AMD Radeon RX Vega 10 (Dozen) ».
+  Réversible : `ppa-purge ppa:kisak/kisak-mesa`. À réévaluer si Ubuntu
+  intègre dzn un jour.
+- **wgpu cache dzn** (non conforme Vulkan, conformance 0.0.0) et retombe
+  sur l'adaptateur GL/EGL de WSLg, qui meurt (« Parent device is lost »).
+  Correctif : `InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER` sur
+  les instances du jeu (`contexte.rs`) et des tests. Conséquence : dzn est
+  utilisé tel quel — en cas de comportement suspect du rendu, tester
+  d'abord `MESA_VK_DEVICE_SELECT` ou forcer llvmpipe pour discerner
+  bug moteur vs bug pilote.
+- **Tests de rendu sans harnais** (`harness = false`,
+  `interface_rendu`, `rendu`) : sous le harnais libtest (thread
+  secondaire + TLS spawn hooks), le thread de test segfaulte en fin de
+  vie — un destructeur TLS saute dans la mémoire des pilotes Mesa
+  déchargés. Diagnostiqué par gdb/strace : le test réussit intégralement,
+  le crash est dans la tear-down du thread. Sur le thread principal, le
+  même code passe. Contournement local en attendant un upstream corrigé
+  (std spawn-hook TLS × Mesa kisak 26.3) ; à réessayer avec harnais à la
+  prochaine montée de Mesa/std.
+- Le compteur de FPS sous dzn n'est plus limité par lavapipe : ne pas
+  interpréter un FPS élevé comme un changement moteur.
+
+## 2026-12-16 — Plafond ~9 FPS sous WSL2 : présent via socket X, pas le moteur
+
+- Symptôme : ~9 FPS (X11), ~5 (Wayland), un cœur saturé. Validation wgpu
+  coupée : aucun changement — ce n'est pas elle.
+- Mesures (gdb/strace) : le rendu passe bien par dzn (GPU réel) ; le goulot
+  est le present. Sans `/dev/dri` (WSL2 n'expose que `/dev/dxg`), Mesa ne
+  peut pas partager de buffer GPU avec XWayland (pas de DRI3) : le swapchain
+  X11 recopie tout le framebuffer dans le socket X à chaque image
+  (`writev` bloquant ~20 ms + contention futex ~10 ms → plafond ~9 FPS).
+- Structurel à WSL2, indépendant du moteur. Sur matériel natif, le present
+  passe par le GPU. Options acceptées : fenêtre plus petite (coût
+  proportionnel aux pixels), ou lancer l'exécutable sur Windows natif
+  (backend DX12, present DXGI).
+- À tester demain : cross-compilation Windows depuis WSL
+  (`mingw-w64` + cible `x86_64-pc-windows-gnu`), l'exécutable tournant sur
+  le bureau Windows contourne entièrement ce chemin.

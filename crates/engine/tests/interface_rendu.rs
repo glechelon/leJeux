@@ -5,21 +5,29 @@
 const LARGEUR: u32 = 320;
 const HAUTEUR: u32 = 180;
 
-async fn creer_device() -> (wgpu::Device, wgpu::Queue) {
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+// L'instance est rendue par la valeur de retour : si elle est droppée
+// pendant que le device vit, le loader Vulkan décharge les pilotes et le
+// rendu suivant saute dans du code unmappé (segfault, observé sous WSLg).
+async fn creer_device() -> (wgpu::Instance, wgpu::Device, wgpu::Queue) {
+    let description = wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::VULKAN,
+        flags: wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
+        ..Default::default()
+    };
+    let instance = wgpu::Instance::new(&description);
     let adaptateur = instance
         .request_adapter(&wgpu::RequestAdapterOptions::default())
         .await
         .expect("adaptateur test");
-    adaptateur
+    let (device, queue) = adaptateur
         .request_device(&wgpu::DeviceDescriptor::default())
         .await
-        .expect("device test")
+        .expect("device test");
+    (instance, device, queue)
 }
 
-#[test]
 fn un_texte_est_peint_par_egui() {
-    let (device, queue) = pollster::block_on(creer_device());
+    let (_instance, device, queue) = pollster::block_on(creer_device());
     let mut peintre = egui_wgpu::Renderer::new(
         &device,
         wgpu::TextureFormat::Rgba8UnormSrgb,
@@ -149,4 +157,9 @@ fn un_texte_est_peint_par_egui() {
         pixels_clairs > 100,
         "le texte doit éclairer des pixels, obtenus: {pixels_clairs}"
     );
+}
+
+fn main() {
+    un_texte_est_peint_par_egui();
+    println!("interface_rendu: ok");
 }

@@ -26,3 +26,10 @@ wgpu = { workspace = true }
 egui = { workspace = true }
 egui-wgpu = { workspace = true }
 pollster = "0.4"
+
+# Le harnais de test (thread secondaire + TLS spawn hooks) déclenche un
+# segfault natif à la fin du thread avec la pile Vulkan Mesa/WSLg — le
+# même test tourne sans harnais sur le thread principal. Voir DECISIONS.md.
+[[test]]
+name = "interface_rendu"
+harness = false

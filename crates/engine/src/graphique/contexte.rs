@@ -237,7 +237,10 @@ async fn initialiser_device(
     wgpu::Surface<'static>,
     wgpu::SurfaceConfiguration,
 )> {
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+    let mut description = wgpu::InstanceDescriptor::default();
+    description.flags = description.flags.with_env();
+    description.flags |= wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER;
+    let instance = wgpu::Instance::new(&description);
 
     let surface = instance
         .create_surface(fenetre.clone())

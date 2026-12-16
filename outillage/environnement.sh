@@ -21,8 +21,9 @@ sudo apt-get install -y build-essential pkg-config lld curl
 #                              Mesa expose le GPU réel via son driver dzn
 #                              (Vulkan→D3D12). Si vulkaninfo ne liste que
 #                              llvmpipe, le rendu tombe en logiciel CPU.
-# vulkan-validation-layers   : erreurs d'usage Vulkan détectées en build
+# vulkan-validationlayers   : erreurs d'usage Vulkan détectées en build
 #                              debug de wgpu — à traiter, pas à filtrer.
+#                              (Nom Ubuntu ; Debian/Kali : vulkan-validation-layers)
 # vulkan-tools               : vulkaninfo, pour vérifier ce qui est détecté.
 # libxkbcommon0 + libxkbcommon-x11-0 : pilote clavier de winit (X11).
 # libx11-xcb1, libxcursor1, libxrandr2, libxi6 : bibliothèques du backend
@@ -31,7 +32,7 @@ sudo apt-get install -y build-essential pkg-config lld curl
 #                              libraries ») dès que le fallback X11 est pris.
 sudo apt-get install -y \
     mesa-vulkan-drivers \
-    vulkan-validation-layers \
+    vulkan-validationlayers \
     vulkan-tools \
     libxkbcommon0 libxkbcommon-x11-0 \
     libx11-xcb1 libxcursor1 libxrandr2 libxi6
