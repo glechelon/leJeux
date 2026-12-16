@@ -42,6 +42,42 @@ Vulkan via Mesa (PPA kisak-mesa). Détails des décisions : voir DECISIONS.md.
 - Le pilote clavier de winit exige `libxkbcommon0` / `libxkbcommon-x11-0`
   (installés).
 
+## Performance sous WSL2 (plafond structurel)
+
+- Le FPS mesuré sous WSLg (~9 FPS à 1080p) est un **plafond de transport,
+  pas un bug moteur** : sans `/dev/dri`, pas de DRI3, et le swapchain X11
+  de Mesa recopie tout le framebuffer (~3,5 Mo) via un `writev` bloquant
+  ~20 ms + futex ~10 ms par image. CPU-bound (92 % d'un cœur).
+- Conséquences : couper la validation Vulkan n'y change rien, Wayland est
+  pire que X11 (5 FPS), et **optimiser le moteur pour ce plafond est une
+  impasse**. Ne pas dépenser de temps moteur dessus.
+- Le vrai test de performance est l'exe Windows natif (cross-compile,
+  section suivante) : rendu D3D12 natif, présentation DXGI.
+
+## Cross-compilation Windows (plafond FPS contourné)
+
+1. `sudo apt-get install -y mingw-w64` (par l'utilisateur) +
+   `rustup target add x86_64-pc-windows-gnu`.
+2. Build : `cargo build --release --target x86_64-pc-windows-gnu`
+   (long la première fois — l'utilisateur le lance ; les caches des
+   cibles Linux et Windows sont séparés, aucune invalidation croisée).
+3. Copier l'exe vers `/mnt/c/...`, l'utilisateur le lance sur le bureau
+   Windows (fenêtre native).
+- Risque connu : édition de liens de `windows-sys` en cible gnu — à
+  déboguer si le premier build échoue.
+
+## Méthode de débogage (leçon de session)
+
+- **Web d'abord** : avant d'ouvrir gdb/strace sur un problème
+  d'affichage, de perf ou de GPU, passer ~5 min à chercher si le
+  symptôme est connu (WSL2, WSLg, Mesa, wgpu). La recopie framebuffer
+  X11 de WSLg et le crash EGL « Parent device lost » étaient documentés.
+- Lire ce skill et DECISIONS.md avant de « corriger » un comportement
+  qui a déjà coûté un débogage.
+- Si une piste demande trop de bricolage pour un gain incertain, la
+  signaler comme impasse probable à l'utilisateur plutôt que de
+  s'y enfoncer.
+
 ## Souris et clavier (winit)
 
 - Wayland n'émet pas `DeviceEvent::MouseMotion` : les deltas souris sont
@@ -57,8 +93,12 @@ Vulkan via Mesa (PPA kisak-mesa). Détails des décisions : voir DECISIONS.md.
   `.cargo/config.toml` par `-fuse-ld=lld`).
 - Pour sonder des versions de crates, projets jetables dans /tmp
   (`cargo new` + `cargo add crate@version` + `cargo tree -e normal | grep 'dep v'`).
-- Toute compilation dépassant ~2 min passe en arrière-plan (process),
-  jamais en bloquant.
+- Les processus d'arrière-plan (`tools.process.start`, `nohup … &`) sont
+  **refusés par la politique de session** : ne pas insister. Les builds
+  longs (cross-compile, première compilation complète) sont lancés par
+  l'utilisateur dans son terminal — donner la commande exacte.
+- Les commandes `sudo` passent par l'utilisateur (installer mingw-w64,
+  PPA, paquets) : donner la commande, attendre confirmation.
 
 ## Choisir une version de crate compatible avec notre pile
 

@@ -33,8 +33,13 @@ Un script exécute la checklist complète et rend un verdict :
   l'utilisateur** : aucun script ne le remplace.
 - Avant commit, vérifier qu'aucun code de débogage temporaire ne reste
   (`eprintln` de sonde, `dbg!`, assert placé pour un diagnostic).
-- Les longues compilations passent en arrière-plan (process), pas en
-  bloquant 5 min.
+- Les longues compilations (cross-compile, première passe complète) sont
+  lancées par l'utilisateur dans son terminal : les processus
+  d'arrière-plan sont refusés par la politique de session, et les
+  commandes agent sont plafonnées à 5 min. Donner la commande exacte.
+- Le diagnostic d'affichage/perf commence par la skill `environnement` :
+  web d'abord (le symptôme est souvent connu de WSL2/WSLg/Mesa), gdb en
+  dernier recours.
 - Les choix structurants (nouvelle dépendance, architecture) se discutent
   AVANT, pas dans le commit.
 
