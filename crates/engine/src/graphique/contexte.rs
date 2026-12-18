@@ -4,7 +4,7 @@ use bytemuck;
 use log::info;
 use winit::window::Window;
 
-use super::pipeline::{RessourcesPipeline, UniformesCamera};
+use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
 use super::{InterfaceEcran, Maillage};
 use crate::camera::CameraOrbitale;
 
@@ -16,7 +16,7 @@ pub struct ContexteGraphique {
     pipeline: wgpu::RenderPipeline,
     uniformes_camera: wgpu::Buffer,
     groupe_uniformes: wgpu::BindGroup,
-    disposition_modele: wgpu::BindGroupLayout,
+    dispositions: Dispositions,
     vue_profondeur: wgpu::TextureView,
     fenetre: Arc<Window>,
     interface: Option<InterfaceEcran>,
@@ -38,7 +38,7 @@ impl ContexteGraphique {
             pipeline: ressources.pipeline,
             uniformes_camera: ressources.uniformes,
             groupe_uniformes: ressources.groupe,
-            disposition_modele: ressources.disposition_modele,
+            dispositions: ressources.dispositions,
             vue_profondeur,
             interface: Some(interface),
             fenetre,
@@ -46,8 +46,8 @@ impl ContexteGraphique {
         })
     }
 
-    pub fn disposition_modele(&self) -> &wgpu::BindGroupLayout {
-        &self.disposition_modele
+    pub fn dispositions(&self) -> &Dispositions {
+        &self.dispositions
     }
 
     pub fn definir_fps(&mut self, fps: Option<f32>) {
@@ -145,6 +145,7 @@ impl ContexteGraphique {
                 maillage.format_indices(),
             );
             passe.set_bind_group(1, maillage.groupe_modele(), &[]);
+            passe.set_bind_group(2, maillage.groupe_texture(), &[]);
             passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
         }
     }

@@ -63,3 +63,23 @@ fn les_normales_sont_unitaires() {
         );
     }
 }
+
+#[test]
+fn la_mire_texture_est_analysee_avec_ses_uv_et_son_image() {
+    let donnees = analyser(&chemin_asset("mire_texture.gltf")).expect("analyse de la mire");
+    assert_eq!(donnees.len(), 1, "un seul sous-maillage attendu");
+    let image = donnees[0].image.as_ref().expect("image décodée");
+    assert_eq!((image.largeur, image.hauteur), (8, 8));
+    assert_eq!(image.pixels.len(), 8 * 8 * 4, "pixels RGBA8");
+    assert_eq!(
+        &image.pixels[0..4],
+        &[255, 0, 0, 255],
+        "premier pixel = quadrant rouge"
+    );
+    let uvs: Vec<[f32; 2]> = donnees[0].sommets.iter().map(|s| s.uv).collect();
+    assert_eq!(
+        uvs,
+        vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+        "UV lus dans l'ordre des sommets"
+    );
+}

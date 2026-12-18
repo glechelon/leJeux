@@ -358,3 +358,29 @@ incrémentaux était l'édition de liens.
 - Découvert au passage : `chemin_asset` compilait un chemin absolu Linux
   (`CARGO_MANIFEST_DIR`) dans l'exe — bug de portabilité, corrigé en
   résolution relative à l'exécutable.
+
+## 2026-12-18 — M3d : pipeline texturé (UV, sampler, facteur matériau)
+
+- **Aucune nouvelle dépendance** : `gltf::import` décode déjà les images
+  (pixels via sa propre dépendance `image`) ; conversion vers RGBA8
+  maison pour R8G8B8A8 / R8G8B8 / R8, formats 16/32 bits refusés avec
+  message clair.
+- `Sommet` gagne `uv: [f32; 2]` (location 3) ; géométries procédurales
+  en `[0.0; 2]`.
+- Nouveau `group(2)` : texture + sampler (filtering). Chaque `Maillage`
+  porte son bind group ; **texture blanche 1×1 en fallback** pour les
+  maillages sans texture — un seul chemin shader pour les deux cas.
+- Shader : `couleur = texture(uv) × couleur_du_materiau × lumière` — le
+  `base_color_factor` se multiplie avec la texture au lieu d'être cuit
+  en couleur de sommet seule.
+- Plomberie : struct `Dispositions { modele, texture }` (remplace le
+  layout modèle seul) ; `queue` threadée jusqu'aux constructeurs
+  (`Maillage`, `ModeleGltf::charger`, `Scene::construire`) — nécessaire
+  à l'upload `queue.write_texture`.
+- Asset de test `assets/mire_texture.gltf` (quad au sol, texture 8×8 à
+  4 quadrants) généré par `outillage/generer_mire_texture.py`
+  (reproductible). Preuve offscreen : les 4 couleurs sont détectées à
+  l'écran (`rendu: texture 4 couleurs — ok`), le fallback blanc est
+  couvert par le test du cube glTF existant.
+- Critère M3d partiellement validé : pipeline prouvé, reste la
+  vérification visuelle avec un modèle réel (multi-matériaux).

@@ -1,6 +1,6 @@
 use glam::Mat4;
 
-use super::pipeline::{RessourcesPipeline, UniformesCamera};
+use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
 use super::Maillage;
 use crate::camera::CameraOrbitale;
 
@@ -25,8 +25,8 @@ impl HarnaisOffscreen {
         }
     }
 
-    pub fn disposition_modele(&self) -> &wgpu::BindGroupLayout {
-        &self.ressources.disposition_modele
+    pub fn dispositions(&self) -> &Dispositions {
+        &self.ressources.dispositions
     }
 
     pub fn rendre(
@@ -80,6 +80,7 @@ impl HarnaisOffscreen {
                     maillage.format_indices(),
                 );
                 passe.set_bind_group(1, maillage.groupe_modele(), &[]);
+                passe.set_bind_group(2, maillage.groupe_texture(), &[]);
                 passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
             }
         }

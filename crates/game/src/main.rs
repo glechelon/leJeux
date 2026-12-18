@@ -27,7 +27,8 @@ fn main() {
                 game::scene::Scene::construire(
                     &donnees_scene,
                     &contexte.device,
-                    contexte.disposition_modele(),
+                    &contexte.queue,
+                    contexte.dispositions(),
                 )
                 .expect("construction de la scène")
             });

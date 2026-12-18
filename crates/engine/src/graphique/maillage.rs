@@ -2,20 +2,30 @@ use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 use wgpu::util::DeviceExt;
 
+use super::pipeline::Dispositions;
+use super::texture::{creer_groupe_texture, ImageRgba};
+
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub struct Sommet {
     pub position: [f32; 3],
     pub normale: [f32; 3],
     pub couleur: [f32; 4],
+    pub uv: [f32; 2],
 }
 
 impl Sommet {
-    pub fn nouveau(position: glam::Vec3, normale: glam::Vec3, couleur: [f32; 4]) -> Self {
+    pub fn nouveau(
+        position: glam::Vec3,
+        normale: glam::Vec3,
+        couleur: [f32; 4],
+        uv: [f32; 2],
+    ) -> Self {
         Self {
             position: position.to_array(),
             normale: normale.to_array(),
             couleur,
+            uv,
         }
     }
 
@@ -39,6 +49,11 @@ impl Sommet {
                     offset: 24,
                     shader_location: 2,
                 },
+                wgpu::VertexAttribute {
+                    format: wgpu::VertexFormat::Float32x2,
+                    offset: 40,
+                    shader_location: 3,
+                },
             ],
         }
     }
@@ -50,46 +65,57 @@ pub struct Maillage {
     format_indices: wgpu::IndexFormat,
     modele: wgpu::Buffer,
     groupe_modele: wgpu::BindGroup,
+    groupe_texture: wgpu::BindGroup,
     pub nombre_indices: u32,
 }
 
 impl Maillage {
     pub fn nouveau(
         device: &wgpu::Device,
-        disposition_modele: &wgpu::BindGroupLayout,
+        queue: &wgpu::Queue,
+        dispositions: &Dispositions,
         sommets: &[Sommet],
         indices: &[u16],
+        image: Option<&ImageRgba>,
     ) -> Self {
         Self::avec_tampons(
             device,
-            disposition_modele,
+            queue,
+            dispositions,
             sommets,
             bytemuck::cast_slice(indices),
             wgpu::IndexFormat::Uint16,
+            image,
         )
     }
 
     pub fn nouveau_u32(
         device: &wgpu::Device,
-        disposition_modele: &wgpu::BindGroupLayout,
+        queue: &wgpu::Queue,
+        dispositions: &Dispositions,
         sommets: &[Sommet],
         indices: &[u32],
+        image: Option<&ImageRgba>,
     ) -> Self {
         Self::avec_tampons(
             device,
-            disposition_modele,
+            queue,
+            dispositions,
             sommets,
             bytemuck::cast_slice(indices),
             wgpu::IndexFormat::Uint32,
+            image,
         )
     }
 
     fn avec_tampons(
         device: &wgpu::Device,
-        disposition_modele: &wgpu::BindGroupLayout,
+        queue: &wgpu::Queue,
+        dispositions: &Dispositions,
         sommets: &[Sommet],
         indices_bruts: &[u8],
         format_indices: wgpu::IndexFormat,
+        image: Option<&ImageRgba>,
     ) -> Self {
         let modele = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("matrice modèle"),
@@ -98,12 +124,13 @@ impl Maillage {
         });
         let groupe_modele = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("groupe modèle"),
-            layout: disposition_modele,
+            layout: &dispositions.modele,
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
                 resource: modele.as_entire_binding(),
             }],
         });
+        let groupe_texture = creer_groupe_texture(device, queue, &dispositions.texture, image);
 
         Self {
             sommets: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -119,6 +146,7 @@ impl Maillage {
             format_indices,
             modele,
             groupe_modele,
+            groupe_texture,
             nombre_indices: (indices_bruts.len() / taille_index(format_indices)) as u32,
         }
     }
@@ -145,6 +173,10 @@ impl Maillage {
 
     pub(crate) fn groupe_modele(&self) -> &wgpu::BindGroup {
         &self.groupe_modele
+    }
+
+    pub(crate) fn groupe_texture(&self) -> &wgpu::BindGroup {
+        &self.groupe_texture
     }
 }
 

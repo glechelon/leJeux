@@ -70,18 +70,20 @@ découvert en constatant un ralentissement réel sous 60 FPS (lavapipe).
 Suite : 11 TU engine, 8 TU game, 5 scénarios cucumber, 2 rendus offscreen —
 tous verts, clippy/fmt sans avertissement.
 
-### M3d — Modèles détaillés + matériaux ⬜
+### M3d — Modèles détaillés + matériaux ⬜ *(pipeline en place 2026-12-18)*
 Support des vrais modèles glTF : UV dans le vertex buffer, sampler + texture
-dans le pipeline WGSL, décodage d'image (`image`) pour les textures
-référencées. Affichage correct des `base_color_factor` par matériau (la
-couleur vient du matériau, le détail de la forme — l'esthétique toy-like
-n'exige pas de textures partout ; elles seront ajoutées si les assets le
-demandent). Sources d'assets : modèles stylisés gratuits (Kenney,
+dans le pipeline WGSL, décodage d'image pour les textures référencées.
+Affichage correct des `base_color_factor` par matériau (multiplication avec
+la texture). Sources d'assets : modèles stylisés gratuits (Kenney,
 Quaternius…) pour valider le pipeline, puis **production custom scriptée**
 (Blender headless via scripts Python versionnés dans le dépôt) — modèle
 itératif : script → vérification visuelle utilisateur → ajustement.
 **Critère :** un modèle multi-matériaux non cubique (ex. un PNJ ou une
 lampe) s'affiche fidèlement, test de rendu offscreen.
+**Avancement :** pipeline texturé implémenté et prouvé par test de rendu
+offscreen (mire 4 couleurs, `rendu: texture 4 couleurs — ok`) + test de
+parsing UV/image. Reste : la vérification visuelle avec un vrai modèle
+multi-matériaux — pas de ✅ avant.
 
 ## M4 — Transition + scène solarpunk
 Zone de transition, second environnement, continuité d'expérience.

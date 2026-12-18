@@ -19,7 +19,7 @@ pub(crate) fn geometrie_cube(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet
         let centre = normale * demi;
         for (du, dv) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
             let position = centre + tangente_u * (du * demi) + tangente_v * (dv * demi);
-            sommets.push(Sommet::nouveau(position, normale, couleur));
+            sommets.push(Sommet::nouveau(position, normale, couleur, [0.0; 2]));
         }
         let base = (sommets.len() - 4) as u16;
         indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
@@ -39,21 +39,25 @@ pub(crate) fn geometrie_plan(
             Vec3::new(-demi_largeur, 0.0, -demi_profondeur),
             Vec3::Y,
             couleur,
+            [0.0; 2],
         ),
         Sommet::nouveau(
             Vec3::new(demi_largeur, 0.0, -demi_profondeur),
             Vec3::Y,
             couleur,
+            [0.0; 2],
         ),
         Sommet::nouveau(
             Vec3::new(demi_largeur, 0.0, demi_profondeur),
             Vec3::Y,
             couleur,
+            [0.0; 2],
         ),
         Sommet::nouveau(
             Vec3::new(-demi_largeur, 0.0, demi_profondeur),
             Vec3::Y,
             couleur,
+            [0.0; 2],
         ),
     ];
     let indices = vec![0, 1, 2, 0, 2, 3];
