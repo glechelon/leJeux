@@ -74,6 +74,25 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 | Rendu offscreen GPU | Rendu réel sans fenêtre : pixels attendus à l'écran (personnage, textures) | `cargo test --test rendu` |
 | Vérification visuelle | Toi, en jeu sur Windows natif — aucun script ne la remplace | `cargo run` / exe Windows |
 
+## Ressources (assets)
+
+| Ressource | Rôle |
+|---|---|
+| `assets/scenes/cyberpunk.ron` | Scène : sol, murs, caisses, modèles, PNJ/rebelle **et leurs répliques**. Source de vérité du visuel ET de la physique. |
+| `assets/modeles/` | Modèles 3D glTF/GLB (ex. Cesium Milk Truck, CC-BY-4.0 — licences dans `LICENCES.md`) |
+| `assets/cube_test.gltf`, `assets/mire_texture.gltf` | Assets de test (la mire est générée par `outillage/generer_mire_texture.py`) |
+
+Points clés :
+
+- Les dimensions RON sont des **demi-dimensions** ; les angles sont en degrés.
+- Les assets sont résolus **depuis l'exe** : `assets/` à côté de l'exécutable
+  (ou à la racine du dépôt en dev/test).
+- Pour placer un modèle : `python3 outillage/bounds_modele.py <modele.glb>`
+  donne la boîte englobante mondiale et le `position.y` qui pose le modèle
+  au sol (les min/max bruts des accessors ne suffisent pas).
+- Workflow asset : licence consignée → bounds calculés → intégration RON →
+  **vérification visuelle** (itératif : script → visuel → ajustement).
+
 ## Cycle de développement
 
 ```bash
