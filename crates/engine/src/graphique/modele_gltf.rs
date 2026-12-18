@@ -7,9 +7,14 @@ use gltf::mesh::Mode;
 use super::{Maillage, Sommet};
 
 pub fn chemin_asset(nom: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assets")
-        .join(nom)
+    let exe = std::env::current_exe().expect("chemin de l'exécutable");
+    for repertoire in exe.ancestors() {
+        let candidat = repertoire.join("assets").join(nom);
+        if candidat.exists() {
+            return candidat;
+        }
+    }
+    PathBuf::from("assets").join(nom)
 }
 
 pub struct DonneesSousMaillage {

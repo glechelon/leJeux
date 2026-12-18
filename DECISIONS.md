@@ -338,3 +338,23 @@ incrémentaux était l'édition de liens.
 - À tester demain : cross-compilation Windows depuis WSL
   (`mingw-w64` + cible `x86_64-pc-windows-gnu`), l'exécutable tournant sur
   le bureau Windows contourne entièrement ce chemin.
+
+## 2026-12-17 — Plafond FPS levé : exécutable Windows natif à 60 FPS
+
+- Le plafond ~9 FPS est **l'issue wslg#1498** : le present D3D12 de WSLg
+  fait un readback CPU de la surface à chaque image, limitation
+  d'architecture de la première génération du vGPU. Aucun réglage
+  `.wslconfig` n'y change rien ; `/dev/dri` est architecturalement
+  impossible (GPU-PV via `/dev/dxg` uniquement, cf. wslg#1531).
+- Ne pas mettre à jour WSL vers 3.x (régression perf OpenGL, WSL#41756) ;
+  rester en 2.7.x.
+- **Cross-compilation validée** : `mingw-w64` + cible
+  `x86_64-pc-windows-gnu`, déploiement `game.exe` + `assets/` sur
+  Windows. Mesuré : **60 FPS** (limite de rafraîchissement) sur D3D12
+  natif. Le moteur n'était pas en cause ; c'est le circuit de référence
+  pour tout test de performance.
+- Machine hôte : 2,8 Go de RAM alloués à WSL — builds avec `-j 2`, sinon
+  le swap gèle la machine. Builds longs lancés par l'utilisateur.
+- Découvert au passage : `chemin_asset` compilait un chemin absolu Linux
+  (`CARGO_MANIFEST_DIR`) dans l'exe — bug de portabilité, corrigé en
+  résolution relative à l'exécutable.
