@@ -49,6 +49,31 @@ sequenceDiagram
 La simulation avance à **pas fixe** : la vélocité du personnage ne dépend
 pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 
+## Stack technique
+
+| Techno | Rôle |
+|---|---|
+| Rust | langage |
+| wgpu | abstraction GPU (Vulkan / D3D12 / GL selon la plateforme) |
+| winit | fenêtre et entrées clavier/souris |
+| rapier3d | physique : gravité, collisions, contrôleur de personnage |
+| glam | maths 3D (vecteurs, matrices) |
+| bytemuck | transfert des données vertex vers le GPU |
+| gltf | import de modèles 3D, décodage des textures inclus |
+| ron | fichier de scène : source de vérité visuel + physique |
+| egui (+ wgpu/winit) | interface : invites, boîte de dialogue |
+| anyhow | remontée des erreurs |
+| cucumber | tests BDD en français (Gherkin) |
+
+## Niveaux de tests
+
+| Niveau | Ce qu'il vérifie | Commande |
+|---|---|---|
+| Tests unitaires | Logique pure headless : caméra, parsing RON/glTF, dialogue, physique | `cargo test` |
+| Scénarios Gherkin | Comportement du jeu en français, pilotant la simulation réelle | `cargo test` (cucumber) |
+| Rendu offscreen GPU | Rendu réel sans fenêtre : pixels attendus à l'écran (personnage, textures) | `cargo test --test rendu` |
+| Vérification visuelle | Toi, en jeu sur Windows natif — aucun script ne la remplace | `cargo run` / exe Windows |
+
 ## Cycle de développement
 
 ```bash
