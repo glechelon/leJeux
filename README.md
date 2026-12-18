@@ -29,6 +29,26 @@ flowchart LR
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Boucle de jeu (une image)
+
+```mermaid
+sequenceDiagram
+    participant O as Système
+    participant A as application (winit)
+    participant S as simulation (game)
+    participant G as graphique (wgpu)
+    O->>A: Événement (clavier, souris)
+    Note over A: accumulateur à pas fixe (60 Hz)<br/>indépendant du FPS
+    A->>S: mettre_a_jour(dt) × pas fixes
+    S->>S: physique.step() (rapier3d)
+    A->>G: rendre(camera, maillages)
+    G->>G: passe de rendu wgpu
+    G->>O: image présentée
+```
+
+La simulation avance à **pas fixe** : la vélocité du personnage ne dépend
+pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
+
 ## Cycle de développement
 
 ```bash
