@@ -38,6 +38,15 @@ Règles impératives pour tout agent IA travaillant sur ce dépôt.
   les abstractions non évidentes. Les explications pédagogiques vivent dans
   les échanges et DECISIONS.md, pas dans le code.
 
+## Style de code
+
+- Approche **fonctionnelle** privilégiée : fonctions pures, données en
+  entrée / sortie.
+- Effets de bord évités ou **isolés dans des modules dédiés et
+  identifiables** (GPU, temps, entrées clavier).
+- La simulation reste headless et pure ; le câblage GPU/événements vit
+  à la frontière.
+
 ## Qualité
 
 - Rust idiomatique et lisible ; erreurs gérées proprement, pas de

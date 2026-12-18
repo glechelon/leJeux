@@ -43,6 +43,14 @@ Un script exécute la checklist complète et rend un verdict :
 - Les choix structurants (nouvelle dépendance, architecture) se discutent
   AVANT, pas dans le commit.
 
+## Assets externes (modèles, textures)
+
+- Licence toujours consignée (`assets/modeles/LICENCES.md` ou équivalent).
+- Bounds **mondiaux** calculés après transformations de nœuds avec
+  `outillage/bounds_modele.py` — les min/max bruts des accessors ne
+  suffisent pas (erreur de placement du camion au M3d).
+- Vérification visuelle utilisateur obligatoire avant de marquer ✅.
+
 ## Documentation à mettre à jour à chaque jalon
 
 - `ROADMAP.md` : jalon marqué ✅ seulement après vérification visuelle réelle.
