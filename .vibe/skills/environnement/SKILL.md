@@ -72,14 +72,13 @@ Vulkan via Mesa (PPA kisak-mesa). Détails des décisions : voir DECISIONS.md.
 
 1. `sudo apt-get install -y mingw-w64` (par l'utilisateur) +
    `rustup target add x86_64-pc-windows-gnu`.
-2. Build : `cargo build --release --target x86_64-pc-windows-gnu`
-   (long la première fois — l'utilisateur le lance ; les caches des
-   cibles Linux et Windows sont séparés, aucune invalidation croisée.
-   Incrémental ensuite : seules nos crates recompilent).
-3. Déployer l'exe **avec le dossier `assets/` à côté** sur Windows
-   (`chemin_asset` résout les assets par remontée depuis l'exe) :
-   copier vers `/mnt/c/...`, l'utilisateur lance sur le bureau Windows
-   (fenêtre native).
+2. Build : `outillage/build_windows.sh`
+   (incrémental ; les caches des cibles Linux et Windows sont séparés,
+   aucune invalidation croisée).
+3. Déployer : `outillage/deployer_windows.sh [destination]` — copie
+   l'exe **avec le dossier `assets/` à côté** (défaut
+   `/mnt/c/Users/guich/lejeux`), l'utilisateur lance sur le bureau
+   Windows (fenêtre native).
 - **Résultat mesuré : 60 FPS** (limite d'écran) sur D3D12 natif —
   ce circuit est la référence pour tout test de performance, pas WSL.
 - Risque connu : édition de liens de `windows-sys` en cible gnu — à
