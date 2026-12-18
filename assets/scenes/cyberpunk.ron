@@ -26,13 +26,22 @@ Scene(
         Boite(centre: (1.8, 0.4, 2.0),    demi_dimensions: (0.4, 0.4, 0.4),   couleur: (0.30, 0.24, 0.16, 1.0)),
         Boite(centre: (1.8, 1.1, 2.0),    demi_dimensions: (0.3, 0.3, 0.3),   couleur: (0.32, 0.26, 0.18, 1.0)),
         Boite(centre: (-2.0, 0.35, -1.5), demi_dimensions: (0.35, 0.35, 0.35), couleur: (0.28, 0.22, 0.15, 1.0)),
-        Boite(centre: (-1.2, 0.3, 4.0),   demi_dimensions: (0.5, 0.3, 0.5),   couleur: (0.24, 0.20, 0.16, 1.0)),
+        Boite(centre: (-2.6, 0.3, 4.0),   demi_dimensions: (0.5, 0.3, 0.5),   couleur: (0.24, 0.20, 0.16, 1.0)),
     ],
     modeles: [
         Modele(
             chemin: "cube_test.gltf",
             position: (2.5, 0.5, -3.0),
             demi_dimensions_collision: Some((0.5, 0.5, 0.5)),
+        ),
+        // Camion Cesium (CC-BY-4.0, voir modeles/LICENCES.md) — test M3d
+        // multi-matériaux texturé. Bounds mondiaux du GLB : 4,87 m de long
+        // le long de Z, roues à y=-0,069 dans l'origine du modèle.
+        // Collider approximatif centré sur l'origine (limite du format RON).
+        Modele(
+            chemin: "modeles/camion_lait.glb",
+            position: (0.0, 0.07, 6.0),
+            demi_dimensions_collision: Some((1.4, 1.33, 2.43)),
         ),
     ],
     rebelle: Some(Rebelle(

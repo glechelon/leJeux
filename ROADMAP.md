@@ -70,7 +70,7 @@ découvert en constatant un ralentissement réel sous 60 FPS (lavapipe).
 Suite : 11 TU engine, 8 TU game, 5 scénarios cucumber, 2 rendus offscreen —
 tous verts, clippy/fmt sans avertissement.
 
-### M3d — Modèles détaillés + matériaux ⬜ *(pipeline en place 2026-12-18)*
+### M3d — Modèles détaillés + matériaux ✅ *(terminé 2026-12-18)*
 Support des vrais modèles glTF : UV dans le vertex buffer, sampler + texture
 dans le pipeline WGSL, décodage d'image pour les textures référencées.
 Affichage correct des `base_color_factor` par matériau (multiplication avec
@@ -80,10 +80,15 @@ Quaternius…) pour valider le pipeline, puis **production custom scriptée**
 itératif : script → vérification visuelle utilisateur → ajustement.
 **Critère :** un modèle multi-matériaux non cubique (ex. un PNJ ou une
 lampe) s'affiche fidèlement, test de rendu offscreen.
-**Avancement :** pipeline texturé implémenté et prouvé par test de rendu
-offscreen (mire 4 couleurs, `rendu: texture 4 couleurs — ok`) + test de
-parsing UV/image. Reste : la vérification visuelle avec un vrai modèle
-multi-matériaux — pas de ✅ avant.
+**Vérifié en conditions réelles :** le pipeline est prouvé par test de
+rendu offscreen (mire texture 4 couleurs générée par script versionné) et
+visuellement par l'intégration du **Cesium Milk Truck** (4 matériaux, 2
+texturés, CC-BY-4.0 — attribution dans `assets/modeles/LICENCES.md`) dans
+la ruelle cyberpunk : textures fidèlement affichées sur tous les
+sous-maillages, hiérarchie de nœuds respectée, roues au sol. Suite : 12 TU
+engine, 8 TU game, 5 scénarios cucumber, 3 rendus offscreen — tous verts,
+clippy/fmt sans avertissement. Aucune nouvelle dépendance (gltf décode
+déjà les images).
 
 ## M4 — Transition + scène solarpunk
 Zone de transition, second environnement, continuité d'expérience.
