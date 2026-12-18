@@ -47,6 +47,7 @@ Scene(
     pnj: Some(Pnj(
         position: (3.0, 0.0, -1.0),
         rotation_y_degres: -30.0,
+        modele: "modeles/pnj_cyberpunk.glb",
         repliques: [
             "Bienvenue dans la ruelle, nouveau.",
             "Les néons s'éteignent à l'aube.",

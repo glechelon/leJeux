@@ -61,6 +61,7 @@ struct DonneesPnj {
     position: [f32; 3],
     #[serde(default)]
     rotation_y_degres: f32,
+    modele: String,
     repliques: Vec<String>,
 }
 
@@ -92,6 +93,7 @@ pub struct Rebelle {
 pub struct Pnj {
     pub position: Vec3,
     pub rotation_y: f32,
+    pub modele: String,
     pub repliques: Vec<String>,
 }
 
@@ -137,6 +139,7 @@ impl SceneDonnees {
             pnj: donnees.pnj.map(|p| Pnj {
                 position: p.position.into(),
                 rotation_y: p.rotation_y_degres.to_radians(),
+                modele: p.modele,
                 repliques: p.repliques,
             }),
         })

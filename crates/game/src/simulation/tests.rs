@@ -202,3 +202,29 @@ fn le_rebelle_dialogue_aussi() {
     );
     assert_eq!(monde.interlocuteur_courant(), Some("Rebelle"));
 }
+
+#[test]
+fn les_pieds_du_modele_joueur_touchent_le_sol() {
+    let mut monde = monde_neuf();
+    avancer_pendant(&mut monde, 2.0);
+    assert!(monde.personnage_au_sol());
+    // Origine du modèle = ses pieds (bounds mondiaux du Punk : min y ≈ 0).
+    let origine_modele = monde.position_personnage().y - personnage::DEMI_HAUTEUR;
+    assert!(
+        origine_modele.abs() < 0.05,
+        "les pieds du joueur sont à {origine_modele} m du sol"
+    );
+}
+
+#[test]
+fn le_pnj_est_pose_au_sol() {
+    let monde = monde_neuf();
+    let position_pnj = monde
+        .position_interlocuteur("PNJ")
+        .expect("PNJ dans la scène");
+    // Le modèle du PNJ a ses pieds à y=0 dans son origine (bounds mondiaux).
+    assert_eq!(
+        position_pnj.y, 0.0,
+        "le PNJ doit être positionné au sol dans la scène RON"
+    );
+}

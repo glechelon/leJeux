@@ -10,17 +10,16 @@ use engine::graphique::{chemin_asset, Dispositions, Maillage, ModeleGltf};
 
 use crate::simulation::personnage::DEMI_HAUTEUR;
 
-const COTE_PERSONNAGE: f32 = 0.6;
+const CHEMIN_MODELE_JOUEUR: &str = "modeles/punk.glb";
 const COULEUR_REBELLE: [f32; 4] = [0.72, 0.22, 0.18, 1.0];
-const COULEUR_PNJ: [f32; 4] = [0.25, 0.55, 0.65, 1.0];
 
 pub struct Scene {
-    pub personnage: Maillage,
+    pub personnage: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     rebelle: Option<CorpsRebelle>,
-    pnj: Option<(Maillage, Mat4)>,
+    pnj: Option<(ModeleGltf, Mat4)>,
 }
 
 struct CorpsRebelle {
@@ -35,16 +34,12 @@ impl Scene {
         queue: &wgpu::Queue,
         dispositions: &Dispositions,
     ) -> anyhow::Result<Self> {
-        let (sommets_personnage, indices_personnage) =
-            geometrie::geometrie_cube(Vec3::splat(COTE_PERSONNAGE), [0.92, 0.45, 0.20, 1.0]);
-        let personnage = Maillage::nouveau(
+        let personnage = ModeleGltf::charger(
+            &chemin_asset(CHEMIN_MODELE_JOUEUR),
             device,
             queue,
             dispositions,
-            &sommets_personnage,
-            &indices_personnage,
-            None,
-        );
+        )?;
 
         let (sommets_sol, indices_sol) = geometrie::geometrie_plan(
             scene.sol.demi_dimensions.x * 2.0,
@@ -81,14 +76,19 @@ impl Scene {
             .as_ref()
             .map(|rebelle| construire_rebelle(rebelle, device, queue, dispositions));
 
-        let pnj = scene.pnj.as_ref().map(|pnj| {
-            let (sommets, indices) =
-                geometrie::geometrie_cube(Vec3::new(0.6, 1.8, 0.6), COULEUR_PNJ);
-            let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
-            let monde = Mat4::from_translation(pnj.position + Vec3::Y * 0.9)
-                * Mat4::from_rotation_y(pnj.rotation_y);
-            (maillage, monde)
-        });
+        let pnj = scene
+            .pnj
+            .as_ref()
+            .map(|pnj| {
+                ModeleGltf::charger(&chemin_asset(&pnj.modele), device, queue, dispositions).map(
+                    |modele| {
+                        let monde = Mat4::from_translation(pnj.position)
+                            * Mat4::from_rotation_y(pnj.rotation_y);
+                        (modele, monde)
+                    },
+                )
+            })
+            .transpose()?;
 
         Ok(Self {
             personnage,
@@ -101,9 +101,7 @@ impl Scene {
     }
 
     pub fn maillages(&self, position_personnage: Vec3) -> Vec<(&Maillage, Mat4)> {
-        let position_visuelle =
-            position_personnage - Vec3::Y * (DEMI_HAUTEUR - COTE_PERSONNAGE / 2.0);
-        let modele_personnage = Mat4::from_translation(position_visuelle);
+        let monde_joueur = Mat4::from_translation(position_personnage - Vec3::Y * DEMI_HAUTEUR);
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));
@@ -119,10 +117,14 @@ impl Scene {
                 rendus.push((maillage, corps.monde * *locale));
             }
         }
-        if let Some((maillage, monde)) = &self.pnj {
-            rendus.push((maillage, *monde));
+        if let Some((modele, monde)) = &self.pnj {
+            for (maillage, locale) in modele.sous_maillages() {
+                rendus.push((maillage, monde * *locale));
+            }
         }
-        rendus.push((&self.personnage, modele_personnage));
+        for (maillage, locale) in self.personnage.sous_maillages() {
+            rendus.push((maillage, monde_joueur * *locale));
+        }
         rendus
     }
 }
