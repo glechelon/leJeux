@@ -143,6 +143,62 @@ fn ne_propose_plus_communication(monde_jeu: &mut MondeJeu) {
     );
 }
 
+#[when("il se téléporte à côté du PNJ")]
+fn teleporte_pres_du_pnj(monde_jeu: &mut MondeJeu) {
+    let position_pnj = monde_jeu
+        .monde()
+        .position_interlocuteur("PNJ")
+        .expect("le PNJ est placé dans la scène");
+    monde_jeu
+        .monde()
+        .teleporter_personnage(position_pnj + glam::Vec3::X * 1.0);
+    monde_jeu.simuler(0.1, Entrees::default());
+}
+
+#[when("il appuie sur E")]
+fn appuie_sur_e(monde_jeu: &mut MondeJeu) {
+    monde_jeu.monde().interagir();
+}
+
+#[when("il s'éloigne du PNJ")]
+fn eloigne_du_pnj(monde_jeu: &mut MondeJeu) {
+    let position_pnj = monde_jeu
+        .monde()
+        .position_interlocuteur("PNJ")
+        .expect("le PNJ est placé dans la scène");
+    monde_jeu
+        .monde()
+        .teleporter_personnage(position_pnj + glam::Vec3::X * 3.0);
+    monde_jeu.simuler(0.1, Entrees::default());
+}
+
+#[then("le PNJ est à portée de conversation")]
+fn pnj_a_portee(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu.monde().interactif_a_portee(),
+        Some("PNJ"),
+        "le PNJ devrait être à portée de conversation"
+    );
+}
+
+#[then(regex = r"la réplique « ([^»]+) » s'affiche")]
+fn replique_s_affiche(monde_jeu: &mut MondeJeu, attendue: String) {
+    assert_eq!(
+        monde_jeu.monde().replique_courante(),
+        Some(attendue.as_str()),
+        "réplique inattendue"
+    );
+}
+
+#[then("aucune réplique ne s'affiche")]
+fn aucune_replique_ne_s_affiche(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu.monde().replique_courante(),
+        None,
+        "aucune réplique ne devrait être affichée"
+    );
+}
+
 #[tokio::main]
 async fn main() {
     MondeJeu::cucumber().run_and_exit("tests/features").await;

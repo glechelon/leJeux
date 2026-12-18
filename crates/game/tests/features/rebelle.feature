@@ -14,3 +14,9 @@ Fonctionnalité: Contact avec le rebelle
     Quand il se téléporte à côté du rebelle
     Et il s'éloigne du rebelle
     Alors l'Assistant ne lui propose plus de communiquer
+
+  Scénario: E ouvre la conversation avec le rebelle
+    Étant donné un personnage au point de départ
+    Quand il se téléporte à côté du rebelle
+    Et il appuie sur E
+    Alors la réplique « Tu veux du travail ? Reste à ma portée. » s'affiche

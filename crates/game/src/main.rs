@@ -39,18 +39,57 @@ fn main() {
                 monde.mettre_a_jour(DT, &vers_entrees(entrees));
             }
 
+            if entrees.interagir {
+                monde.interagir();
+            }
+
             camera.definir_cible(monde.position_personnage() + Vec3::Y * 0.8);
 
-            let rebelle_a_portee = monde.rebelle_a_portee();
+            let nom_interactif = monde.interactif_a_portee().map(str::to_owned);
+            let replique = monde.replique_courante().map(str::to_owned);
+            let nom_courant = monde.interlocuteur_courant().map(str::to_owned);
+            let invite = nom_interactif.filter(|_| replique.is_none());
             contexte.rendre(
                 camera,
                 &scene.maillages(monde.position_personnage()),
                 Some(|ctx: &egui::Context| {
-                    if rebelle_a_portee {
-                        egui::Area::new(egui::Id::new("invite_rebelle"))
+                    if let Some(nom) = &invite {
+                        egui::Area::new(egui::Id::new("invite_interactif"))
                             .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
                             .show(ctx, |ui| {
-                                ui.label("E : communiquer avec le rebel");
+                                cadre_texte(
+                                    ui,
+                                    &format!("E : parler au {nom}"),
+                                    couleur_pour_nom(nom),
+                                );
+                            });
+                    }
+                    if let (Some(nom), Some(texte)) = (&nom_courant, &replique) {
+                        egui::Area::new(egui::Id::new("dialogue"))
+                            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -40.0])
+                            .show(ctx, |ui| {
+                                egui::Frame::NONE
+                                    .fill(egui::Color32::from_black_alpha(190))
+                                    .stroke(egui::Stroke::new(1.5_f32, couleur_pour_nom(nom)))
+                                    .corner_radius(8.0)
+                                    .inner_margin(14.0)
+                                    .show(ui, |ui| {
+                                        ui.label(
+                                            egui::RichText::new(nom)
+                                                .color(couleur_pour_nom(nom))
+                                                .strong(),
+                                        );
+                                        ui.label(
+                                            egui::RichText::new(texte)
+                                                .color(egui::Color32::WHITE)
+                                                .size(20.0),
+                                        );
+                                        ui.label(
+                                            egui::RichText::new("E : continuer")
+                                                .color(egui::Color32::LIGHT_GRAY)
+                                                .small(),
+                                        );
+                                    });
                             });
                     }
                 }),
@@ -67,4 +106,30 @@ fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
         gauche: entrees.gauche,
         droite: entrees.droite,
     }
+}
+
+const COULEUR_PNJ_UI: egui::Color32 = egui::Color32::from_rgb(0x4d, 0xc8, 0xd8);
+const COULEUR_REBELLE_UI: egui::Color32 = egui::Color32::from_rgb(0xe8, 0x8a, 0x5a);
+
+fn couleur_pour_nom(nom: &str) -> egui::Color32 {
+    if nom == "PNJ" {
+        COULEUR_PNJ_UI
+    } else {
+        COULEUR_REBELLE_UI
+    }
+}
+
+fn cadre_texte(ui: &mut egui::Ui, texte: &str, couleur: egui::Color32) {
+    egui::Frame::NONE
+        .fill(egui::Color32::from_black_alpha(160))
+        .stroke(egui::Stroke::new(1.0_f32, couleur))
+        .corner_radius(6.0)
+        .inner_margin(8.0)
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(texte)
+                    .color(egui::Color32::WHITE)
+                    .strong(),
+            );
+        });
 }

@@ -63,8 +63,8 @@ d'interaction et de dialogue, pas le look.
 **Critère :** interaction déclenchée et message de l'Assistant affiché en
 jeu, scénario Gherkin vert.
 **Vérifié en conditions réelles :** intégration egui (passe UI séparée),
-interaction E à portée du rebelle avec invite et message de l'Assistant,
-scénarios Gherkin verts. Au passage : boucle de simulation passée à pas fixe
+invite de proximité près du rebelle — la touche E et les répliques du
+dialogue sont livrées au M3e. Scénarios Gherkin verts (proximité seule). Au passage : boucle de simulation passée à pas fixe
 avec accumulateur (la vélocité ne dépend plus du FPS, compteur F3 ajouté) —
 découvert en constatant un ralentissement réel sous 60 FPS (lavapipe).
 Suite : 11 TU engine, 8 TU game, 5 scénarios cucumber, 2 rendus offscreen —
@@ -90,12 +90,20 @@ engine, 8 TU game, 5 scénarios cucumber, 3 rendus offscreen — tous verts,
 clippy/fmt sans avertissement. Aucune nouvelle dépendance (gltf décode
 déjà les images).
 
-### M3e — PNJ dialoguant ⬜
+### M3e — PNJ dialoguant ✅ *(terminé 2026-12-18)*
 Un PNJ présent dans la ruelle, interaction E, **ses propres répliques**
 (pas seulement l'Assistant qui commente). Le système de dialogue existant
 (M3c) s'étend : répliques du PNJ, enchaînement de messages.
 **Critère :** conversation avec le PNJ visible en jeu + scénario Gherkin
 vert.
+**Vérifié en conditions réelles :** dialogue complet avec le PNJ **et le
+rebelle** (système unifié « interlocuteurs », répliques dans le RON) :
+touche E en front unitaire, invite cadre coloré à proximité, boîte de
+dialogue avec cadre, fond semi-transparent et texte vif. La correction de
+la ligne M3c a été faite au passage (l'invite de proximité seule y était
+décrite comme un dialogue complet). Suite : 12 TU engine, 12 TU game,
+10 scénarios cucumber, 3 rendus offscreen — tous verts, clippy/fmt sans
+avertissement.
 
 ### M3f — Personnage et PNJ texturés ⬜
 Modèles glTF texturés pour le joueur et le PNJ (remplacent les cubes

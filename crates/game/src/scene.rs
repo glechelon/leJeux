@@ -12,6 +12,7 @@ use crate::simulation::personnage::DEMI_HAUTEUR;
 
 const COTE_PERSONNAGE: f32 = 0.6;
 const COULEUR_REBELLE: [f32; 4] = [0.72, 0.22, 0.18, 1.0];
+const COULEUR_PNJ: [f32; 4] = [0.25, 0.55, 0.65, 1.0];
 
 pub struct Scene {
     pub personnage: Maillage,
@@ -19,6 +20,7 @@ pub struct Scene {
     boites: Vec<(Maillage, Vec3)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     rebelle: Option<CorpsRebelle>,
+    pnj: Option<(Maillage, Mat4)>,
 }
 
 struct CorpsRebelle {
@@ -79,12 +81,22 @@ impl Scene {
             .as_ref()
             .map(|rebelle| construire_rebelle(rebelle, device, queue, dispositions));
 
+        let pnj = scene.pnj.as_ref().map(|pnj| {
+            let (sommets, indices) =
+                geometrie::geometrie_cube(Vec3::new(0.6, 1.8, 0.6), COULEUR_PNJ);
+            let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+            let monde = Mat4::from_translation(pnj.position + Vec3::Y * 0.9)
+                * Mat4::from_rotation_y(pnj.rotation_y);
+            (maillage, monde)
+        });
+
         Ok(Self {
             personnage,
             sol,
             boites,
             modeles,
             rebelle,
+            pnj,
         })
     }
 
@@ -106,6 +118,9 @@ impl Scene {
             for (maillage, locale) in &corps.maillages {
                 rendus.push((maillage, corps.monde * *locale));
             }
+        }
+        if let Some((maillage, monde)) = &self.pnj {
+            rendus.push((maillage, *monde));
         }
         rendus.push((&self.personnage, modele_personnage));
         rendus

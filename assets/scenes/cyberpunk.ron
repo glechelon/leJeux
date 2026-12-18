@@ -44,8 +44,22 @@ Scene(
             demi_dimensions_collision: Some((1.4, 1.33, 2.43)),
         ),
     ],
+    pnj: Some(Pnj(
+        position: (3.0, 0.0, -1.0),
+        rotation_y_degres: -30.0,
+        repliques: [
+            "Bienvenue dans la ruelle, nouveau.",
+            "Les néons s'éteignent à l'aube.",
+            "Aborde le rebelle au nord pour du travail.",
+        ],
+    )),
     rebelle: Some(Rebelle(
         position: (-1.2, 0.0, -3.5),
         rotation_y_degres: 15.0,
+        repliques: [
+            "Tu veux du travail ? Reste à ma portée.",
+            "Les patrouilles des néons font le tour au sud.",
+            "Ne dis rien à personne. Compris ?",
+        ],
     )),
 )

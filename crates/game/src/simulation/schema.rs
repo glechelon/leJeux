@@ -16,6 +16,8 @@ struct DonneesScene {
     modeles: Vec<DonneesModele>,
     #[serde(default)]
     rebelle: Option<DonneesRebelle>,
+    #[serde(default)]
+    pnj: Option<DonneesPnj>,
 }
 
 #[derive(Deserialize)]
@@ -49,6 +51,17 @@ struct DonneesRebelle {
     position: [f32; 3],
     #[serde(default)]
     rotation_y_degres: f32,
+    #[serde(default)]
+    repliques: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Pnj", deny_unknown_fields)]
+struct DonneesPnj {
+    position: [f32; 3],
+    #[serde(default)]
+    rotation_y_degres: f32,
+    repliques: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -73,6 +86,13 @@ pub struct ModeleScene {
 pub struct Rebelle {
     pub position: Vec3,
     pub rotation_y: f32,
+    pub repliques: Vec<String>,
+}
+
+pub struct Pnj {
+    pub position: Vec3,
+    pub rotation_y: f32,
+    pub repliques: Vec<String>,
 }
 
 pub struct SceneDonnees {
@@ -81,6 +101,7 @@ pub struct SceneDonnees {
     pub boites: Vec<Boite>,
     pub modeles: Vec<ModeleScene>,
     pub rebelle: Option<Rebelle>,
+    pub pnj: Option<Pnj>,
 }
 
 impl SceneDonnees {
@@ -111,6 +132,12 @@ impl SceneDonnees {
             rebelle: donnees.rebelle.map(|r| Rebelle {
                 position: r.position.into(),
                 rotation_y: r.rotation_y_degres.to_radians(),
+                repliques: r.repliques,
+            }),
+            pnj: donnees.pnj.map(|p| Pnj {
+                position: p.position.into(),
+                rotation_y: p.rotation_y_degres.to_radians(),
+                repliques: p.repliques,
             }),
         })
     }
@@ -163,6 +190,14 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
         ajouter_cuboid_fixe(
             physique,
             rebelle.position + Vec3::Y * 0.9,
+            Vec3::new(0.3, 0.9, 0.3),
+        );
+    }
+
+    if let Some(pnj) = &scene.pnj {
+        ajouter_cuboid_fixe(
+            physique,
+            pnj.position + Vec3::Y * 0.9,
             Vec3::new(0.3, 0.9, 0.3),
         );
     }

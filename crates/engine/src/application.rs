@@ -69,6 +69,8 @@ pub struct EntreesClavier {
     pub reculer: bool,
     pub gauche: bool,
     pub droite: bool,
+    /// E enfoncé depuis la dernière image (front unitaire, pas l'état tenu).
+    pub interagir: bool,
 }
 
 impl EntreesClavier {
@@ -162,6 +164,7 @@ impl Application<'_> {
         };
         contexte.definir_fps(self.afficher_fps.then_some(fps).flatten());
         (self.fermeture)(contexte, camera, &self.entrees, dt);
+        self.entrees.interagir = false;
         fenetre.request_redraw();
     }
 
@@ -189,6 +192,12 @@ impl Application<'_> {
         }
         match evenement {
             WindowEvent::KeyboardInput { event, .. } => {
+                if event.state == ElementState::Pressed
+                    && !event.repeat
+                    && event.logical_key == Key::Character("e".into())
+                {
+                    self.entrees.interagir = true;
+                }
                 self.entrees
                     .definir(&event.logical_key, event.state == ElementState::Pressed);
             }

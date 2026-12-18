@@ -1,6 +1,7 @@
 use super::*;
 
 use super::schema::SceneDonnees;
+use glam::Vec3;
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -128,4 +129,76 @@ fn le_rebelle_bloque_le_passage() {
         ecart.length() > 0.6,
         "le personnage ne doit pas traverser le rebelle: écart={ecart}"
     );
+}
+
+#[test]
+fn le_dialogue_avec_le_pnj_se_deroule() {
+    let mut monde = monde_neuf();
+    let position_pnj = monde
+        .position_interlocuteur("PNJ")
+        .expect("PNJ dans la scène");
+    monde.teleporter_personnage(position_pnj + Vec3::X * 1.0);
+    assert_eq!(monde.interactif_a_portee(), Some("PNJ"));
+    assert_eq!(monde.replique_courante(), None);
+
+    monde.interagir();
+    assert_eq!(
+        monde.replique_courante(),
+        Some("Bienvenue dans la ruelle, nouveau.")
+    );
+
+    monde.interagir();
+    assert_eq!(
+        monde.replique_courante(),
+        Some("Les néons s'éteignent à l'aube.")
+    );
+
+    monde.interagir();
+    assert_eq!(
+        monde.replique_courante(),
+        Some("Aborde le rebelle au nord pour du travail.")
+    );
+
+    monde.interagir();
+    assert_eq!(monde.replique_courante(), None, "conversation terminée");
+}
+
+#[test]
+fn s_eloigner_du_pnj_ferme_le_dialogue() {
+    let mut monde = monde_neuf();
+    let position_pnj = monde
+        .position_interlocuteur("PNJ")
+        .expect("PNJ dans la scène");
+    monde.teleporter_personnage(position_pnj + Vec3::X * 1.0);
+    monde.interagir();
+    assert!(monde.replique_courante().is_some());
+
+    monde.teleporter_personnage(position_pnj + Vec3::X * 4.0);
+    monde.mettre_a_jour(DT, &Entrees::default());
+    assert_eq!(
+        monde.replique_courante(),
+        None,
+        "dialogue fermé hors portée"
+    );
+}
+
+#[test]
+fn interagir_hors_portee_ne_commence_rien() {
+    let mut monde = monde_neuf();
+    monde.interagir();
+    assert_eq!(monde.replique_courante(), None);
+}
+
+#[test]
+fn le_rebelle_dialogue_aussi() {
+    let mut monde = monde_neuf();
+    let position_rebelle = monde.position_rebelle().expect("rebelle dans la scène");
+    monde.teleporter_personnage(position_rebelle + Vec3::X * 1.0);
+
+    monde.interagir();
+    assert_eq!(
+        monde.replique_courante(),
+        Some("Tu veux du travail ? Reste à ma portée.")
+    );
+    assert_eq!(monde.interlocuteur_courant(), Some("Rebelle"));
 }
