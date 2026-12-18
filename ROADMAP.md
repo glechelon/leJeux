@@ -28,7 +28,7 @@ collisions mur et caisses, caméra qui suit le personnage, visuel aligné
 sur la physique. Suite de tests : 8 TU, 3 scénarios cucumber en français,
 1 test de rendu offscreen — tous verts, clippy/fmt sans avertissement.
 
-## M3 — Scène cyberpunk + PNJ *(découpé en trois sous-jalons)*
+## M3 — Scène cyberpunk + PNJ *(découpé en sous-jalons)*
 
 ### M3a — Import glTF ✅ *(terminé 2026-12-13)*
 Dépendance `gltf`, chargement d'un modèle simple, conversion vers le format
@@ -89,6 +89,32 @@ sous-maillages, hiérarchie de nœuds respectée, roues au sol. Suite : 12 TU
 engine, 8 TU game, 5 scénarios cucumber, 3 rendus offscreen — tous verts,
 clippy/fmt sans avertissement. Aucune nouvelle dépendance (gltf décode
 déjà les images).
+
+### M3e — PNJ dialoguant ⬜
+Un PNJ présent dans la ruelle, interaction E, **ses propres répliques**
+(pas seulement l'Assistant qui commente). Le système de dialogue existant
+(M3c) s'étend : répliques du PNJ, enchaînement de messages.
+**Critère :** conversation avec le PNJ visible en jeu + scénario Gherkin
+vert.
+
+### M3f — Personnage et PNJ texturés ⬜
+Modèles glTF texturés pour le joueur et le PNJ (remplacent les cubes
+orange/rouges). Pipeline M3d déjà en place ; assets stylisés gratuits ou
+production custom scriptée.
+**Critère :** personnages texturés à l'écran, tests de rendu offscreen
+verts.
+
+### M3g — Ambiance nuit cyberpunk ⬜
+Ciel étoilé (dôme ou shader de fond), néons émetteurs, éclairage nocturne
+coloré. Morceau technique le plus lourd : shaders, peut-être un pipeline
+dédié au ciel.
+**Critère :** nuit étoilée avec néons visibles, vérifié visuellement.
+
+### M3h — Ruelle complète texturée ⬜
+Bâtiments et décor texturés (aujourd'hui aplats de couleur), assemblage
+final de la partie 1.
+**Critère :** la ruelle cyberpunk complète est parcourable : PNJ,
+dialogues, ambiance, textures.
 
 ## M4 — Transition + scène solarpunk
 Zone de transition, second environnement, continuité d'expérience.
