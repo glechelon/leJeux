@@ -534,3 +534,12 @@ incrémentaux était l'édition de liens.
   que avec un besoin concret, pas par mimétisme.
 - **Conséquence** : aucune modification de code immédiate ; ces choix guident
   la ROADMAP, la VISION et la planification des prochains jalons.
+
+## 2026-12-19 — M3h-bis : conversion de la DA existante
+
+- Ajouter **M3h-bis entre M3h et M3i** pour convertir la ruelle et les modèles
+  existants à la direction low-poly/cartoon, sans renuméroter les jalons.
+- Le cel-shading en paliers, les contours et les textures inspirées de
+  Link's Awakening Switch seront appliqués dans ce jalon.
+- Le skinning reste reporté ; M3j conserve son approche procédurale. La
+  conversion graphique sera validée par tests offscreen et visuel Windows.

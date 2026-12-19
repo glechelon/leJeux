@@ -149,6 +149,17 @@ l'utilisateur, collisions des matte paintings testées. Suite : 13 TU
 engine, 20 TU game, 10 scénarios cucumber et 5 rendus offscreen — tous
 verts, clippy/fmt sans avertissement.
 
+### M3h-bis — Conversion DA low-poly / cel-shading ⬜
+Jalon intermédiaire avant M3i pour convertir l'existant à la nouvelle
+direction artistique, sans renuméroter les jalons suivants.
+- Définir la palette et les références visuelles inspirées de Link's Awakening
+  Switch.
+- Adapter les décors et modèles existants en low-poly/cartoon.
+- Ajouter le cel-shading en paliers et les contours au pipeline wgpu.
+- Conserver le skinning plus loin dans la roadmap ; M3j reste procédural.
+**Critère :** ruelle existante convertie visuellement, tests offscreen verts et
+validation visuelle sur Windows natif.
+
 ### M3i — Personnages chibi ⬜
 Remplacer les modèles actuels par des personnages **chibi** (proportions
 type Zelda : grande tête, corps compact), cohérents avec l'esthétique
@@ -186,13 +197,14 @@ bout.
 
 - **Low-poly par défaut** : privilégier la génération de modèles low-poly pour
   les prochains personnages et décors.
-- **Cel-shading et contours** : étudier un jalon dédié pour les paliers de
+- **Cel-shading et contours** : les appliquer dans M3h-bis pour les paliers de
   lumière et les contours, inspirés de Link's Awakening Switch.
 - **Skinning** : reporter le skinning squelettique après les animations
   procédurales actuelles, et le planifier plus loin seulement avec un besoin
   concret.
-- **Textures** : s'inspirer des textures plates et cartoon de Link's Awakening
-  Switch ; utiliser des atlas seulement si un besoin de performance apparaît.
+- **Textures** : appliquer dans M3h-bis des textures plates et cartoon inspirées
+  de Link's Awakening Switch ; utiliser des atlas seulement si un besoin de
+  performance apparaît.
 
 ## Au-delà (non planifié en détail)
 Audio (`kira`), décor interactif enrichi, puis éditeur de scènes (`egui`)
