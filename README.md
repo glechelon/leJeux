@@ -74,24 +74,39 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 | Rendu offscreen GPU | Rendu réel sans fenêtre : pixels attendus à l'écran (personnage, textures) | `cargo test --test rendu` |
 | Vérification visuelle | Toi, en jeu sur Windows natif — aucun script ne la remplace | `cargo run` / exe Windows |
 
-## Ressources (assets)
+## Scène et modèles (RON + glTF)
 
-| Ressource | Rôle |
-|---|---|
-| `assets/scenes/cyberpunk.ron` | Scène : sol, murs, caisses, modèles, PNJ/rebelle **et leurs répliques**. Source de vérité du visuel ET de la physique. |
-| `assets/modeles/` | Modèles 3D glTF/GLB (ex. Cesium Milk Truck, CC-BY-4.0 — licences dans `LICENCES.md`) |
-| `assets/cube_test.gltf`, `assets/mire_texture.gltf` | Assets de test (la mire est générée par `outillage/generer_mire_texture.py`) |
+La scène tient en **deux types de fichiers qui se répondent** :
 
-Points clés :
+- **`assets/scenes/cyberpunk.ron`** — la **source de vérité unique** : sol,
+  murs, caisses, positions, collisions, modèles utilisés, PNJ/rebelle et
+  leurs répliques. Ce fichier pilote à la fois le **visuel** et la
+  **physique** : une position changée dans le RON déplace le modèle à
+  l'écran ET son collider.
+- **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au
+  chargement, le moteur (`gltf`) compose la hiérarchie de nœuds
+  (transformations), lit les matériaux (couleurs plates ou textures image)
+  et les UV, puis produit des maillages GPU. Chaque primitive glTF devient
+  un sous-maillage avec son matériau.
 
-- Les dimensions RON sont des **demi-dimensions** ; les angles sont en degrés.
-- Les assets sont résolus **depuis l'exe** : `assets/` à côté de l'exécutable
-  (ou à la racine du dépôt en dev/test).
-- Pour placer un modèle : `python3 outillage/bounds_modele.py <modele.glb>`
-  donne la boîte englobante mondiale et le `position.y` qui pose le modèle
-  au sol (les min/max bruts des accessors ne suffisent pas).
-- Workflow asset : licence consignée → bounds calculés → intégration RON →
-  **vérification visuelle** (itératif : script → visuel → ajustement).
+```mermaid
+flowchart LR
+    RON["cyberpunk.ron<br/>source de vérité<br/>visuel + physique"] -->|"référence"| GLB["modèle .glb<br/>nœuds, matériaux, UV"]
+    GLB -->|"parsing gltf"| M["maillages GPU (wgpu)"]
+    RON -->|"positions + colliders"| P["physique (rapier3d)"]
+    M --> R["rendu"]
+```
+
+Détails pratiques :
+
+- Dimensions RON en **demi-dimensions**, angles en degrés.
+- Assets résolus **depuis l'exe** : `assets/` à côté de l'exécutable (ou
+  racine du dépôt en dev/test).
+- Pour placer un modèle :
+  `python3 outillage/bounds_modele.py <modele.glb>` donne la boîte
+  englobante mondiale et le `position.y` qui le pose au sol.
+- Workflow asset : licence consignée → bounds calculés → référence dans le
+  RON → **vérification visuelle** (itératif : script → visuel → ajustement).
 
 ## Cycle de développement
 
