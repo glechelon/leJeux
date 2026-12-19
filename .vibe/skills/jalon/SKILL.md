@@ -66,7 +66,17 @@ Un script exécute la checklist complète et rend un verdict :
 - `ARCHITECTURE.md` : tableau des modules, frontière simulation/rendu.
 - `DECISIONS.md` : une entrée datée par décision structurante (jamais de
   réécriture de l'historique).
+- `README.md` : **vérifier qu'il reste à jour** (architecture, workflow PR,
+  outillage, système de ressources) à chaque jalon.
 - Rester concis : pas de documentation volumineuse sans utilité.
+
+## Rétrospective de clôture
+
+En fin de jalon (après validation visuelle et merge), proposer à
+l'utilisateur une **rétrospective courte** : enseignements tirés, skills à
+créer/mettre à jour, outillage à script, permissions suffisantes. Ne rien
+modifier soi-même sans validation. Si l'utilisateur tape `/retro`, charger
+le skill `retro` pour une rétrospective structurée à la demande.
 
 ## Commit
 
