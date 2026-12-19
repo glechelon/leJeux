@@ -9,10 +9,10 @@ Fonctionnalité: Déplacement du personnage
     Alors il s'est déplacé d'au moins 1 mètre vers le nord
     Et il reste au sol
 
-  Scénario: Le mur bloque le passage
+  Scénario: La fin de la rue bloque le passage
     Étant donné un personnage au point de départ
-    Quand il maintient la touche avancer pendant 3 secondes
-    Alors il s'est arrêté devant le mur
+    Quand il maintient la touche avancer pendant 5 secondes
+    Alors il s'est arrêté avant la fin de la rue
 
   Scénario: Relâcher les touches interrompt le déplacement
     Étant donné un personnage au point de départ

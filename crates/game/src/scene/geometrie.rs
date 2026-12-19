@@ -19,7 +19,8 @@ pub(crate) fn geometrie_cube(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet
         let centre = normale * demi;
         for (du, dv) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
             let position = centre + tangente_u * (du * demi) + tangente_v * (dv * demi);
-            sommets.push(Sommet::nouveau(position, normale, couleur, [0.0; 2]));
+            let uv = [(du + 1.0) * 0.5, (1.0 - dv) * 0.5];
+            sommets.push(Sommet::nouveau(position, normale, couleur, uv));
         }
         let base = (sommets.len() - 4) as u16;
         indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
@@ -62,27 +63,42 @@ pub(crate) fn geometrie_plan(
             Vec3::new(-demi_largeur, 0.0, -demi_profondeur),
             Vec3::Y,
             couleur,
-            [0.0; 2],
+            [0.0, 0.0],
         ),
         Sommet::nouveau(
             Vec3::new(demi_largeur, 0.0, -demi_profondeur),
             Vec3::Y,
             couleur,
-            [0.0; 2],
+            [1.0, 0.0],
         ),
         Sommet::nouveau(
             Vec3::new(demi_largeur, 0.0, demi_profondeur),
             Vec3::Y,
             couleur,
-            [0.0; 2],
+            [1.0, 1.0],
         ),
         Sommet::nouveau(
             Vec3::new(-demi_largeur, 0.0, demi_profondeur),
             Vec3::Y,
             couleur,
-            [0.0; 2],
+            [0.0, 1.0],
         ),
     ];
     let indices = vec![0, 1, 2, 0, 2, 3];
     (sommets, indices)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn les_geometries_procedurales_ont_des_uv() {
+        let (cube, _) = geometrie_cube(Vec3::ONE, [1.0; 4]);
+        assert_eq!(cube[0].uv, [0.0, 1.0]);
+        assert_eq!(cube[2].uv, [1.0, 0.0]);
+        let (plan, _) = geometrie_plan(2.0, 4.0, [1.0; 4]);
+        assert_eq!(plan[0].uv, [0.0, 0.0]);
+        assert_eq!(plan[2].uv, [1.0, 1.0]);
+    }
 }

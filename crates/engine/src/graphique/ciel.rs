@@ -43,10 +43,10 @@ fn hash31(p: vec3<f32>) -> f32 {
 }
 
 fn etoiles(direction: vec3<f32>) -> vec3<f32> {
-    let coord = direction * 120.0;
+    let coord = direction * 240.0;
     let cellule = floor(coord);
     let alea = hash31(cellule);
-    if alea < 0.92 {
+    if alea < 0.94 {
         return vec3<f32>(0.0);
     }
     // L'étoile est placée angulairement sur la sphère : sa direction est
@@ -57,14 +57,17 @@ fn etoiles(direction: vec3<f32>) -> vec3<f32> {
         hash31(cellule + vec3<f32>(5.3)),
     );
     let distance = length(direction - normalize(position_etoile));
-    let brillance = (alea - 0.92) / 0.08;
-    let point = (1.0 - smoothstep(0.0, 0.004, distance)) * brillance;
+    let brillance = (alea - 0.94) / 0.06;
+    let taille = mix(0.75, 1.35, hash31(cellule + vec3<f32>(4.2)));
+    let rayon = max(fwidth(distance) * 1.5, 0.0008) * taille;
+    let point = (1.0 - smoothstep(rayon, rayon * 2.5, distance)) * brillance;
+    let halo = (1.0 - smoothstep(rayon, rayon * 5.0, distance)) * 0.12 * brillance;
     let teinte = mix(
         vec3<f32>(0.7, 0.8, 1.0),
         vec3<f32>(1.0, 0.9, 0.7),
         hash31(cellule + vec3<f32>(9.2)),
     );
-    return teinte * point;
+    return teinte * (point + halo);
 }
 
 @fragment

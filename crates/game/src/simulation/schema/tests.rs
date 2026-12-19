@@ -14,14 +14,6 @@ fn la_scene_embarquee_est_valide() {
 }
 
 #[test]
-fn le_mur_de_reference_bloque_le_nord() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
-    let mur = &scene.mur_reference;
-    assert!(mur.centre.z < 0.0, "mur au nord du départ");
-    assert!(mur.demi_dimensions.x >= 3.0, "mur plus large que la ruelle");
-}
-
-#[test]
 fn la_nuit_et_les_devantures_sont_declarees() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(scene.ambiance.ambiant.x < 0.2, "ambiance nocturne sombre");
@@ -30,7 +22,75 @@ fn la_nuit_et_les_devantures_sont_declarees() {
         scene
             .devantures
             .iter()
-            .all(|d| d.lumiere.is_some() && !d.texture.is_empty()),
-        "chaque devanture a sa texture et projette sa lumière"
+            .filter(|d| d.lumiere.is_some())
+            .count()
+            >= 3,
+        "les trois devantures projetent leur lumière"
     );
+    assert!(scene.devantures.iter().all(|d| !d.texture.is_empty()));
+}
+
+#[test]
+fn la_ruelle_texturee_a_ses_limites_invisibles() {
+    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    assert!(scene.sol.texture.is_some(), "sol asphalté");
+    assert!(
+        scene.boites.iter().filter(|b| b.texture.is_some()).count() >= 9,
+        "façades et trottoir texturés"
+    );
+    let trottoir = scene
+        .boites
+        .iter()
+        .find(|b| !b.collision && b.texture.as_deref() == Some("textures/trottoir.png"))
+        .expect("trottoir sans collider");
+    assert!(trottoir.visuel && trottoir.texture.is_some());
+    assert_eq!(
+        scene
+            .boites
+            .iter()
+            .filter(|b| !b.visuel && b.collision)
+            .count(),
+        4,
+        "quatre collisions invisibles pour les matte paintings"
+    );
+    assert_eq!(
+        scene
+            .devantures
+            .iter()
+            .filter(|d| d.texture.starts_with("textures/ville_")
+                && d.emissif
+                && d.lumiere.is_none())
+            .count(),
+        4,
+        "quatre vues peintes non éclairées sans lumière projetée"
+    );
+}
+
+#[test]
+fn la_ruelle_varie_ses_textures_et_ses_modeles() {
+    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    for texture in [
+        "textures/facade_a.png",
+        "textures/facade_b.png",
+        "textures/facade_c.png",
+        "textures/facade_d.png",
+    ] {
+        assert!(
+            scene
+                .boites
+                .iter()
+                .any(|b| b.texture.as_deref() == Some(texture)),
+            "texture de façade absente: {texture}"
+        );
+    }
+    assert!(
+        !scene.modeles.iter().any(|m| m.chemin == "cube_test.gltf"),
+        "le cube bleu ne doit plus être dans la scène"
+    );
+    let cables = scene
+        .modeles
+        .iter()
+        .find(|m| m.chemin == "modeles/cables.glb")
+        .expect("câbles placés");
+    assert!(cables.demi_dimensions_collision.is_none());
 }

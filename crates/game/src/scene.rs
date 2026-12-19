@@ -40,20 +40,38 @@ impl Scene {
             scene.sol.demi_dimensions.z * 2.0,
             scene.sol.couleur,
         );
+        let image_sol = scene
+            .sol
+            .texture
+            .as_deref()
+            .map(|texture| charger_image(&chemin_asset(texture)))
+            .transpose()?;
         let sol = Maillage::nouveau(
             device,
             queue,
             dispositions,
             &sommets_sol,
             &indices_sol,
-            None,
+            image_sol.as_ref(),
         );
 
         let mut boites = Vec::new();
-        for boite in scene.toutes_les_boites_solides() {
+        for boite in scene.boites_visuelles() {
             let (sommets, indices) =
                 geometrie::geometrie_cube(boite.demi_dimensions * 2.0, boite.couleur);
-            let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+            let image = boite
+                .texture
+                .as_deref()
+                .map(|texture| charger_image(&chemin_asset(texture)))
+                .transpose()?;
+            let maillage = Maillage::nouveau(
+                device,
+                queue,
+                dispositions,
+                &sommets,
+                &indices,
+                image.as_ref(),
+            );
             boites.push((maillage, boite.centre));
         }
 
@@ -79,7 +97,7 @@ impl Scene {
                 &indices,
                 Some(&image),
             );
-            maillage.definir_emission(queue, true);
+            maillage.definir_emission(queue, devanture.emissif);
             devantures.push((maillage, monde));
             if let Some(lumiere) = &devanture.lumiere {
                 let avant = orientation.transform_point3(Vec3::Z);

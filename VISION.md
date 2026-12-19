@@ -6,6 +6,13 @@ RPG 3D stylisé, esthétique **diorama miniature / toy-like** : formes simples e
 arrondies, matériaux mats, couleurs travaillées, éclairage atmosphérique et
 lisible. Pas de photoréalisme.
 
+## Direction graphique de référence
+
+Pour les prochains niveaux, nous visons une direction artistique inspirée de la
+**Nintendo Switch originale** : low-poly lisible, silhouettes fortes, matériaux
+simples et effets limités. C'est une référence de style, pas un objectif de
+portage sur Switch.
+
 ## Univers : un arc cyberpunk → solarpunk
 
 La transition thématique est le cœur de l'expérience :
