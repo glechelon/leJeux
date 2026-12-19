@@ -115,12 +115,17 @@ Détails pratiques :
 cargo run                        # lance sous WSL (plafond FPS WSLg ~9)
 ./outillage/build_windows.sh     # build Windows incrémental
 ./outillage/deployer_windows.sh  # exe + assets vers C:\Users\guich\lejeux
+./outillage/pr.sh commentaires   # lit les retours de review de la PR courante
+./outillage/pr.sh resoudre       # résout les threads une fois traités
+./outillage/pr.sh creer "Titre"  # push la branche + crée la PR
 ```
 
 Pour la performance réelle : lancer l'exe Windows natif (60 FPS, D3D12) —
 le plafond ~9 FPS sous WSLg est structurel (voir [DECISIONS.md](DECISIONS.md)).
 
-Chaque jalon : **branche + PR**, tes retours en review sont les bienvenus.
+Chaque jalon : **branche + PR**, tes retours en review sont les bienvenus
+(lus via `pr.sh commentaires`, corrections sur la branche, puis
+`pr.sh resoudre`).
 
 ## Documentation
 
