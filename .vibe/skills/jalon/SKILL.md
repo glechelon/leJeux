@@ -43,6 +43,13 @@ Un script exécute la checklist complète et rend un verdict :
 - Les choix structurants (nouvelle dépendance, architecture) se discutent
   AVANT, pas dans le commit.
 
+## Jalons visuels et décor
+
+- Après tout déplacement de décor, de quad ou de collision, mettre à jour les
+  caméras/tests offscreen et les tests de collision associés.
+- Pour une conversion visuelle complète, proposer un jalon intermédiaire dédié
+  plutôt que d'étendre le jalon en cours sans validation intermédiaire.
+
 ## Assets externes (modèles, textures)
 
 - Licence toujours consignée (`assets/modeles/LICENCES.md` ou équivalent).
