@@ -49,6 +49,36 @@ sequenceDiagram
 La simulation avance à **pas fixe** : la vélocité du personnage ne dépend
 pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 
+## Pipeline de rendu
+
+Le rendu wgpu transforme la scène RON et les modèles glTF en maillages GPU,
+puis les dessine dans la même passe 3D que le ciel :
+
+```mermaid
+flowchart LR
+    RON["Scène RON + modèles glTF"] --> M["Maillages GPU<br/>sommets, indices, UV, textures"]
+    M --> P["Passe 3D wgpu<br/>ciel → maillages → interface egui"]
+    P --> F["Fenêtre"]
+```
+
+Les shaders WGSL sont dans `crates/engine/src/graphique/pipeline.rs` pour les
+maillages et `ciel.rs` pour le ciel. Chaque sommet porte une position, une
+normale, une couleur et des UV. Les ressources sont transmises au shader par
+quatre groupes de bindings :
+
+| Groupe | Contenu |
+|---|---|
+| `0` | Matrices de vue et de projection de la caméra |
+| `1` | Matrice du modèle et indicateur d'émission |
+| `2` | Texture couleur et sampler |
+| `3` | Ambiance : lumière ambiante, lune et jusqu'à 8 lumières ponctuelles |
+
+Le ciel est un triangle plein écran dessiné en premier, sans écriture de
+profondeur. Son shader reconstruit la direction du rayon de vue pour générer
+le dégradé nocturne et les étoiles procéduralement. Les devantures utilisent
+l'émission pour afficher leurs zones lumineuses sans éclairage ; les autres
+maillages sont illuminés par l'ambiance et les néons.
+
 ## Stack technique
 
 | Techno | Rôle |
@@ -73,6 +103,31 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 | Scénarios Gherkin | Comportement du jeu en français, pilotant la simulation réelle | `cargo test` (cucumber) |
 | Rendu offscreen GPU | Rendu réel sans fenêtre : pixels attendus à l'écran (personnage, textures) | `cargo test --test rendu` |
 | Vérification visuelle | Toi, en jeu sur Windows natif — aucun script ne la remplace | `cargo run` / exe Windows |
+
+## Harnais de rendu offscreen
+
+`HarnaisOffscreen` (`crates/engine/src/graphique/offscreen.rs`) réutilise les
+pipelines du jeu, mais ne crée **ni fenêtre ni surface**. Le test fournit un
+device et une queue GPU ; le harnais crée une cible couleur et une profondeur
+en **640×360**, ainsi que le ciel.
+
+- `rendre(...)` dessine sur fond transparent, sans ciel et avec l'ambiance par
+  défaut, pour isoler un modèle ou une texture.
+- `rendre_avec_ciel(...)` dessine le ciel et transmet l'ambiance de la scène.
+
+La passe écrit dans une texture RGBA8. `copy_texture_to_buffer` copie ensuite
+cette texture dans un tampon lisible par le CPU (avec l'alignement de ligne
+imposé par wgpu), puis la lecture du tampon mappé renvoie les pixels sous
+forme de `Vec<u8>`.
+Les tests de `crates/game/tests/rendu.rs` vérifient ainsi des pixels réels :
+présence du personnage, couleurs d'une texture, ciel, étoiles et devantures.
+
+```bash
+cargo test --test rendu
+```
+
+Ce harnais teste le rendu GPU sans interface graphique ; il ne remplace pas
+la vérification visuelle dans le jeu.
 
 ## Scène et modèles (RON + glTF)
 
@@ -107,6 +162,31 @@ Détails pratiques :
   englobante mondiale et le `position.y` qui le pose au sol.
 - Workflow asset : licence consignée → bounds calculés → référence dans le
   RON → **vérification visuelle** (itératif : script → visuel → ajustement).
+
+## Scripts Python d'outillage
+
+Les scripts de `outillage/` utilisent uniquement la bibliothèque standard
+Python (`struct`, `zlib`, `json`, `base64`, etc.) : pas de PIL ni de dépendance
+à installer. Ils sont lancés manuellement depuis la racine du dépôt, et leurs
+fichiers générés sont versionnés dans `assets/` ; ils ne font pas partie du
+build Cargo.
+
+| Script | Ce qu'il fait |
+|---|---|
+| `generer_mire_texture.py` | Crée `assets/mire_texture.gltf` : un quad avec positions, normales, UV et indices, plus une texture PNG 8×8 à quatre couleurs intégrée en base64. Sert au test offscreen du pipeline texturé. |
+| `generer_devanture.py` | Crée les trois textures grayscale 128×128 `devanture_bar.png`, `devanture_magasin.png` et `devanture_police.png`. Les icônes (chope, panier, badge) et le mini-font 5×7 sont dessinés par le script, puis le PNG est encodé avec `struct` et `zlib`. |
+| `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
+
+Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
+sert de teinte, et `lumiere` crée la lumière ponctuelle associée. Après avoir
+modifié un script, relance sa commande, contrôle le diff des assets et fais une
+vérification visuelle.
+
+```bash
+python3 outillage/generer_mire_texture.py
+python3 outillage/generer_devanture.py
+python3 outillage/bounds_modele.py assets/modeles/punk.glb
+```
 
 ## Cycle de développement
 
