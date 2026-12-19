@@ -6,23 +6,15 @@ use anyhow::Context;
 use glam::{Mat4, Vec3};
 
 use crate::simulation::joueur::DEMI_HAUTEUR;
-use crate::simulation::schema::{InterlocuteurScene, SceneDonnees};
+use crate::simulation::schema::SceneDonnees;
 use engine::graphique::{chemin_asset, Dispositions, Maillage, ModeleGltf};
-
-const COULEUR_REBELLE: [f32; 4] = [0.72, 0.22, 0.18, 1.0];
 
 pub struct Scene {
     pub joueur: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
-    rebelle: Option<CorpsRebelle>,
-    pnjs: Vec<(ModeleGltf, Mat4)>,
-}
-
-struct CorpsRebelle {
-    maillages: Vec<(Maillage, Mat4)>,
-    monde: Mat4,
+    interlocuteurs: Vec<(ModeleGltf, Mat4)>,
 }
 
 impl Scene {
@@ -69,13 +61,7 @@ impl Scene {
             modeles.push((gltf, modele.position, modele.rotation_y));
         }
 
-        let rebelle = scene
-            .interlocuteurs
-            .iter()
-            .find(|i| i.nom == "Rebelle")
-            .map(|rebelle| construire_rebelle(rebelle, device, queue, dispositions));
-
-        let pnjs = scene
+        let interlocuteurs = scene
             .interlocuteurs
             .iter()
             .filter_map(|i| i.modele.as_ref().map(|chemin| (i, chemin)))
@@ -95,8 +81,7 @@ impl Scene {
             sol,
             boites,
             modeles,
-            rebelle,
-            pnjs,
+            interlocuteurs,
         })
     }
 
@@ -112,12 +97,7 @@ impl Scene {
                 rendus.push((maillage, monde * *locale));
             }
         }
-        if let Some(corps) = &self.rebelle {
-            for (maillage, locale) in &corps.maillages {
-                rendus.push((maillage, corps.monde * *locale));
-            }
-        }
-        for (modele, monde) in &self.pnjs {
+        for (modele, monde) in &self.interlocuteurs {
             for (maillage, locale) in modele.sous_maillages() {
                 rendus.push((maillage, monde * *locale));
             }
@@ -126,41 +106,5 @@ impl Scene {
             rendus.push((maillage, monde_joueur * *locale));
         }
         rendus
-    }
-}
-
-fn construire_rebelle(
-    rebelle: &InterlocuteurScene,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    dispositions: &Dispositions,
-) -> CorpsRebelle {
-    let (sommets_torse, indices_torse) =
-        geometrie::geometrie_cube(Vec3::new(0.5, 0.8, 0.35), COULEUR_REBELLE);
-    let torse = Maillage::nouveau(
-        device,
-        queue,
-        dispositions,
-        &sommets_torse,
-        &indices_torse,
-        None,
-    );
-
-    let (sommets_tete, indices_tete) = geometrie::geometrie_cube(Vec3::splat(0.3), COULEUR_REBELLE);
-    let tete = Maillage::nouveau(
-        device,
-        queue,
-        dispositions,
-        &sommets_tete,
-        &indices_tete,
-        None,
-    );
-
-    CorpsRebelle {
-        maillages: vec![
-            (torse, Mat4::from_translation(Vec3::Y * 0.4)),
-            (tete, Mat4::from_translation(Vec3::Y * 0.95)),
-        ],
-        monde: Mat4::from_translation(rebelle.position) * Mat4::from_rotation_y(rebelle.rotation_y),
     }
 }

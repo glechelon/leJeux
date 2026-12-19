@@ -6,7 +6,6 @@ use super::joueur;
 use super::schema;
 
 pub const GRAVITE: f32 = 20.0;
-pub const PORTEE_REBELLE: f32 = 1.5;
 pub const PORTEE_INTERACTION: f32 = 2.0;
 
 pub struct Interlocuteur {
@@ -33,7 +32,6 @@ pub struct Monde {
     controleur: KinematicCharacterController,
     joueur: joueur::Joueur,
     mur_reference: schema::Boite,
-    position_rebelle: Option<Vec3>,
     interlocuteurs: Vec<Interlocuteur>,
     dialogue: Option<Dialogue>,
     pub azimut_camera: f32,
@@ -56,18 +54,12 @@ impl Monde {
                 repliques: i.repliques.clone(),
             })
             .collect();
-        let position_rebelle = scene
-            .interlocuteurs
-            .iter()
-            .find(|i| i.nom == "Rebelle")
-            .map(|i| i.position);
 
         Self {
             physique,
             controleur: KinematicCharacterController::default(),
             joueur,
             mur_reference: scene.mur_reference,
-            position_rebelle,
             interlocuteurs,
             dialogue: None,
             azimut_camera: 0.0,
@@ -109,18 +101,6 @@ impl Monde {
 
     pub fn distance_joueur_mur(&self) -> f32 {
         schema::distance_mur(self.position_joueur(), &self.mur_reference)
-    }
-
-    pub fn rebelle_a_portee(&self) -> bool {
-        let Some(position_rebelle) = self.position_rebelle else {
-            return false;
-        };
-        let ecart = self.position_joueur() - position_rebelle;
-        ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_REBELLE * PORTEE_REBELLE
-    }
-
-    pub fn position_rebelle(&self) -> Option<Vec3> {
-        self.position_rebelle
     }
 
     fn dans_portee(&self, interlocuteur: &Interlocuteur) -> bool {

@@ -101,7 +101,7 @@ fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
         for _ in 0..5 {
             monde.mettre_a_jour(DT, &Entrees::default());
         }
-        monde.rebelle_a_portee()
+        monde.interactif_a_portee() == Some("Rebelle")
     };
 
     assert!(
@@ -202,7 +202,9 @@ fn interagir_hors_portee_ne_commence_rien() {
 #[test]
 fn le_rebelle_dialogue_aussi() {
     let mut monde = monde_neuf();
-    let position_rebelle = monde.position_rebelle().expect("rebelle dans la scène");
+    let position_rebelle = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle dans la scène");
     monde.teleporter_joueur(position_rebelle + Vec3::X * 1.0);
 
     monde.interagir();

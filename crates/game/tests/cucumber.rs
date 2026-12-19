@@ -107,7 +107,7 @@ fn ne_bouge_presque_plus(monde_jeu: &mut MondeJeu) {
 fn teleporte_pres_du_rebelle(monde_jeu: &mut MondeJeu) {
     let position_rebelle = monde_jeu
         .monde()
-        .position_rebelle()
+        .position_interlocuteur("Rebelle")
         .expect("le rebelle est placé dans la scène");
     monde_jeu
         .monde()
@@ -119,7 +119,7 @@ fn teleporte_pres_du_rebelle(monde_jeu: &mut MondeJeu) {
 fn eloigne_du_rebelle(monde_jeu: &mut MondeJeu) {
     let position_rebelle = monde_jeu
         .monde()
-        .position_rebelle()
+        .position_interlocuteur("Rebelle")
         .expect("le rebelle est placé dans la scène");
     monde_jeu
         .monde()
@@ -127,18 +127,20 @@ fn eloigne_du_rebelle(monde_jeu: &mut MondeJeu) {
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
-#[then("l'Assistant lui propose de communiquer")]
-fn propose_communication(monde_jeu: &mut MondeJeu) {
-    assert!(
-        monde_jeu.monde().rebelle_a_portee(),
-        "le rebelle devrait être à portée de communication"
+#[then("le rebelle est à portée de conversation")]
+fn rebelle_a_portee(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu.monde().interactif_a_portee(),
+        Some("Rebelle"),
+        "le rebelle devrait être à portée de conversation"
     );
 }
 
-#[then("l'Assistant ne lui propose plus de communiquer")]
-fn ne_propose_plus_communication(monde_jeu: &mut MondeJeu) {
-    assert!(
-        !monde_jeu.monde().rebelle_a_portee(),
+#[then("le rebelle n'est plus à portée de conversation")]
+fn rebelle_plus_a_portee(monde_jeu: &mut MondeJeu) {
+    assert_ne!(
+        monde_jeu.monde().interactif_a_portee(),
+        Some("Rebelle"),
         "le rebelle ne devrait plus être à portée"
     );
 }

@@ -10,13 +10,14 @@
   KhronosGroup glTF-Sample-Assets, CC-BY-4.0 ».
 - La marque « Cesium » reste la propriété de son titulaire.
 
-## punk.glb — Ultimate Modular Men Pack (Punk)
+## punk.glb, rebelle.glb — Ultimate Modular Men Pack (Punk, Suit)
 
 - Auteur : Quaternius — Licence : **CC0-1.0** (domaine public)
 - Source : quaternius.com/packs/ultimatemodularmen.html, via la conversion
   GLB de trebeljahr/quaternius-showcase
-- Usage : modèle du joueur (jalon M3f). Couleurs plates par matériau
-  (style low-polygon Quaternius), pas de texture image.
+- Usage : `punk.glb` = modèle du joueur, `rebelle.glb` = modèle du rebelle
+  (jalon M3f). Couleurs plates par matériau (style low-polygon Quaternius),
+  pas de texture image.
 
 ## pnj_cyberpunk.glb — Cyberpunk Game Kit (Character)
 

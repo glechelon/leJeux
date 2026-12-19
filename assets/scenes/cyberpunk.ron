@@ -61,7 +61,7 @@ Scene(
             nom: "Rebelle",
             position: (-1.2, 0.0, -3.5),
             rotation_y_degres: 15.0,
-            modele: None,
+            modele: Some("modeles/rebelle.glb"),
             repliques: [
                 "Tu veux du travail ? Reste à ma portée.",
                 "Les patrouilles des néons font le tour au sud.",
