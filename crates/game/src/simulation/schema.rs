@@ -13,10 +13,41 @@ struct DonneesScene {
     sol: DonneesSol,
     mur_reference: DonneesBoite,
     boites: Vec<DonneesBoite>,
+    ambiance: DonneesAmbiance,
+    #[serde(default)]
+    devantures: Vec<DonneesDevanture>,
     #[serde(default)]
     modeles: Vec<DonneesModele>,
     #[serde(default)]
     interlocuteurs: Vec<DonneesInterlocuteur>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Ambiance", deny_unknown_fields)]
+struct DonneesAmbiance {
+    ambiant: [f32; 3],
+    lune_direction: [f32; 3],
+    lune_couleur: [f32; 3],
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Devanture", deny_unknown_fields)]
+struct DonneesDevanture {
+    centre: [f32; 3],
+    largeur: f32,
+    hauteur: f32,
+    #[serde(default)]
+    rotation_y_degres: f32,
+    texture: String,
+    couleur: [f32; 3],
+    lumiere: Option<DonneesLumiereNeon>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "LumiereNeon", deny_unknown_fields)]
+struct DonneesLumiereNeon {
+    portee: f32,
+    intensite: f32,
 }
 
 #[derive(Deserialize)]
@@ -83,11 +114,34 @@ pub struct InterlocuteurScene {
     pub repliques: Vec<String>,
 }
 
+pub struct AmbianceScene {
+    pub ambiant: Vec3,
+    pub lune_direction: Vec3,
+    pub lune_couleur: Vec3,
+}
+
+pub struct LumiereNeonScene {
+    pub portee: f32,
+    pub intensite: f32,
+}
+
+pub struct DevantureScene {
+    pub centre: Vec3,
+    pub largeur: f32,
+    pub hauteur: f32,
+    pub rotation_y: f32,
+    pub texture: String,
+    pub couleur: [f32; 3],
+    pub lumiere: Option<LumiereNeonScene>,
+}
+
 pub struct SceneDonnees {
     pub joueur_modele: String,
     pub sol: Sol,
     pub mur_reference: Boite,
     pub boites: Vec<Boite>,
+    pub ambiance: AmbianceScene,
+    pub devantures: Vec<DevantureScene>,
     pub modeles: Vec<ModeleScene>,
     pub interlocuteurs: Vec<InterlocuteurScene>,
 }
@@ -107,6 +161,27 @@ impl SceneDonnees {
             },
             mur_reference: Boite::depuis(&donnees.mur_reference),
             boites: donnees.boites.iter().map(Boite::depuis).collect(),
+            ambiance: AmbianceScene {
+                ambiant: donnees.ambiance.ambiant.into(),
+                lune_direction: donnees.ambiance.lune_direction.into(),
+                lune_couleur: donnees.ambiance.lune_couleur.into(),
+            },
+            devantures: donnees
+                .devantures
+                .iter()
+                .map(|d| DevantureScene {
+                    centre: d.centre.into(),
+                    largeur: d.largeur,
+                    hauteur: d.hauteur,
+                    rotation_y: d.rotation_y_degres.to_radians(),
+                    texture: d.texture.clone(),
+                    couleur: d.couleur,
+                    lumiere: d.lumiere.as_ref().map(|l| LumiereNeonScene {
+                        portee: l.portee,
+                        intensite: l.intensite,
+                    }),
+                })
+                .collect(),
             modeles: donnees
                 .modeles
                 .iter()

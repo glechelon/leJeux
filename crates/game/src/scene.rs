@@ -7,14 +7,18 @@ use glam::{Mat4, Vec3};
 
 use crate::simulation::joueur::DEMI_HAUTEUR;
 use crate::simulation::schema::SceneDonnees;
-use engine::graphique::{chemin_asset, Dispositions, Maillage, ModeleGltf};
+use engine::graphique::{
+    charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
+};
 
 pub struct Scene {
     pub joueur: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
+    devantures: Vec<(Maillage, Mat4)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     interlocuteurs: Vec<(ModeleGltf, Mat4)>,
+    ambiance: Ambiance,
 }
 
 impl Scene {
@@ -53,6 +57,48 @@ impl Scene {
             boites.push((maillage, boite.centre));
         }
 
+        let mut devantures = Vec::new();
+        let mut ponctuelles = Vec::new();
+        for devanture in &scene.devantures {
+            let orientation = Mat4::from_rotation_y(devanture.rotation_y);
+            let monde = Mat4::from_translation(devanture.centre) * orientation;
+            let image = charger_image(&chemin_asset(&devanture.texture))?;
+            let couleur = [
+                devanture.couleur[0],
+                devanture.couleur[1],
+                devanture.couleur[2],
+                1.0,
+            ];
+            let (sommets, indices) =
+                geometrie::geometrie_quad_facade(devanture.largeur, devanture.hauteur, couleur);
+            let maillage = Maillage::nouveau(
+                device,
+                queue,
+                dispositions,
+                &sommets,
+                &indices,
+                Some(&image),
+            );
+            maillage.definir_emission(queue, true);
+            devantures.push((maillage, monde));
+            if let Some(lumiere) = &devanture.lumiere {
+                let avant = orientation.transform_point3(Vec3::Z);
+                ponctuelles.push(LumierePonctuelle {
+                    position: (devanture.centre + avant * 0.7 + Vec3::Y * 0.2).to_array(),
+                    rayon: lumiere.portee,
+                    couleur: devanture.couleur,
+                    intensite: lumiere.intensite,
+                });
+            }
+        }
+
+        let ambiance = Ambiance {
+            ambiant: scene.ambiance.ambiant.to_array(),
+            direction_lune: scene.ambiance.lune_direction.to_array(),
+            couleur_lune: scene.ambiance.lune_couleur.to_array(),
+            ponctuelles,
+        };
+
         let mut modeles = Vec::new();
         for modele in &scene.modeles {
             let chemin = chemin_asset(&modele.chemin);
@@ -80,9 +126,15 @@ impl Scene {
             joueur,
             sol,
             boites,
+            devantures,
             modeles,
             interlocuteurs,
+            ambiance,
         })
+    }
+
+    pub fn ambiance(&self) -> &Ambiance {
+        &self.ambiance
     }
 
     pub fn maillages(&self, position_joueur: Vec3) -> Vec<(&Maillage, Mat4)> {
@@ -90,6 +142,9 @@ impl Scene {
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));
+        }
+        for (maillage, monde) in &self.devantures {
+            rendus.push((maillage, *monde));
         }
         for (modele, position, rotation_y) in &self.modeles {
             let monde = Mat4::from_translation(*position) * Mat4::from_rotation_y(*rotation_y);
@@ -106,5 +161,22 @@ impl Scene {
             rendus.push((maillage, monde_joueur * *locale));
         }
         rendus
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn le_quad_facade_a_ses_uv_et_dimensions() {
+        let (sommets, indices) = geometrie::geometrie_quad_facade(2.0, 4.0, [1.0; 4]);
+        assert_eq!(sommets.len(), 4);
+        assert_eq!(indices, vec![0, 1, 2, 0, 2, 3]);
+        // v=0 en haut : les sommets hauts portent v=0 (enseigne en haut)
+        assert_eq!(sommets[2].uv, [1.0, 0.0]);
+        assert_eq!(sommets[3].uv, [0.0, 0.0]);
+        assert_eq!(sommets[0].uv, [0.0, 1.0]);
+        assert_eq!(sommets[2].position, [1.0, 2.0, 0.0]);
     }
 }

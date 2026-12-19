@@ -4,6 +4,8 @@ use bytemuck;
 use log::info;
 use winit::window::Window;
 
+use super::ciel::Ciel;
+use super::lumiere::Ambiance;
 use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
 use super::{InterfaceEcran, Maillage};
 use crate::camera::CameraOrbitale;
@@ -16,6 +18,9 @@ pub struct ContexteGraphique {
     pipeline: wgpu::RenderPipeline,
     uniformes_camera: wgpu::Buffer,
     groupe_uniformes: wgpu::BindGroup,
+    uniformes_lumiere: wgpu::Buffer,
+    groupe_lumiere: wgpu::BindGroup,
+    ciel: Ciel,
     dispositions: Dispositions,
     vue_profondeur: wgpu::TextureView,
     fenetre: Arc<Window>,
@@ -29,6 +34,7 @@ impl ContexteGraphique {
         let ressources = RessourcesPipeline::nouveau(&device, config.format);
         let vue_profondeur = creer_vue_profondeur(&device, &config);
         let interface = InterfaceEcran::nouveau(&device, config.format, &fenetre);
+        let ciel = Ciel::nouveau(&device, config.format);
 
         Ok(Self {
             device,
@@ -38,6 +44,9 @@ impl ContexteGraphique {
             pipeline: ressources.pipeline,
             uniformes_camera: ressources.uniformes,
             groupe_uniformes: ressources.groupe,
+            uniformes_lumiere: ressources.uniformes_lumiere,
+            groupe_lumiere: ressources.groupe_lumiere,
+            ciel,
             dispositions: ressources.dispositions,
             vue_profondeur,
             interface: Some(interface),
@@ -48,6 +57,14 @@ impl ContexteGraphique {
 
     pub fn dispositions(&self) -> &Dispositions {
         &self.dispositions
+    }
+
+    pub fn definir_ambiance(&self, queue: &wgpu::Queue, ambiance: &Ambiance) {
+        queue.write_buffer(
+            &self.uniformes_lumiere,
+            0,
+            bytemuck::bytes_of(&ambiance.vers_uniformes()),
+        );
     }
 
     pub fn definir_fps(&mut self, fps: Option<f32>) {
@@ -79,6 +96,7 @@ impl ContexteGraphique {
             0,
             bytemuck::bytes_of(&UniformesCamera::depuis(camera, ratio)),
         );
+        self.ciel.definir_camera(&self.queue, camera, ratio);
         for (maillage, modele) in maillages {
             maillage.definir_modele(&self.queue, *modele);
         }
@@ -136,8 +154,10 @@ impl ContexteGraphique {
         maillages: &[(&Maillage, glam::Mat4)],
     ) {
         let mut passe = self.demarrer_passe(encodeur, vue_couleur);
+        self.ciel.dessiner(&mut passe);
         passe.set_pipeline(&self.pipeline);
         passe.set_bind_group(0, &self.groupe_uniformes, &[]);
+        passe.set_bind_group(3, &self.groupe_lumiere, &[]);
         for (maillage, _) in maillages {
             passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
             passe.set_index_buffer(

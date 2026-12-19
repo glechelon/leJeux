@@ -407,3 +407,70 @@ incrémentaux était l'édition de liens.
   avec le rebelle (une seule rencontre pour la démo, au lieu de
   « plusieurs rencontres » de VISION.md) → fondu au noir → changement de
   scène ; M4b = scène solarpunk + démo de bout en bout.
+
+## 2026-12-19 — M3g : ciel procédural, lumières du RON, néons émissifs
+
+- **Ciel = pipeline triangle plein écran** (`graphique/ciel.rs`), dessiné
+  en premier sans écriture de profondeur. La direction du rayon de vue est
+  reconstruite par pixel via l'**inverse de la vue-projection** (deux
+  unproject de NDC z=0 et z=1). Dégradé horizon/zénith + étoiles
+  **procédurales** : hash sur une grille 3D de la direction, chaque étoile
+  est placée **angulairement** (`normalize(cellule + aléatoire)`) pour
+  tomber sur la sphère céleste — un placement en volume 3D la fasse
+  rater la coquille et rester invisible. Aucun asset.
+- **Éclairage déclaré dans le RON** : `Ambiance` (ambiant, lune
+  directionnelle) et `Neon` (boîte émissive + lumière ponctuelle
+  assortie). Uniforme dédié `group(3)`, **8 lumières ponctuelles max**,
+  atténuation quadratique avec coupure de portée, illumination
+  **multiplicative** de la couleur de base (les teintes sont préservées).
+  Tampon initialisé sur l'ancien éclairage en dur pour ne pas casser les
+  tests offscreen existants.
+- **Émissif = drapeau dans l'uniforme modèle** (offset 64, tampon passé de
+  64 à 80 octets) : le fragment retourne la couleur de base sans
+  illumination. `definir_modele` n'écrite que les 64 octets de matrice,
+  le drapeau persiste.
+- **Bloom différé** (note dans ROADMAP.md, jalon dédié à planifier).
+- **Leçon de test** : une caméra orbitale peut se placer **à l'intérieur
+  d'un immeuble** (culling désactivé) et recouvrir l'écran de ses parois
+  intérieures —symptôme : ciel et néons « invisibles ». Les tests ciel
+  utilisent un regard vers le sud ouvert et un néon de face.
+
+## 2026-12-19 — Devantures : texture procédurale scriptée (option B)
+
+- Les néons en barres de couleur étaient jugés trop grossiers. Après
+  hésitation entre composition géométrique (A) et texture scriptée (B),
+  **B est retenue** : look de vraie devanture (enseigne, vitrine, porte).
+- `outillage/generer_devanture.py` (Python pur, struct+zlib comme le
+  générateur de mire M3d, sans PIL) génère `assets/textures/devanture.png` :
+  devanture **grayscale** 128×128 (cadre, pseudo-lettrage lumineux,
+  vitrine quadrillée, porte).
+- **Une texture grayscale teintée par la couleur de chaque devanture** :
+  le shader multiplie déjà texture × couleur de sommet (M3d), une seule
+  texture sert donc toutes les variantes colorées ; la `couleur` du RON
+  donne aussi la lumière ponctuelle projetée.
+- **Crate `image` ajoutée à `engine`** (`charger_image`) pour décoder les
+  PNG custom : déjà présente dans l'arbre via `gltf` (0.25.10), aucun
+  nouveau paquet compilé.
+- Quad UV dédié (`geometrie_quad_facade`, v=0 en haut) + drapeau
+  d'émission existant (pleine luminosité).
+
+## 2026-12-19 — Devantures thématiques : bar, magasin, police
+
+- À la demande : les enseignes génériques sont remplacées par des icônes
+  dessinées en Python pur dans `generer_devanture.py` (qui génère désormais
+  trois textures) — **bar** : chope de bière (mousse, anse en anneau),
+  **magasin** : panier trapézoïdal tressé avec anse, **police** : badge de
+  sheriff (étoile à 5 branches remplie par ray casting, médaillon central).
+- Affectation dans le RON : bar orange au mur nord, magasin magenta à
+  l'ouest, police cyan à l'est. Les icônes sont des silhouettes
+  lumineuses teintées par la couleur de la devanture.
+
+## 2026-12-19 — Devantures : texte pixel en plus de l'icône, correctif bar
+
+- **Texte en plus de l'icône** : mini-font pixel **5×7 versionné dans le
+  script** (glyphes en dur, aucune police externe ni PIL) — BAR, MAGASIN,
+  POLICE dessinés sous l'icône, en pixels lumineux.
+- **Correctif** : la devanture bar était plaquée 5 cm **dans** le mur de
+  référence (quad invisible, seule sa lumière ponctuelle sortait — orange
+  sans icône). Avancée de 5 cm devant la face du mur. Garde-fou : test de
+  rendu de face sur la devanture bar.

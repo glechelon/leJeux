@@ -146,6 +146,90 @@ fn le_modele_texture_affiche_ses_quatre_couleurs() {
     assert!(blanc > 200, "quadrant blanc visible: {blanc} pixels");
 }
 
+fn le_ciel_etoile_et_les_neons_sont_rendus() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let scene = scene_de_test(&device, &queue, harnais.dispositions());
+
+    // Ciel : caméra dans la ruelle, regard vers le sud ouvert pour que le
+    // haut de l'écran soit ciel (les caméras orbitales peuvent sinon se
+    // retrouver à l'intérieur d'un immeuble, qui recouvre alors l'écran).
+    let cible = Vec3::new(0.0, 1.0, 0.0);
+    let mut camera = CameraOrbitale::nouvelle(cible, 4.0);
+    camera.definir_cible(cible);
+    camera.orbiter(std::f32::consts::PI - 0.8, -0.5);
+    let image = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(cible),
+        scene.ambiance(),
+    );
+
+    // 640×4 octets par ligne, sans remplissage (2560 est multiple de 256).
+    let bande_ciel = &image[..640 * 60 * 4];
+    let pixels_ciel = bande_ciel
+        .chunks_exact(4)
+        .filter(|p| p[3] == 255 && p[2] > p[0])
+        .count();
+    assert!(
+        pixels_ciel > 200,
+        "ciel bleu nuit visible en haut : {pixels_ciel} pixels"
+    );
+
+    let etoiles = bande_ciel
+        .chunks_exact(4)
+        .filter(|p| p[0] > 140 && p[1] > 140 && p[2] > 140)
+        .count();
+    assert!(etoiles > 10, "étoiles visibles : {etoiles} pixels clairs");
+
+    // Devantures : caméra face à la devanture magenta (orientation +X),
+    // en espace libre de la ruelle.
+    let neon = Vec3::new(-4.95, 1.5, -2.5);
+    let mut camera_neon = CameraOrbitale::nouvelle(neon, 3.0);
+    camera_neon.definir_cible(neon);
+    camera_neon.orbiter(std::f32::consts::FRAC_PI_2 - 0.8, -0.5);
+    let image_neon = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera_neon,
+        &scene.maillages(neon),
+        scene.ambiance(),
+    );
+    let magenta = pixels_correspondants(&image_neon, |p| {
+        p[3] == 255 && p[0] > 200 && p[2] > 150 && p[1] < 170 && p[2] > p[1] + 50
+    });
+    assert!(
+        magenta > 100,
+        "icône de devanture en pleine luminosité : {magenta} pixels"
+    );
+    let devanture = pixels_correspondants(&image_neon, |p| {
+        p[3] == 255 && p[0] > 120 && p[0] > p[1] + 40 && p[2] > p[1] + 20
+    });
+    assert!(
+        devanture > 500,
+        "devanture magenta visible (icône, vitrine, porte) : {devanture} pixels"
+    );
+
+    // Bar : caméra face à la devanture orange (orientation +Z). Garde-fou
+    // contre une devanture plaquée dans le mur (quad invisible).
+    let bar = Vec3::new(0.0, 1.2, -5.15);
+    let mut camera_bar = CameraOrbitale::nouvelle(bar, 3.0);
+    camera_bar.definir_cible(bar);
+    camera_bar.orbiter(-0.8, -0.5);
+    let image_bar = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera_bar,
+        &scene.maillages(bar),
+        scene.ambiance(),
+    );
+    let orange = pixels_correspondants(&image_bar, |p| {
+        p[3] == 255 && p[0] > 200 && (100..210).contains(&p[1]) && p[2] < 150 && p[0] > p[2] + 80
+    });
+    assert!(orange > 100, "devanture bar visible : {orange} pixels");
+}
+
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
@@ -153,4 +237,6 @@ fn main() {
     println!("rendu: cube glTF — ok");
     le_modele_texture_affiche_ses_quatre_couleurs();
     println!("rendu: texture 4 couleurs — ok");
+    le_ciel_etoile_et_les_neons_sont_rendus();
+    println!("rendu: ciel étoilé et néons — ok");
 }

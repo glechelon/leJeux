@@ -117,11 +117,19 @@ par tests (pieds joueur −0,004 m, PNJ y=0). Posture statique
 review : schéma unifié `InterlocuteurScene`, renommage Personnage →
 Joueur, suppression du cas spécial rebelle.
 
-### M3g — Ambiance nuit cyberpunk ⬜
-Ciel étoilé (dôme ou shader de fond), néons émetteurs, éclairage nocturne
-coloré. Morceau technique le plus lourd : shaders, peut-être un pipeline
-dédié au ciel.
+### M3g — Ambiance nuit cyberpunk ✅ *(terminé 2026-12-19)*
+Ciel étoilé (pipeline plein écran procédural), néons émetteurs, éclairage
+nocturne coloré (lumières déclarées dans le RON). Le **bloom** (halo des
+néons, post-traitement) est **différé** : à planifier en jalon dédié.
 **Critère :** nuit étoilée avec néons visibles, vérifié visuellement.
+**Vérifié en conditions réelles :** nuit étoilée au-dessus de la ruelle et
+trois **devantures de magasins** émissives texturées — **bar** (chope de
+bière), **magasin** (panier), **police** (badge de sheriff), icône + texte
+pixel 5×7 générés par `outillage/generer_devanture.py` — avec leurs
+lumières colorées projetées au sol. Look validé visuellement par
+l'utilisateur. Suite : 12 TU engine, 16 TU game, 10 scénarios cucumber,
+4 rendus offscreen (dont ciel + devantures) — tous verts, clippy/fmt sans
+avertissement. Dépendance `image` ajoutée à `engine` (déjà via `gltf`).
 
 ### M3h — Ruelle complète et totalement texturée ⬜
 Passe obligée avant M4. Aménagement et textures :

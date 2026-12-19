@@ -13,6 +13,9 @@ log = { workspace = true }
 anyhow = { workspace = true }
 # Import des modèles 3D (M3a) : parsing glTF/GLB, Rust pur.
 gltf = { workspace = true }
+# Décodage des textures PNG custom (M3g) : déjà dans l'arbre via gltf,
+# aucune nouvelle compilation de paquet.
+image = "0.25"
 # block_on pour l'init GPU (async). Minuscule, usage limité au démarrage.
 pollster = "0.4"
 # Interface 2D (M3c) : boîte de dialogue de l'Assistant, futur éditeur.

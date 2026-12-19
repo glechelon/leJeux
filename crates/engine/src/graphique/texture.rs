@@ -1,7 +1,24 @@
+use anyhow::Context;
+
 pub struct ImageRgba {
     pub pixels: Vec<u8>,
     pub largeur: u32,
     pub hauteur: u32,
+}
+
+/// Charge une image PNG/RGBA depuis le disque (textures custom M3g).
+pub fn charger_image(chemin: &std::path::Path) -> anyhow::Result<ImageRgba> {
+    let octets = std::fs::read(chemin)
+        .with_context(|| format!("lecture de l'image {}", chemin.display()))?;
+    let image = ::image::load_from_memory(&octets)
+        .with_context(|| format!("décodage de l'image {}", chemin.display()))?
+        .to_rgba8();
+    let (largeur, hauteur) = image.dimensions();
+    Ok(ImageRgba {
+        pixels: image.into_raw(),
+        largeur,
+        hauteur,
+    })
 }
 
 pub fn creer_groupe_texture(

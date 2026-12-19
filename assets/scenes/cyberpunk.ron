@@ -29,6 +29,26 @@ Scene(
         Boite(centre: (-2.0, 0.35, -1.5), demi_dimensions: (0.35, 0.35, 0.35), couleur: (0.28, 0.22, 0.15, 1.0)),
         Boite(centre: (-2.6, 0.3, 4.0),   demi_dimensions: (0.5, 0.3, 0.5),   couleur: (0.24, 0.20, 0.16, 1.0)),
     ],
+    // Nuit cyberpunk : ambiant sombre bleuté, lune discrète.
+    // Les néons ci-dessous fournissent les lumières ponctuelles colorées.
+    ambiance: Ambiance(
+        ambiant: (0.08, 0.09, 0.16),
+        lune_direction: (0.5, 1.0, 0.3),
+        lune_couleur: (0.35, 0.4, 0.6),
+    ),
+    // Devantures de magasins émissives : quad texturé plaqué sur la façade
+    // (face +Z puis rotation_y). Chaque texture grayscale est générée par
+    // outillage/generer_devanture.py avec son icône thématique (bar = bière,
+    // magasin = panier, police = badge) et teintée par `couleur`, qui donne
+    // aussi la lumière ponctuelle projetée.
+    devantures: [
+        // Mur de référence (face sud, z = -5.2), orientation +Z
+        Devanture(centre: (0.0, 1.2, -5.15), largeur: 3.0, hauteur: 2.4, rotation_y_degres: 0.0, texture: "textures/devanture_bar.png", couleur: (1.0, 0.35, 0.1), lumiere: Some(LumiereNeon(portee: 6.0, intensite: 1.0))),
+        // Face est de l'immeuble ouest (x = -5.0), orientation +X
+        Devanture(centre: (-4.95, 1.5, -2.5), largeur: 2.5, hauteur: 2.6, rotation_y_degres: 90.0, texture: "textures/devanture_magasin.png", couleur: (1.0, 0.15, 0.6), lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
+        // Face ouest de l'immeuble est (x = 5.0), orientation -X
+        Devanture(centre: (4.95, 1.6, -1.0), largeur: 2.5, hauteur: 2.8, rotation_y_degres: -90.0, texture: "textures/devanture_police.png", couleur: (0.1, 0.8, 1.0), lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
+    ],
     modeles: [
         Modele(
             chemin: "cube_test.gltf",

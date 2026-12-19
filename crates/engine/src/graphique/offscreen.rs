@@ -1,5 +1,7 @@
 use glam::Mat4;
 
+use super::ciel::Ciel;
+use super::lumiere::Ambiance;
 use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
 use super::Maillage;
 use crate::camera::CameraOrbitale;
@@ -9,6 +11,7 @@ const HAUTEUR: u32 = 360;
 
 pub struct HarnaisOffscreen {
     ressources: RessourcesPipeline,
+    ciel: Ciel,
     vue_couleur: wgpu::TextureView,
     vue_profondeur: wgpu::TextureView,
 }
@@ -19,6 +22,7 @@ impl HarnaisOffscreen {
         let vue_couleur = creer_vue_couleur(device);
         let vue_profondeur = creer_vue_profondeur(device);
         Self {
+            ciel: Ciel::nouveau(device, wgpu::TextureFormat::Rgba8UnormSrgb),
             ressources,
             vue_couleur,
             vue_profondeur,
@@ -29,6 +33,8 @@ impl HarnaisOffscreen {
         &self.ressources.dispositions
     }
 
+    /// Rendu sans ciel sur fond transparent (comportement des tests
+    /// existants), avec l'ambiance par défaut.
     pub fn rendre(
         &self,
         device: &wgpu::Device,
@@ -36,12 +42,46 @@ impl HarnaisOffscreen {
         camera: &CameraOrbitale,
         maillages: &[(&Maillage, Mat4)],
     ) -> Vec<u8> {
+        self.rendre_interne(device, queue, camera, maillages, None, false)
+    }
+
+    /// Rendu avec ciel étoilé et ambiance personnalisée.
+    pub fn rendre_avec_ciel(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        camera: &CameraOrbitale,
+        maillages: &[(&Maillage, Mat4)],
+        ambiance: &Ambiance,
+    ) -> Vec<u8> {
+        self.rendre_interne(device, queue, camera, maillages, Some(ambiance), true)
+    }
+
+    fn rendre_interne(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        camera: &CameraOrbitale,
+        maillages: &[(&Maillage, Mat4)],
+        ambiance: Option<&Ambiance>,
+        avec_ciel: bool,
+    ) -> Vec<u8> {
         let ratio = LARGEUR as f32 / HAUTEUR as f32;
         queue.write_buffer(
             &self.ressources.uniformes,
             0,
             bytemuck::bytes_of(&UniformesCamera::depuis(camera, ratio)),
         );
+        if let Some(ambiance) = ambiance {
+            queue.write_buffer(
+                &self.ressources.uniformes_lumiere,
+                0,
+                bytemuck::bytes_of(&ambiance.vers_uniformes()),
+            );
+        }
+        if avec_ciel {
+            self.ciel.definir_camera(queue, camera, ratio);
+        }
         for (maillage, modele) in maillages {
             maillage.definir_modele(queue, *modele);
         }
@@ -71,8 +111,12 @@ impl HarnaisOffscreen {
                 }),
                 ..Default::default()
             });
+            if avec_ciel {
+                self.ciel.dessiner(&mut passe);
+            }
             passe.set_pipeline(&self.ressources.pipeline);
             passe.set_bind_group(0, &self.ressources.groupe, &[]);
+            passe.set_bind_group(3, &self.ressources.groupe_lumiere, &[]);
             for (maillage, _) in maillages {
                 passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
                 passe.set_index_buffer(
