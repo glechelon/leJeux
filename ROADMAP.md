@@ -149,7 +149,7 @@ l'utilisateur, collisions des matte paintings testées. Suite : 13 TU
 engine, 20 TU game, 10 scénarios cucumber et 5 rendus offscreen — tous
 verts, clippy/fmt sans avertissement.
 
-### M3h-bis — Conversion DA low-poly / cel-shading ⬜
+### M3h-bis — Conversion DA low-poly / cel-shading ✅ *(terminé 2026-12-19)*
 Jalon intermédiaire avant M3i pour convertir l'existant à la nouvelle
 direction artistique, sans renuméroter les jalons suivants.
 - Définir la palette et les références visuelles inspirées de Link's Awakening
@@ -159,6 +159,10 @@ direction artistique, sans renuméroter les jalons suivants.
 - Conserver le skinning plus loin dans la roadmap ; M3j reste procédural.
 **Critère :** ruelle existante convertie visuellement, tests offscreen verts et
 validation visuelle sur Windows natif.
+**Vérifié en conditions réelles :** look validé visuellement par
+l'utilisateur sur Windows natif. Suite : 14 TU engine, 20 TU game, 10
+scénarios cucumber et 5 rendus offscreen — tous verts, clippy/fmt sans
+avertissement.
 
 ### M3i — Personnages chibi ⬜
 Remplacer les modèles actuels par des personnages **chibi** (proportions

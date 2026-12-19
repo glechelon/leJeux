@@ -52,13 +52,15 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 ## Pipeline de rendu
 
 Le rendu wgpu transforme la scène RON et les modèles glTF en maillages GPU,
-puis les dessine dans la même passe 3D que le ciel :
+puis les dessine dans la passe 3D avec le ciel :
 
 ```mermaid
 flowchart LR
     RON["Scène RON + modèles glTF"] --> M["Maillages GPU<br/>sommets, indices, UV, textures"]
-    M --> P["Passe 3D wgpu<br/>ciel → maillages → interface egui"]
-    P --> F["Fenêtre"]
+    M --> P["Passe 3D wgpu<br/>couleur + normales + profondeur"]
+    P --> C["Post-traitement<br/>contours"]
+    C --> I["Interface egui"]
+    I --> F["Fenêtre"]
 ```
 
 Les shaders WGSL sont dans `crates/engine/src/graphique/pipeline.rs` pour les
@@ -69,7 +71,7 @@ quatre groupes de bindings :
 | Groupe | Contenu |
 |---|---|
 | `0` | Matrices de vue et de projection de la caméra |
-| `1` | Matrice du modèle et indicateur d'émission |
+| `1` | Matrice du modèle et indicateurs d'émission/contour |
 | `2` | Texture couleur et sampler |
 | `3` | Ambiance : lumière ambiante, lune et jusqu'à 8 lumières ponctuelles |
 
@@ -78,6 +80,12 @@ profondeur. Son shader reconstruit la direction du rayon de vue pour générer
 le dégradé nocturne et les étoiles procéduralement. Les devantures utilisent
 l'émission pour afficher leurs zones lumineuses sans éclairage ; les autres
 maillages sont illuminés par l'ambiance et les néons.
+
+Depuis M3h-bis, l'éclairage est quantifié en **trois paliers** pour le
+cel-shading. La passe 3D écrit aussi les normales dans une cible dédiée ; une
+passe plein écran compare les normales et la profondeur voisines pour tracer
+les contours sombres avant de composer l'interface egui. Le sol, les quads et
+les matte paintings sont exclus du marqueur de contour.
 
 ## Stack technique
 
@@ -108,15 +116,15 @@ maillages sont illuminés par l'ambiance et les néons.
 
 `HarnaisOffscreen` (`crates/engine/src/graphique/offscreen.rs`) réutilise les
 pipelines du jeu, mais ne crée **ni fenêtre ni surface**. Le test fournit un
-device et une queue GPU ; le harnais crée une cible couleur et une profondeur
-en **640×360**, ainsi que le ciel.
+device et une queue GPU ; le harnais crée les cibles couleur, normales et
+profondeur en **640×360**, ainsi que le ciel et la passe de contours.
 
 - `rendre(...)` dessine sur fond transparent, sans ciel et avec l'ambiance par
   défaut, pour isoler un modèle ou une texture.
 - `rendre_avec_ciel(...)` dessine le ciel et transmet l'ambiance de la scène.
 
-La passe écrit dans une texture RGBA8. `copy_texture_to_buffer` copie ensuite
-cette texture dans un tampon lisible par le CPU (avec l'alignement de ligne
+La passe de contours écrit le résultat dans une texture RGBA8.
+`copy_texture_to_buffer` copie ensuite cette texture dans un tampon lisible par le CPU (avec l'alignement de ligne
 imposé par wgpu), puis la lecture du tampon mappé renvoie les pixels sous
 forme de `Vec<u8>`.
 Les tests de `crates/game/tests/rendu.rs` vérifient ainsi des pixels réels :
@@ -177,10 +185,11 @@ build Cargo.
 |---|---|
 | `generer_mire_texture.py` | Crée `assets/mire_texture.gltf` : un quad avec positions, normales, UV et indices, plus une texture PNG 8×8 à quatre couleurs intégrée en base64. Sert au test offscreen du pipeline texturé. |
 | `generer_devanture.py` | Crée les trois textures grayscale 128×128 `devanture_bar.png`, `devanture_magasin.png` et `devanture_police.png`. Les icônes (chope, panier, badge) et le mini-font 5×7 sont dessinés par le script, puis le PNG est encodé avec `struct` et `zlib`. |
-| `generer_ruelle.py` | Crée les textures M3h en Python pur : quatre façades 512×512, asphalte 1024×1024, trottoir 256×256 et vues de gratte-cieux 2048×1024. |
-| `generer_voiture.py` | Crée `assets/modeles/voiture_futuriste.glb` : carbone twill 1024×1024, carrosserie profilée et néons émissifs, en Python pur. |
-| `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets, en Python pur. |
-| `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles en catennaire cyan, magenta et sombres, en Python pur. |
+| `generer_ruelle.py` | Crée les textures low-poly/cartoon en Python pur : façades plates 512×512, asphalte 1024×1024, trottoir 256×256 et vues de ville 2048×1024. |
+| `generer_personnages.py` | Crée `punk.glb`, `pnj_cyberpunk.glb` et `rebelle.glb` : personnages low-poly sans skinning, couleurs plates et pieds au sol. |
+| `generer_voiture.py` | Crée `assets/modeles/voiture_futuriste.glb` : carrosserie low-poly, carbone plat 512×512 et néons émissifs, en Python pur. |
+| `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets low-poly, en Python pur. |
+| `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles low-poly en catennaire cyan, magenta et sombres, en Python pur. |
 | `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
 
 Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
@@ -192,6 +201,7 @@ vérification visuelle.
 python3 outillage/generer_mire_texture.py
 python3 outillage/generer_devanture.py
 python3 outillage/generer_ruelle.py
+python3 outillage/generer_personnages.py
 python3 outillage/generer_voiture.py
 python3 outillage/generer_poubelle.py
 python3 outillage/generer_cables.py

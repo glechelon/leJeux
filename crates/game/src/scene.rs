@@ -54,6 +54,7 @@ impl Scene {
             &indices_sol,
             image_sol.as_ref(),
         );
+        sol.definir_contour(queue, false);
 
         let mut boites = Vec::new();
         for boite in scene.boites_visuelles() {
@@ -98,6 +99,7 @@ impl Scene {
                 Some(&image),
             );
             maillage.definir_emission(queue, devanture.emissif);
+            maillage.definir_contour(queue, false);
             devantures.push((maillage, monde));
             if let Some(lumiere) = &devanture.lumiere {
                 let avant = orientation.transform_point3(Vec3::Z);

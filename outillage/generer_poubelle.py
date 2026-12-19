@@ -12,10 +12,10 @@ RACINE = Path(__file__).resolve().parent.parent
 
 def materiaux():
     return [
-        {"name": "poubelle", "pbrMetallicRoughness": {"baseColorFactor": [0.12, 0.25, 0.22, 1], "roughnessFactor": 0.7}},
-        {"name": "couvercle", "pbrMetallicRoughness": {"baseColorFactor": [0.25, 0.28, 0.3, 1], "roughnessFactor": 0.5}},
-        {"name": "dechets_orange", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.35, 0.1, 1], "roughnessFactor": 0.8}},
-        {"name": "dechets_bleu", "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.45, 0.7, 1], "roughnessFactor": 0.8}},
+        {"name": "poubelle", "pbrMetallicRoughness": {"baseColorFactor": [0.08, 0.32, 0.28, 1], "roughnessFactor": 0.85}},
+        {"name": "couvercle", "pbrMetallicRoughness": {"baseColorFactor": [0.35, 0.38, 0.42, 1], "roughnessFactor": 0.8}},
+        {"name": "dechets_orange", "pbrMetallicRoughness": {"baseColorFactor": [0.9, 0.35, 0.08, 1], "roughnessFactor": 0.85}},
+        {"name": "dechets_bleu", "pbrMetallicRoughness": {"baseColorFactor": [0.08, 0.5, 0.75, 1], "roughnessFactor": 0.85}},
     ]
 
 

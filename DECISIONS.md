@@ -543,3 +543,20 @@ incrémentaux était l'édition de liens.
   Link's Awakening Switch seront appliqués dans ce jalon.
 - Le skinning reste reporté ; M3j conserve son approche procédurale. La
   conversion graphique sera validée par tests offscreen et visuel Windows.
+
+## 2026-12-19 — M3h-bis : cel-shading et contours post-traités
+
+- La passe 3D écrit deux attachments couleur : la couleur finale et les
+  normales encodées en `Rgba8Unorm`, avec la profondeur existante. Une passe
+  plein écran compare les normales et la profondeur voisines pour dessiner
+  les contours sombres avant la passe interface egui.
+- Le cel-shading quantifie la luminance de l'illumination en trois paliers,
+  en conservant la teinte des néons. Les matériaux émissifs restent sans
+  éclairage ; le sol, les quads et les matte paintings n'ont pas de marqueur
+  de contour.
+- Les personnages, la voiture, la poubelle et les câbles sont recréés en
+  low-poly par les scripts Python versionnés ; les textures de la ruelle
+  passent à des aplats cartoon. Aucune nouvelle dépendance et aucun skinning.
+- Les tests offscreen vérifient la palette limitée, les contours sombres et
+  le contact au sol des personnages. Le look a été validé visuellement sur
+  Windows natif le 2026-12-19.

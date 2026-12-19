@@ -31,15 +31,15 @@ def construire_primitives():
     ]
     for primitive, hauteur, z, fleche in specs:
         points = []
-        for i in range(17):
-            t = i / 16
+        for i in range(9):
+            t = i / 8
             points.append((
                 -5.0 + 10.0 * t,
                 hauteur - fleche * 4.0 * t * (1.0 - t),
                 z + 0.25 * math.sin(math.pi * t),
             ))
         for debut, fin in zip(points, points[1:]):
-            ajouter_tube(primitive, debut, fin, 0.025, 6)
+            ajouter_tube(primitive, debut, fin, 0.025, 4)
     return [sombre, cyan, magenta]
 
 

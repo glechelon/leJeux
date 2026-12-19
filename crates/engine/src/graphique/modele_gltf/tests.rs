@@ -96,5 +96,32 @@ fn la_voiture_carbone_et_ses_neons_sont_analyses() {
         .iter()
         .find_map(|d| d.image.as_ref())
         .expect("texture carbone décodée");
-    assert_eq!((image.largeur, image.hauteur), (1024, 1024));
+    assert_eq!((image.largeur, image.hauteur), (512, 512));
+}
+
+#[test]
+fn les_personnages_low_poly_sont_poses_au_sol() {
+    for nom in ["punk.glb", "pnj_cyberpunk.glb", "rebelle.glb"] {
+        let donnees = analyser(&chemin_asset(&format!("modeles/{nom}")))
+            .expect("analyse du personnage low-poly");
+        let mut minimum_y = f32::INFINITY;
+        let mut maximum_y = f32::NEG_INFINITY;
+        let mut triangles = 0;
+        for sous_maillage in &donnees {
+            triangles += sous_maillage.indices.len() / 3;
+            for sommet in &sous_maillage.sommets {
+                let point = sous_maillage
+                    .locale
+                    .transform_point3(glam::Vec3::from(sommet.position));
+                minimum_y = minimum_y.min(point.y);
+                maximum_y = maximum_y.max(point.y);
+            }
+        }
+        assert!(minimum_y.abs() < 0.0001, "{nom}: pieds sous le sol");
+        assert!(
+            (maximum_y - 1.8).abs() < 0.0001,
+            "{nom}: hauteur incorrecte"
+        );
+        assert!(triangles < 500, "{nom}: modèle encore trop dense");
+    }
 }

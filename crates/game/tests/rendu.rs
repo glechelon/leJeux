@@ -108,6 +108,24 @@ fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
         "le cube glTF bleu devrait être visible: \
          {bleus} pixels bleus trouvés"
     );
+
+    let contours = pixels_correspondants(&image, |p| {
+        p[3] == 255 && p[0] < 60 && p[1] < 60 && p[2] < 80
+    });
+    assert!(
+        contours > 20,
+        "les contours sombres devraient être visibles: {contours} pixels"
+    );
+    let palette = image
+        .chunks_exact(4)
+        .filter(|p| p[3] == 255)
+        .map(|p| [p[0], p[1], p[2]])
+        .collect::<std::collections::HashSet<_>>();
+    assert!(
+        palette.len() <= 32,
+        "le cel-shading devrait limiter la palette: {} couleurs",
+        palette.len()
+    );
 }
 
 fn pixels_correspondants(image: &[u8], predicate: impl Fn([u8; 4]) -> bool) -> usize {
