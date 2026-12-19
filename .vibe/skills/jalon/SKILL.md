@@ -51,6 +51,15 @@ Un script exécute la checklist complète et rend un verdict :
   suffisent pas (erreur de placement du camion au M3d).
 - Vérification visuelle utilisateur obligatoire avant de marquer ✅.
 
+## Workflow PR (depuis M3f)
+
+- Chaque jalon : branche de feature depuis `main`, commits, puis
+  `outillage/pr.sh creer "Titre"` (push + création de PR).
+- Retours de review : `outillage/pr.sh commentaires` pour les lire,
+  corrections sur la branche, push (la PR se met à jour).
+- `outillage/pr.sh resoudre` résout les threads une fois traités.
+- Après merge : `git checkout main && git pull` pour resynchroniser.
+
 ## Documentation à mettre à jour à chaque jalon
 
 - `ROADMAP.md` : jalon marqué ✅ seulement après vérification visuelle réelle.

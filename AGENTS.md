@@ -46,6 +46,9 @@ Règles impératives pour tout agent IA travaillant sur ce dépôt.
   identifiables** (GPU, temps, entrées clavier).
 - La simulation reste headless et pure ; le câblage GPU/événements vit
   à la frontière.
+- **Uniformité avant cas spécial** : quand des entités partagent un besoin
+  commun, une structure ou liste unique les représente ; un cas spécial
+  ne se justifie que s'il est nécessaire.
 
 ## Qualité
 
