@@ -2,6 +2,7 @@
 // Toutes les dimensions sont des demi-dimensions (moitié de la taille totale).
 // En RON, un tableau de taille fixe s'écrit comme un tuple : (x, y, z).
 Scene(
+    joueur_modele: "modeles/punk.glb",
     sol: Sol(
         demi_dimensions: (12.0, 0.5, 12.0),
         couleur: (0.16, 0.17, 0.19, 1.0),
@@ -44,23 +45,28 @@ Scene(
             demi_dimensions_collision: Some((1.4, 1.33, 2.43)),
         ),
     ],
-    pnj: Some(Pnj(
-        position: (3.0, 0.0, -1.0),
-        rotation_y_degres: -30.0,
-        modele: "modeles/pnj_cyberpunk.glb",
-        repliques: [
-            "Bienvenue dans la ruelle, nouveau.",
-            "Les néons s'éteignent à l'aube.",
-            "Aborde le rebelle au nord pour du travail.",
-        ],
-    )),
-    rebelle: Some(Rebelle(
-        position: (-1.2, 0.0, -3.5),
-        rotation_y_degres: 15.0,
-        repliques: [
-            "Tu veux du travail ? Reste à ma portée.",
-            "Les patrouilles des néons font le tour au sud.",
-            "Ne dis rien à personne. Compris ?",
-        ],
-    )),
+    interlocuteurs: [
+        Interlocuteur(
+            nom: "PNJ",
+            position: (3.0, 0.0, -1.0),
+            rotation_y_degres: -30.0,
+            modele: Some("modeles/pnj_cyberpunk.glb"),
+            repliques: [
+                "Bienvenue dans la ruelle, nouveau.",
+                "Les néons s'éteignent à l'aube.",
+                "Aborde le rebelle au nord pour du travail.",
+            ],
+        ),
+        Interlocuteur(
+            nom: "Rebelle",
+            position: (-1.2, 0.0, -3.5),
+            rotation_y_degres: 15.0,
+            modele: None,
+            repliques: [
+                "Tu veux du travail ? Reste à ma portée.",
+                "Les patrouilles des néons font le tour au sud.",
+                "Ne dis rien à personne. Compris ?",
+            ],
+        ),
+    ],
 )

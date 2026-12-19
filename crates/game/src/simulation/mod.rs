@@ -1,4 +1,4 @@
-pub mod personnage;
+pub mod joueur;
 pub mod schema;
 
 mod monde;

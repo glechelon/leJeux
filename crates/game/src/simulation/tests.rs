@@ -24,11 +24,11 @@ fn avancer_pendant(monde: &mut Monde, secondes: f32) {
 #[test]
 fn le_personnage_avance_vers_le_nord() {
     let mut monde = monde_neuf();
-    let position_initiale = monde.position_personnage();
+    let position_initiale = monde.position_joueur();
 
     avancer_pendant(&mut monde, 1.0);
 
-    let deplacement = monde.position_personnage() - position_initiale;
+    let deplacement = monde.position_joueur() - position_initiale;
     assert!(
         deplacement.z < -1.0,
         "déplacement insuffisant: {deplacement}"
@@ -42,8 +42,8 @@ fn le_personnage_reste_au_sol() {
 
     avancer_pendant(&mut monde, 2.0);
 
-    assert!(monde.personnage_au_sol());
-    assert!(monde.position_personnage().y < 1.5);
+    assert!(monde.joueur_au_sol());
+    assert!(monde.position_joueur().y < 1.5);
 }
 
 #[test]
@@ -53,22 +53,22 @@ fn le_personnage_ne_traverse_pas_le_mur() {
     avancer_pendant(&mut monde, 3.0);
 
     assert!(
-        monde.distance_personnage_mur() < 0.5,
+        monde.distance_joueur_mur() < 0.5,
         "distance au mur: {}",
-        monde.distance_personnage_mur()
+        monde.distance_joueur_mur()
     );
 }
 
 #[test]
 fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
     let mut monde = monde_neuf();
-    monde.teleporter_personnage(glam::Vec3::new(0.0, 5.0, 0.0));
+    monde.teleporter_joueur(glam::Vec3::new(0.0, 5.0, 0.0));
 
     let entrees = Entrees::default();
     for _ in 0..30 {
         monde.mettre_a_jour(DT, &entrees);
     }
-    let y_en_chute = monde.position_personnage().y;
+    let y_en_chute = monde.position_joueur().y;
     assert!(
         y_en_chute < 4.0,
         "le personnage doit tomber: y={y_en_chute}"
@@ -77,8 +77,8 @@ fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
     for _ in 0..90 {
         monde.mettre_a_jour(DT, &entrees);
     }
-    assert!(monde.personnage_au_sol(), "le personnage doit atterrir");
-    let y_atterri = monde.position_personnage().y;
+    assert!(monde.joueur_au_sol(), "le personnage doit atterrir");
+    let y_atterri = monde.position_joueur().y;
     assert!(
         (y_atterri - 0.85).abs() < 0.1,
         "le personnage doit reposer sur le sol: y={y_atterri}"
@@ -88,11 +88,16 @@ fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
 #[test]
 fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
-    let position_rebelle = scene.rebelle.as_ref().expect("rebelle placé").position;
+    let position_rebelle = scene
+        .interlocuteurs
+        .iter()
+        .find(|i| i.nom == "Rebelle")
+        .expect("rebelle placé")
+        .position;
     let mut monde = Monde::nouveau(&scene);
 
     let a_portee = |monde: &mut Monde, position: glam::Vec3| {
-        monde.teleporter_personnage(position);
+        monde.teleporter_joueur(position);
         for _ in 0..5 {
             monde.mettre_a_jour(DT, &Entrees::default());
         }
@@ -112,10 +117,15 @@ fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
 #[test]
 fn le_rebelle_bloque_le_passage() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
-    let position_rebelle = scene.rebelle.as_ref().expect("rebelle placé").position;
+    let position_rebelle = scene
+        .interlocuteurs
+        .iter()
+        .find(|i| i.nom == "Rebelle")
+        .expect("rebelle placé")
+        .position;
     let mut monde = Monde::nouveau(&scene);
 
-    monde.teleporter_personnage(position_rebelle + glam::Vec3::Z * 1.0);
+    monde.teleporter_joueur(position_rebelle + glam::Vec3::Z * 1.0);
     let entrees = Entrees {
         avancer: true,
         ..Default::default()
@@ -124,7 +134,7 @@ fn le_rebelle_bloque_le_passage() {
         monde.mettre_a_jour(DT, &entrees);
     }
 
-    let ecart = monde.position_personnage() - position_rebelle;
+    let ecart = monde.position_joueur() - position_rebelle;
     assert!(
         ecart.length() > 0.6,
         "le personnage ne doit pas traverser le rebelle: écart={ecart}"
@@ -137,7 +147,7 @@ fn le_dialogue_avec_le_pnj_se_deroule() {
     let position_pnj = monde
         .position_interlocuteur("PNJ")
         .expect("PNJ dans la scène");
-    monde.teleporter_personnage(position_pnj + Vec3::X * 1.0);
+    monde.teleporter_joueur(position_pnj + Vec3::X * 1.0);
     assert_eq!(monde.interactif_a_portee(), Some("PNJ"));
     assert_eq!(monde.replique_courante(), None);
 
@@ -169,11 +179,11 @@ fn s_eloigner_du_pnj_ferme_le_dialogue() {
     let position_pnj = monde
         .position_interlocuteur("PNJ")
         .expect("PNJ dans la scène");
-    monde.teleporter_personnage(position_pnj + Vec3::X * 1.0);
+    monde.teleporter_joueur(position_pnj + Vec3::X * 1.0);
     monde.interagir();
     assert!(monde.replique_courante().is_some());
 
-    monde.teleporter_personnage(position_pnj + Vec3::X * 4.0);
+    monde.teleporter_joueur(position_pnj + Vec3::X * 4.0);
     monde.mettre_a_jour(DT, &Entrees::default());
     assert_eq!(
         monde.replique_courante(),
@@ -193,7 +203,7 @@ fn interagir_hors_portee_ne_commence_rien() {
 fn le_rebelle_dialogue_aussi() {
     let mut monde = monde_neuf();
     let position_rebelle = monde.position_rebelle().expect("rebelle dans la scène");
-    monde.teleporter_personnage(position_rebelle + Vec3::X * 1.0);
+    monde.teleporter_joueur(position_rebelle + Vec3::X * 1.0);
 
     monde.interagir();
     assert_eq!(
@@ -207,9 +217,9 @@ fn le_rebelle_dialogue_aussi() {
 fn les_pieds_du_modele_joueur_touchent_le_sol() {
     let mut monde = monde_neuf();
     avancer_pendant(&mut monde, 2.0);
-    assert!(monde.personnage_au_sol());
+    assert!(monde.joueur_au_sol());
     // Origine du modèle = ses pieds (bounds mondiaux du Punk : min y ≈ 0).
-    let origine_modele = monde.position_personnage().y - personnage::DEMI_HAUTEUR;
+    let origine_modele = monde.position_joueur().y - joueur::DEMI_HAUTEUR;
     assert!(
         origine_modele.abs() < 0.05,
         "les pieds du joueur sont à {origine_modele} m du sol"

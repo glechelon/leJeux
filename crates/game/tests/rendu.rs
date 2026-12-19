@@ -1,7 +1,7 @@
 use engine::camera::CameraOrbitale;
 use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf};
 use game::scene::Scene;
-use game::simulation::personnage::DEMI_HAUTEUR;
+use game::simulation::joueur::DEMI_HAUTEUR;
 use glam::{Mat4, Vec3};
 
 // L'instance est rendue par la valeur de retour : si elle est droppée
@@ -61,7 +61,7 @@ fn le_personnage_est_rendu_au_centre_de_l_ecran() {
     let position = Vec3::new(0.0, 0.5, 0.0);
     let monde_joueur = Mat4::from_translation(position - Vec3::Y * DEMI_HAUTEUR);
     let maillages: Vec<(&Maillage, Mat4)> = scene
-        .personnage
+        .joueur
         .sous_maillages()
         .iter()
         .map(|(maillage, locale)| (maillage, monde_joueur * *locale))

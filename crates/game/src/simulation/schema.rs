@@ -9,15 +9,14 @@ pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
 #[derive(Deserialize)]
 #[serde(rename = "Scene", deny_unknown_fields)]
 struct DonneesScene {
+    joueur_modele: String,
     sol: DonneesSol,
     mur_reference: DonneesBoite,
     boites: Vec<DonneesBoite>,
     #[serde(default)]
     modeles: Vec<DonneesModele>,
     #[serde(default)]
-    rebelle: Option<DonneesRebelle>,
-    #[serde(default)]
-    pnj: Option<DonneesPnj>,
+    interlocuteurs: Vec<DonneesInterlocuteur>,
 }
 
 #[derive(Deserialize)]
@@ -46,22 +45,14 @@ struct DonneesModele {
 }
 
 #[derive(Deserialize)]
-#[serde(rename = "Rebelle", deny_unknown_fields)]
-struct DonneesRebelle {
+#[serde(rename = "Interlocuteur", deny_unknown_fields)]
+struct DonneesInterlocuteur {
+    nom: String,
     position: [f32; 3],
     #[serde(default)]
     rotation_y_degres: f32,
+    modele: Option<String>,
     #[serde(default)]
-    repliques: Vec<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename = "Pnj", deny_unknown_fields)]
-struct DonneesPnj {
-    position: [f32; 3],
-    #[serde(default)]
-    rotation_y_degres: f32,
-    modele: String,
     repliques: Vec<String>,
 }
 
@@ -84,26 +75,21 @@ pub struct ModeleScene {
     pub demi_dimensions_collision: Option<Vec3>,
 }
 
-pub struct Rebelle {
+pub struct InterlocuteurScene {
+    pub nom: String,
     pub position: Vec3,
     pub rotation_y: f32,
-    pub repliques: Vec<String>,
-}
-
-pub struct Pnj {
-    pub position: Vec3,
-    pub rotation_y: f32,
-    pub modele: String,
+    pub modele: Option<String>,
     pub repliques: Vec<String>,
 }
 
 pub struct SceneDonnees {
+    pub joueur_modele: String,
     pub sol: Sol,
     pub mur_reference: Boite,
     pub boites: Vec<Boite>,
     pub modeles: Vec<ModeleScene>,
-    pub rebelle: Option<Rebelle>,
-    pub pnj: Option<Pnj>,
+    pub interlocuteurs: Vec<InterlocuteurScene>,
 }
 
 impl SceneDonnees {
@@ -131,17 +117,18 @@ impl SceneDonnees {
                     demi_dimensions_collision: m.demi_dimensions_collision.map(Into::into),
                 })
                 .collect(),
-            rebelle: donnees.rebelle.map(|r| Rebelle {
-                position: r.position.into(),
-                rotation_y: r.rotation_y_degres.to_radians(),
-                repliques: r.repliques,
-            }),
-            pnj: donnees.pnj.map(|p| Pnj {
-                position: p.position.into(),
-                rotation_y: p.rotation_y_degres.to_radians(),
-                modele: p.modele,
-                repliques: p.repliques,
-            }),
+            joueur_modele: donnees.joueur_modele,
+            interlocuteurs: donnees
+                .interlocuteurs
+                .iter()
+                .map(|i| InterlocuteurScene {
+                    nom: i.nom.clone(),
+                    position: i.position.into(),
+                    rotation_y: i.rotation_y_degres.to_radians(),
+                    modele: i.modele.clone(),
+                    repliques: i.repliques.clone(),
+                })
+                .collect(),
         })
     }
 
@@ -189,18 +176,10 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
         }
     }
 
-    if let Some(rebelle) = &scene.rebelle {
+    for interlocuteur in &scene.interlocuteurs {
         ajouter_cuboid_fixe(
             physique,
-            rebelle.position + Vec3::Y * 0.9,
-            Vec3::new(0.3, 0.9, 0.3),
-        );
-    }
-
-    if let Some(pnj) = &scene.pnj {
-        ajouter_cuboid_fixe(
-            physique,
-            pnj.position + Vec3::Y * 0.9,
+            interlocuteur.position + Vec3::Y * 0.9,
             Vec3::new(0.3, 0.9, 0.3),
         );
     }

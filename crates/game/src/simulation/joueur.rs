@@ -14,13 +14,13 @@ pub const DEMI_HAUTEUR: f32 = 0.85;
 pub const RAYON: f32 = 0.3;
 const VITESSE_DEPLACEMENT: f32 = 3.0;
 
-pub struct Personnage {
+pub struct Joueur {
     corps: RigidBodyHandle,
     vitesse_verticale: f32,
     au_sol: bool,
 }
 
-impl Personnage {
+impl Joueur {
     pub fn nouveau(physique: &mut PhysicsWorld, position: Vec3) -> Self {
         let corps = physique.bodies.insert(
             RigidBodyBuilder::kinematic_position_based()

@@ -5,21 +5,19 @@ mod geometrie;
 use anyhow::Context;
 use glam::{Mat4, Vec3};
 
-use crate::simulation::schema::{Rebelle, SceneDonnees};
+use crate::simulation::joueur::DEMI_HAUTEUR;
+use crate::simulation::schema::{InterlocuteurScene, SceneDonnees};
 use engine::graphique::{chemin_asset, Dispositions, Maillage, ModeleGltf};
 
-use crate::simulation::personnage::DEMI_HAUTEUR;
-
-const CHEMIN_MODELE_JOUEUR: &str = "modeles/punk.glb";
 const COULEUR_REBELLE: [f32; 4] = [0.72, 0.22, 0.18, 1.0];
 
 pub struct Scene {
-    pub personnage: ModeleGltf,
+    pub joueur: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     rebelle: Option<CorpsRebelle>,
-    pnj: Option<(ModeleGltf, Mat4)>,
+    pnjs: Vec<(ModeleGltf, Mat4)>,
 }
 
 struct CorpsRebelle {
@@ -34,8 +32,8 @@ impl Scene {
         queue: &wgpu::Queue,
         dispositions: &Dispositions,
     ) -> anyhow::Result<Self> {
-        let personnage = ModeleGltf::charger(
-            &chemin_asset(CHEMIN_MODELE_JOUEUR),
+        let joueur = ModeleGltf::charger(
+            &chemin_asset(&scene.joueur_modele),
             device,
             queue,
             dispositions,
@@ -72,36 +70,38 @@ impl Scene {
         }
 
         let rebelle = scene
-            .rebelle
-            .as_ref()
+            .interlocuteurs
+            .iter()
+            .find(|i| i.nom == "Rebelle")
             .map(|rebelle| construire_rebelle(rebelle, device, queue, dispositions));
 
-        let pnj = scene
-            .pnj
-            .as_ref()
-            .map(|pnj| {
-                ModeleGltf::charger(&chemin_asset(&pnj.modele), device, queue, dispositions).map(
+        let pnjs = scene
+            .interlocuteurs
+            .iter()
+            .filter_map(|i| i.modele.as_ref().map(|chemin| (i, chemin)))
+            .map(|(i, chemin)| {
+                ModeleGltf::charger(&chemin_asset(chemin), device, queue, dispositions).map(
                     |modele| {
-                        let monde = Mat4::from_translation(pnj.position)
-                            * Mat4::from_rotation_y(pnj.rotation_y);
+                        let monde = Mat4::from_translation(i.position)
+                            * Mat4::from_rotation_y(i.rotation_y);
                         (modele, monde)
                     },
                 )
             })
-            .transpose()?;
+            .collect::<anyhow::Result<Vec<_>>>()?;
 
         Ok(Self {
-            personnage,
+            joueur,
             sol,
             boites,
             modeles,
             rebelle,
-            pnj,
+            pnjs,
         })
     }
 
-    pub fn maillages(&self, position_personnage: Vec3) -> Vec<(&Maillage, Mat4)> {
-        let monde_joueur = Mat4::from_translation(position_personnage - Vec3::Y * DEMI_HAUTEUR);
+    pub fn maillages(&self, position_joueur: Vec3) -> Vec<(&Maillage, Mat4)> {
+        let monde_joueur = Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR);
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));
@@ -117,12 +117,12 @@ impl Scene {
                 rendus.push((maillage, corps.monde * *locale));
             }
         }
-        if let Some((modele, monde)) = &self.pnj {
+        for (modele, monde) in &self.pnjs {
             for (maillage, locale) in modele.sous_maillages() {
                 rendus.push((maillage, monde * *locale));
             }
         }
-        for (maillage, locale) in self.personnage.sous_maillages() {
+        for (maillage, locale) in self.joueur.sous_maillages() {
             rendus.push((maillage, monde_joueur * *locale));
         }
         rendus
@@ -130,7 +130,7 @@ impl Scene {
 }
 
 fn construire_rebelle(
-    rebelle: &Rebelle,
+    rebelle: &InterlocuteurScene,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     dispositions: &Dispositions,
