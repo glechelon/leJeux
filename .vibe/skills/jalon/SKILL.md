@@ -50,6 +50,17 @@ Un script exécute la checklist complète et rend un verdict :
 - Pour une conversion visuelle complète, proposer un jalon intermédiaire dédié
   plutôt que d'étendre le jalon en cours sans validation intermédiaire.
 
+## Post-traitement et cibles multiples
+
+- Si la passe 3D utilise plusieurs attachments couleur (couleur + normales),
+  tous les pipelines dessinés dans cette passe, **ciel compris**, doivent
+  déclarer les mêmes cibles et formats.
+- Une passe de post-traitement ne lit pas et n'écrit pas la même texture
+  couleur : produire la 3D dans une cible hors écran, puis composer dans une
+  cible finale distincte. Adapter le harnais offscreen en conséquence.
+- Vérifier les pixels des paliers et des contours, pas seulement la compilation
+  des shaders.
+
 ## Assets externes (modèles, textures)
 
 - Licence toujours consignée (`assets/modeles/LICENCES.md` ou équivalent).
@@ -57,6 +68,9 @@ Un script exécute la checklist complète et rend un verdict :
   `outillage/bounds_modele.py` — les min/max bruts des accessors ne
   suffisent pas (erreur de placement du camion au M3d).
 - Vérification visuelle utilisateur obligatoire avant de marquer ✅.
+- Si des modèles externes sont remplacés, inclure licences, bounds et
+  validation visuelle dans le périmètre, y compris lors d'une génération
+  déléguée à un agent.
 
 ## Workflow PR (depuis M3f)
 
