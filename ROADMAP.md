@@ -123,13 +123,22 @@ coloré. Morceau technique le plus lourd : shaders, peut-être un pipeline
 dédié au ciel.
 **Critère :** nuit étoilée avec néons visibles, vérifié visuellement.
 
-### M3h — Ruelle complète texturée ⬜
-Bâtiments et décor texturés (aujourd'hui aplats de couleur), assemblage
-final de la partie 1. **Textures custom scriptées privilégiées** :
-génération procédurale par scripts Python versionnés dans `outillage/`
-(façades, enseignes, sol…), itération script → vérification visuelle.
-**Critère :** la ruelle cyberpunk complète est parcourable : PNJ,
-dialogues, ambiance, textures.
+### M3h — Ruelle complète et totalement texturée ⬜
+Passe obligée avant M4. Aménagement et textures :
+- Immeubles de tailles variées des deux côtés (hauteurs et largeurs
+  contrastées).
+- Trottoir le long d'un immeuble : bande à ras du sol (légèrement
+  surélevée pour éviter le z-fighting, **sans collider** pour ne pas
+  toucher à la physique), teinte/texture propre.
+- Vues de bout de rue en **trompe-l'œil** : quad décor peint (silhouette
+  de ville générée par script) au fond de chaque extrémité + collision
+  invisible pour bloquer l'accès — l'impression que la rue continue,
+  inaccessible.
+- Textures custom scriptées sur façades, sol/asphalte et trottoir (plus
+  d'aplats de couleur).
+**Critère :** la ruelle cyberpunk complète est parcourable et **totalement
+texturée** : PNJ, dialogues, ambiance nocturne, devantures, vues de bout
+de rue crédibles — vérifié visuellement.
 
 ### M3i — Personnages chibi ⬜
 Remplacer les modèles actuels par des personnages **chibi** (proportions
