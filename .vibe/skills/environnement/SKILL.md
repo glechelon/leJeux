@@ -52,8 +52,8 @@ Vulkan via Mesa (PPA kisak-mesa). Détails des décisions : voir DECISIONS.md.
   at 640x480 due to system-memory readback ») : le chemin de présentation
   D3D12 de WSLg est CPU/readback-bound, limitation d'architecture de la
   première génération du vGPU. Ouvert, pas de correctif universel.
-  Seul contournement signalé : mettre à jour le pilote GPU Windows
-  (gain incertain, testé sur Intel).
+  La mise à jour du pilote GPU Windows a donné un gain incertain sur Intel ;
+  le contournement validé est l'exe Windows natif (section suivante).
 - `/dev/dri/renderD128` n'existera pas dans WSL2 (architecture GPU-PV via
   `/dev/dxg` uniquement, cf. wslg#1531) : ne pas chercher à l'activer.
 - **Ne pas mettre à jour WSL vers 3.x** : régression de perf OpenGL
