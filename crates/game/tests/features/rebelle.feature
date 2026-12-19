@@ -1,19 +1,19 @@
 # language: fr
 Fonctionnalité: Contact avec le rebelle
-  Le rebelle est posté dans la ruelle. À portée de lui, l'Assistant
-  propose au joueur de communiquer ; hors de portée, la proposition
+  Le rebelle est un interlocuteur de la ruelle, comme le PNJ. À portée de
+  lui, le joueur peut engager la conversation ; hors de portée, l'interaction
   disparaît.
 
-  Scénario: S'approcher du rebelle déclenche la proposition
+  Scénario: S'approcher du rebelle permet de converser
     Étant donné un personnage au point de départ
     Quand il se téléporte à côté du rebelle
-    Alors l'Assistant lui propose de communiquer
+    Alors le rebelle est à portée de conversation
 
-  Scénario: S'éloigner du rebelle retire la proposition
+  Scénario: S'éloigner du rebelle retire la possibilité de converser
     Étant donné un personnage au point de départ
     Quand il se téléporte à côté du rebelle
     Et il s'éloigne du rebelle
-    Alors l'Assistant ne lui propose plus de communiquer
+    Alors le rebelle n'est plus à portée de conversation
 
   Scénario: E ouvre la conversation avec le rebelle
     Étant donné un personnage au point de départ

@@ -7,7 +7,10 @@ fn la_scene_embarquee_est_valide() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(scene.boites.len() >= 8, "ruelle peuplée");
     assert!(!scene.modeles.is_empty(), "au moins un modèle glTF placé");
-    assert!(scene.rebelle.is_some(), "le rebelle du scénario est placé");
+    assert!(
+        scene.interlocuteurs.iter().any(|i| i.nom == "Rebelle"),
+        "le rebelle du scénario est placé"
+    );
 }
 
 #[test]

@@ -43,7 +43,7 @@ fn main() {
                 monde.interagir();
             }
 
-            camera.definir_cible(monde.position_personnage() + Vec3::Y * 0.8);
+            camera.definir_cible(monde.position_joueur() + Vec3::Y * 0.8);
 
             let nom_interactif = monde.interactif_a_portee().map(str::to_owned);
             let replique = monde.replique_courante().map(str::to_owned);
@@ -51,7 +51,7 @@ fn main() {
             let invite = nom_interactif.filter(|_| replique.is_none());
             contexte.rendre(
                 camera,
-                &scene.maillages(monde.position_personnage()),
+                &scene.maillages(monde.position_joueur()),
                 Some(|ctx: &egui::Context| {
                     if let Some(nom) = &invite {
                         egui::Area::new(egui::Id::new("invite_interactif"))

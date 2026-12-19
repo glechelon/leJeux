@@ -55,14 +55,14 @@ fn maintient_avancer(monde_jeu: &mut MondeJeu, secondes: f32) {
 
 #[when(regex = r"il relâche toutes les touches pendant (\d+(?:\.\d+)?) secondes?")]
 fn relache_toutes_les_touches(monde_jeu: &mut MondeJeu, secondes: f32) {
-    let position = monde_jeu.monde().position_personnage();
+    let position = monde_jeu.monde().position_joueur();
     monde_jeu.position_avant_relache = Some(position);
     monde_jeu.simuler(secondes, Entrees::default());
 }
 
 #[then(regex = r"il s'est déplacé d'au moins (\d+(?:\.\d+)?) mètre vers le nord")]
 fn deplace_vers_le_nord(monde_jeu: &mut MondeJeu, metres: f32) {
-    let position = monde_jeu.monde().position_personnage();
+    let position = monde_jeu.monde().position_joueur();
     assert!(
         position.z < -metres,
         "déplacement nord insuffisant: {position:?}"
@@ -76,14 +76,14 @@ fn deplace_vers_le_nord(monde_jeu: &mut MondeJeu, metres: f32) {
 #[then("il reste au sol")]
 fn reste_au_sol(monde_jeu: &mut MondeJeu) {
     assert!(
-        monde_jeu.monde().personnage_au_sol(),
+        monde_jeu.monde().joueur_au_sol(),
         "le personnage devrait être au sol"
     );
 }
 
 #[then("il s'est arrêté devant le mur")]
 fn arrete_devant_le_mur(monde_jeu: &mut MondeJeu) {
-    let distance = monde_jeu.monde().distance_personnage_mur();
+    let distance = monde_jeu.monde().distance_joueur_mur();
     assert!(
         distance < 0.5,
         "le personnage est trop loin du mur: {distance} m"
@@ -95,7 +95,7 @@ fn ne_bouge_presque_plus(monde_jeu: &mut MondeJeu) {
     let position_avant = monde_jeu
         .position_avant_relache
         .expect("position avant relâchement");
-    let position = monde_jeu.monde().position_personnage();
+    let position = monde_jeu.monde().position_joueur();
     let glissement = (position - position_avant).length();
     assert!(
         glissement < 0.1,
@@ -107,11 +107,11 @@ fn ne_bouge_presque_plus(monde_jeu: &mut MondeJeu) {
 fn teleporte_pres_du_rebelle(monde_jeu: &mut MondeJeu) {
     let position_rebelle = monde_jeu
         .monde()
-        .position_rebelle()
+        .position_interlocuteur("Rebelle")
         .expect("le rebelle est placé dans la scène");
     monde_jeu
         .monde()
-        .teleporter_personnage(position_rebelle + glam::Vec3::X * 1.0);
+        .teleporter_joueur(position_rebelle + glam::Vec3::X * 1.0);
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
@@ -119,26 +119,28 @@ fn teleporte_pres_du_rebelle(monde_jeu: &mut MondeJeu) {
 fn eloigne_du_rebelle(monde_jeu: &mut MondeJeu) {
     let position_rebelle = monde_jeu
         .monde()
-        .position_rebelle()
+        .position_interlocuteur("Rebelle")
         .expect("le rebelle est placé dans la scène");
     monde_jeu
         .monde()
-        .teleporter_personnage(position_rebelle + glam::Vec3::X * 3.0);
+        .teleporter_joueur(position_rebelle + glam::Vec3::X * 3.0);
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
-#[then("l'Assistant lui propose de communiquer")]
-fn propose_communication(monde_jeu: &mut MondeJeu) {
-    assert!(
-        monde_jeu.monde().rebelle_a_portee(),
-        "le rebelle devrait être à portée de communication"
+#[then("le rebelle est à portée de conversation")]
+fn rebelle_a_portee(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu.monde().interactif_a_portee(),
+        Some("Rebelle"),
+        "le rebelle devrait être à portée de conversation"
     );
 }
 
-#[then("l'Assistant ne lui propose plus de communiquer")]
-fn ne_propose_plus_communication(monde_jeu: &mut MondeJeu) {
-    assert!(
-        !monde_jeu.monde().rebelle_a_portee(),
+#[then("le rebelle n'est plus à portée de conversation")]
+fn rebelle_plus_a_portee(monde_jeu: &mut MondeJeu) {
+    assert_ne!(
+        monde_jeu.monde().interactif_a_portee(),
+        Some("Rebelle"),
         "le rebelle ne devrait plus être à portée"
     );
 }
@@ -151,7 +153,7 @@ fn teleporte_pres_du_pnj(monde_jeu: &mut MondeJeu) {
         .expect("le PNJ est placé dans la scène");
     monde_jeu
         .monde()
-        .teleporter_personnage(position_pnj + glam::Vec3::X * 1.0);
+        .teleporter_joueur(position_pnj + glam::Vec3::X * 1.0);
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
@@ -168,7 +170,7 @@ fn eloigne_du_pnj(monde_jeu: &mut MondeJeu) {
         .expect("le PNJ est placé dans la scène");
     monde_jeu
         .monde()
-        .teleporter_personnage(position_pnj + glam::Vec3::X * 3.0);
+        .teleporter_joueur(position_pnj + glam::Vec3::X * 3.0);
     monde_jeu.simuler(0.1, Entrees::default());
 }
 

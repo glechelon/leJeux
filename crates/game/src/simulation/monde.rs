@@ -2,11 +2,10 @@ use glam::Vec3;
 use rapier3d::control::KinematicCharacterController;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
-use super::personnage;
+use super::joueur;
 use super::schema;
 
 pub const GRAVITE: f32 = 20.0;
-pub const PORTEE_REBELLE: f32 = 1.5;
 pub const PORTEE_INTERACTION: f32 = 2.0;
 
 pub struct Interlocuteur {
@@ -31,9 +30,8 @@ pub struct Entrees {
 pub struct Monde {
     physique: MondePhysique,
     controleur: KinematicCharacterController,
-    personnage: personnage::Personnage,
+    joueur: joueur::Joueur,
     mur_reference: schema::Boite,
-    position_rebelle: Option<Vec3>,
     interlocuteurs: Vec<Interlocuteur>,
     dialogue: Option<Dialogue>,
     pub azimut_camera: f32,
@@ -44,33 +42,24 @@ impl Monde {
         let mut physique = MondePhysique::new();
 
         schema::installer_scene(scene, &mut physique);
-        let personnage = personnage::Personnage::nouveau(
-            &mut physique,
-            Vec3::new(0.0, personnage::DEMI_HAUTEUR, 0.0),
-        );
+        let joueur =
+            joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, joueur::DEMI_HAUTEUR, 0.0));
 
-        let mut interlocuteurs = Vec::new();
-        if let Some(pnj) = &scene.pnj {
-            interlocuteurs.push(Interlocuteur {
-                nom: "PNJ".to_owned(),
-                position: pnj.position,
-                repliques: pnj.repliques.clone(),
-            });
-        }
-        if let Some(rebelle) = &scene.rebelle {
-            interlocuteurs.push(Interlocuteur {
-                nom: "Rebelle".to_owned(),
-                position: rebelle.position,
-                repliques: rebelle.repliques.clone(),
-            });
-        }
+        let interlocuteurs = scene
+            .interlocuteurs
+            .iter()
+            .map(|i| Interlocuteur {
+                nom: i.nom.clone(),
+                position: i.position,
+                repliques: i.repliques.clone(),
+            })
+            .collect();
 
         Self {
             physique,
             controleur: KinematicCharacterController::default(),
-            personnage,
+            joueur,
             mur_reference: scene.mur_reference,
-            position_rebelle: scene.rebelle.as_ref().map(|r| r.position),
             interlocuteurs,
             dialogue: None,
             azimut_camera: 0.0,
@@ -78,7 +67,7 @@ impl Monde {
     }
 
     pub fn mettre_a_jour(&mut self, dt: f32, entrees: &Entrees) {
-        self.personnage.deplacer(
+        self.joueur.deplacer(
             &mut self.physique,
             &self.controleur,
             entrees,
@@ -98,36 +87,24 @@ impl Monde {
         }
     }
 
-    pub fn position_personnage(&self) -> Vec3 {
-        self.personnage.position(&self.physique)
+    pub fn position_joueur(&self) -> Vec3 {
+        self.joueur.position(&self.physique)
     }
 
-    pub fn personnage_au_sol(&self) -> bool {
-        self.personnage.au_sol()
+    pub fn joueur_au_sol(&self) -> bool {
+        self.joueur.au_sol()
     }
 
-    pub fn teleporter_personnage(&mut self, position: Vec3) {
-        self.personnage.teleporter(&mut self.physique, position);
+    pub fn teleporter_joueur(&mut self, position: Vec3) {
+        self.joueur.teleporter(&mut self.physique, position);
     }
 
-    pub fn distance_personnage_mur(&self) -> f32 {
-        schema::distance_mur(self.position_personnage(), &self.mur_reference)
-    }
-
-    pub fn rebelle_a_portee(&self) -> bool {
-        let Some(position_rebelle) = self.position_rebelle else {
-            return false;
-        };
-        let ecart = self.position_personnage() - position_rebelle;
-        ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_REBELLE * PORTEE_REBELLE
-    }
-
-    pub fn position_rebelle(&self) -> Option<Vec3> {
-        self.position_rebelle
+    pub fn distance_joueur_mur(&self) -> f32 {
+        schema::distance_mur(self.position_joueur(), &self.mur_reference)
     }
 
     fn dans_portee(&self, interlocuteur: &Interlocuteur) -> bool {
-        let ecart = self.position_personnage() - interlocuteur.position;
+        let ecart = self.position_joueur() - interlocuteur.position;
         ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_INTERACTION * PORTEE_INTERACTION
     }
 
