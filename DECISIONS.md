@@ -520,3 +520,17 @@ incrémentaux était l'édition de liens.
 - Il s'agit d'une **direction artistique**, pas d'un portage Nintendo Switch.
   Un portage demanderait une étude séparée sur la stack Rust/wgpu/winit/Rapier/
   egui, le SDK, les entrées et les performances.
+
+## 2026-12-19 — Low-poly, cel-shading et skinning différé
+
+- **Low-poly par défaut** pour les prochains personnages et décors, avec des
+  silhouettes lisibles et une génération scriptée quand c'est possible.
+- **Cel-shading et contours** à étudier dans un jalon graphique dédié,
+  inspirés de Link's Awakening Switch. Les textures plates/cartoon suivront
+  cette direction ; les atlas ne seront introduits que si la performance le
+  justifie.
+- **Skinning squelettique reporté plus loin dans la roadmap** : M3j conserve
+  les animations procédurales en pièces rigides. Le skinning ne sera repris
+  que avec un besoin concret, pas par mimétisme.
+- **Conséquence** : aucune modification de code immédiate ; ces choix guident
+  la ROADMAP, la VISION et la planification des prochains jalons.

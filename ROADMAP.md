@@ -182,6 +182,18 @@ cyberpunk → solarpunk de VISION.md.
 **Critère :** la démo complète de 5-10 minutes est parcourable de bout en
 bout.
 
+## Directions graphique pour la suite
+
+- **Low-poly par défaut** : privilégier la génération de modèles low-poly pour
+  les prochains personnages et décors.
+- **Cel-shading et contours** : étudier un jalon dédié pour les paliers de
+  lumière et les contours, inspirés de Link's Awakening Switch.
+- **Skinning** : reporter le skinning squelettique après les animations
+  procédurales actuelles, et le planifier plus loin seulement avec un besoin
+  concret.
+- **Textures** : s'inspirer des textures plates et cartoon de Link's Awakening
+  Switch ; utiliser des atlas seulement si un besoin de performance apparaît.
+
 ## Au-delà (non planifié en détail)
 Audio (`kira`), décor interactif enrichi, puis éditeur de scènes (`egui`)
 si et quand le besoin devient concret.
