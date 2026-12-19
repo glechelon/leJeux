@@ -134,7 +134,7 @@ la vérification visuelle dans le jeu.
 La scène tient en **deux types de fichiers qui se répondent** :
 
 - **`assets/scenes/cyberpunk.ron`** — la **source de vérité unique** : sol,
-  murs, caisses, positions, collisions, modèles utilisés, PNJ/rebelle et
+  murs, décor, positions, collisions, modèles utilisés, PNJ/rebelle et
   leurs répliques. Ce fichier pilote à la fois le **visuel** et la
   **physique** : une position changée dans le RON déplace le modèle à
   l'écran ET son collider.
@@ -155,6 +155,8 @@ flowchart LR
 Détails pratiques :
 
 - Dimensions RON en **demi-dimensions**, angles en degrés.
+- `Sol` et `Boite` acceptent `texture: Some(...)` ; `Boite` permet aussi
+  `collision: false` (trottoir visuel) ou `visuel: false` (collider invisible).
 - Assets résolus **depuis l'exe** : `assets/` à côté de l'exécutable (ou
   racine du dépôt en dev/test).
 - Pour placer un modèle :
@@ -175,6 +177,10 @@ build Cargo.
 |---|---|
 | `generer_mire_texture.py` | Crée `assets/mire_texture.gltf` : un quad avec positions, normales, UV et indices, plus une texture PNG 8×8 à quatre couleurs intégrée en base64. Sert au test offscreen du pipeline texturé. |
 | `generer_devanture.py` | Crée les trois textures grayscale 128×128 `devanture_bar.png`, `devanture_magasin.png` et `devanture_police.png`. Les icônes (chope, panier, badge) et le mini-font 5×7 sont dessinés par le script, puis le PNG est encodé avec `struct` et `zlib`. |
+| `generer_ruelle.py` | Crée les textures M3h en Python pur : quatre façades 512×512, asphalte 1024×1024, trottoir 256×256 et vues de gratte-cieux 2048×1024. |
+| `generer_voiture.py` | Crée `assets/modeles/voiture_futuriste.glb` : carbone twill 1024×1024, carrosserie profilée et néons émissifs, en Python pur. |
+| `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets, en Python pur. |
+| `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles en catennaire cyan, magenta et sombres, en Python pur. |
 | `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
 
 Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
@@ -185,6 +191,10 @@ vérification visuelle.
 ```bash
 python3 outillage/generer_mire_texture.py
 python3 outillage/generer_devanture.py
+python3 outillage/generer_ruelle.py
+python3 outillage/generer_voiture.py
+python3 outillage/generer_poubelle.py
+python3 outillage/generer_cables.py
 python3 outillage/bounds_modele.py assets/modeles/punk.glb
 ```
 

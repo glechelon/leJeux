@@ -131,22 +131,23 @@ l'utilisateur. Suite : 12 TU engine, 16 TU game, 10 scénarios cucumber,
 4 rendus offscreen (dont ciel + devantures) — tous verts, clippy/fmt sans
 avertissement. Dépendance `image` ajoutée à `engine` (déjà via `gltf`).
 
-### M3h — Ruelle complète et totalement texturée ⬜
-Passe obligée avant M4. Aménagement et textures :
-- Immeubles de tailles variées des deux côtés (hauteurs et largeurs
-  contrastées).
-- Trottoir le long d'un immeuble : bande à ras du sol (légèrement
-  surélevée pour éviter le z-fighting, **sans collider** pour ne pas
-  toucher à la physique), teinte/texture propre.
-- Vues de bout de rue en **trompe-l'œil** : quad décor peint (silhouette
-  de ville générée par script) au fond de chaque extrémité + collision
-  invisible pour bloquer l'accès — l'impression que la rue continue,
-  inaccessible.
-- Textures custom scriptées sur façades, sol/asphalte et trottoir (plus
-  d'aplats de couleur).
+### M3h — Ruelle complète et totalement texturée ✅ *(terminé 2026-12-19)*
+Passe obligée avant M4. La ruelle cyberpunk comprend :
+- Immeubles de tailles variées, quatre façades HD et gratte-cieux en
+  arrière-plan.
+- Trottoir texturé à ras du sol, **sans collider**.
+- Quatre matte paintings de ville avec collisions invisibles sur les
+  quatre côtés.
+- Textures custom scriptées HD sur façades, asphalte et trottoir.
+- Voiture futuriste carbone avec néons, poubelle avec déchets et câbles
+  lumineux au-dessus de la ruelle.
 **Critère :** la ruelle cyberpunk complète est parcourable et **totalement
-texturée** : PNJ, dialogues, ambiance nocturne, devantures, vues de bout
-de rue crédibles — vérifié visuellement.
+texturée** : PNJ, dialogues, ambiance nocturne, devantures et vues de rue
+crédibles.
+**Vérifié en conditions réelles :** look validé visuellement par
+l'utilisateur, collisions des matte paintings testées. Suite : 13 TU
+engine, 20 TU game, 10 scénarios cucumber et 5 rendus offscreen — tous
+verts, clippy/fmt sans avertissement.
 
 ### M3i — Personnages chibi ⬜
 Remplacer les modèles actuels par des personnages **chibi** (proportions

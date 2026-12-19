@@ -474,3 +474,49 @@ incrémentaux était l'édition de liens.
   référence (quad invisible, seule sa lumière ponctuelle sortait — orange
   sans icône). Avancée de 5 cm devant la face du mur. Garde-fou : test de
   rendu de face sur la devanture bar.
+
+## 2026-12-19 — M3h : ruelle texturée et limites de scène
+
+- **Une structure `Boite` unifiée** pour le décor : `texture` optionnelle sur
+  `Sol` et `Boite`, puis `collision` et `visuel` sur `Boite` (vrais par
+  défaut). Cela couvre les façades texturées, le trottoir sans collider et les
+  collisions invisibles sans dupliquer trois listes spécialisées.
+- **UV sur les géométries procedurales** du cube et du plan. Les textures
+  passent par le chemin `charger_image` → `Maillage` existant ; aucune nouvelle
+  dépendance ou refonte du pipeline GPU.
+- **`outillage/generer_ruelle.py`** produit en Python pur des textures réellement
+  HD : quatre façades 512×512, asphalte 1024×1024, trottoir 256×256 et vues de
+  gratte-cieux 2048×1024. Des tours arrière-plan sont visuelles uniquement
+  (`collision: false`).
+- **Le mur central `mur_reference` est supprimé**, avec son collider et ses
+  tests dédiés. Le bar est déplacé sur la façade ouest d'un immeuble ; le
+  scénario BDD vérifie désormais la collision de fin de rue.
+- **`outillage/generer_voiture.py`** produit le GLB de la voiture futuriste,
+  avec carbone twill texturé en 1024×1024, cabine profilée et roues à 24 segments.
+  Les néons utilisent le standard glTF `emissiveFactor` ; le chargeur
+  `modele_gltf` marque ces primitives émissives, sans cas spécial voiture.
+- **`outillage/generer_poubelle.py`** produit la poubelle et ses petits déchets,
+  qui remplacent les caisses procédurales.
+- **`outillage/generer_cables.py`** produit des câbles en catennaire au-dessus
+  de la ruelle, avec des tubes cyan/magenta émissifs et sans collider.
+- Le cube bleu de test est retiré de la scène RON ; `cube_test.gltf` reste
+  utilisé isolément pour le test offscreen du pipeline glTF.
+- Les vues sont des **matte paintings** de 24×12 (ratio 2:1) : deux aux extrémités
+  et deux latéraux derrière les immeubles. Ils sont non éclairés (`emissif: true`)
+  mais sans `lumiere` projetée, pour conserver leurs couleurs. Quatre boîtes
+  `visuel: false` bloquent l'accès, y compris sur les côtés.
+- **Ciel procedural HD** : grille d'étoiles plus dense, taille variable et
+  anti-aliasing lié à `fwidth`, sans texture ni coût mémoire supplémentaire.
+- **Garde-fous** : parsing des nouvelles options, UV, trottoir sans soulèvement
+  du joueur et collisions des quatre matte paintings. Validation visuelle
+  validée par l'utilisateur le 2026-12-19.
+
+## 2026-12-19 — Direction artistique inspirée de la Switch 1
+
+- Pour les prochains niveaux, la référence est le **style de la Nintendo Switch
+  originale** : low-poly lisible, silhouettes fortes, matériaux simples et
+  effets limités. Cette direction guide l'art sans imposer un budget technique
+  non mesuré.
+- Il s'agit d'une **direction artistique**, pas d'un portage Nintendo Switch.
+  Un portage demanderait une étude séparée sur la stack Rust/wgpu/winit/Rapier/
+  egui, le SDK, les entrées et les performances.

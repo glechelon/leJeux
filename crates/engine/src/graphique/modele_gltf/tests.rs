@@ -83,3 +83,18 @@ fn la_mire_texture_est_analysee_avec_ses_uv_et_son_image() {
         "UV lus dans l'ordre des sommets"
     );
 }
+
+#[test]
+fn la_voiture_carbone_et_ses_neons_sont_analyses() {
+    let donnees = analyser(&chemin_asset("modeles/voiture_futuriste.glb"))
+        .expect("analyse de la voiture futuriste");
+    assert!(
+        donnees.iter().any(|d| d.emission),
+        "au moins un néon émissif"
+    );
+    let image = donnees
+        .iter()
+        .find_map(|d| d.image.as_ref())
+        .expect("texture carbone décodée");
+    assert_eq!((image.largeur, image.hauteur), (1024, 1024));
+}

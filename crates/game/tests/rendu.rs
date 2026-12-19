@@ -81,13 +81,22 @@ fn le_personnage_est_rendu_au_centre_de_l_ecran() {
 fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
-    let scene = scene_de_test(&device, &queue, harnais.dispositions());
+    let modele = ModeleGltf::charger(
+        &engine::graphique::chemin_asset("cube_test.gltf"),
+        &device,
+        &queue,
+        harnais.dispositions(),
+    )
+    .expect("chargement du cube de test");
+    let maillages: Vec<(&Maillage, Mat4)> = modele
+        .sous_maillages()
+        .iter()
+        .map(|(maillage, locale)| (maillage, *locale))
+        .collect();
 
-    let position_cube = Vec3::new(2.5, 0.5, -3.0);
-    let mut camera = CameraOrbitale::nouvelle(position_cube, 4.0);
-    camera.definir_cible(position_cube);
-
-    let image = harnais.rendre(&device, &queue, &camera, &scene.maillages(position_cube));
+    let mut camera = CameraOrbitale::nouvelle(Vec3::ZERO, 4.0);
+    camera.definir_cible(Vec3::ZERO);
+    let image = harnais.rendre(&device, &queue, &camera, &maillages);
 
     let bleus = image
         .chunks_exact(4)
@@ -211,12 +220,11 @@ fn le_ciel_etoile_et_les_neons_sont_rendus() {
         "devanture magenta visible (icône, vitrine, porte) : {devanture} pixels"
     );
 
-    // Bar : caméra face à la devanture orange (orientation +Z). Garde-fou
-    // contre une devanture plaquée dans le mur (quad invisible).
-    let bar = Vec3::new(0.0, 1.2, -5.15);
+    // Bar : caméra face à la façade ouest, orientation +X.
+    let bar = Vec3::new(-3.95, 1.5, -7.5);
     let mut camera_bar = CameraOrbitale::nouvelle(bar, 3.0);
     camera_bar.definir_cible(bar);
-    camera_bar.orbiter(-0.8, -0.5);
+    camera_bar.orbiter(std::f32::consts::FRAC_PI_2 - 0.8, -0.5);
     let image_bar = harnais.rendre_avec_ciel(
         &device,
         &queue,
@@ -230,6 +238,32 @@ fn le_ciel_etoile_et_les_neons_sont_rendus() {
     assert!(orange > 100, "devanture bar visible : {orange} pixels");
 }
 
+fn la_voiture_affiche_ses_neons_emissifs() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let modele = ModeleGltf::charger(
+        &engine::graphique::chemin_asset("modeles/voiture_futuriste.glb"),
+        &device,
+        &queue,
+        harnais.dispositions(),
+    )
+    .expect("chargement de la voiture");
+    let monde = Mat4::from_translation(Vec3::new(0.0, 0.8, 0.0));
+    let maillages: Vec<(&Maillage, Mat4)> = modele
+        .sous_maillages()
+        .iter()
+        .map(|(maillage, locale)| (maillage, monde * *locale))
+        .collect();
+    let cible = Vec3::new(0.0, 0.8, 0.0);
+    let mut camera = CameraOrbitale::nouvelle(cible, 4.0);
+    camera.definir_cible(cible);
+    let image = harnais.rendre(&device, &queue, &camera, &maillages);
+    let neons = pixels_correspondants(&image, |p| {
+        p[3] == 255 && p[0] < 120 && p[1] > 180 && p[2] > 180
+    });
+    assert!(neons > 20, "néons cyan de voiture visibles: {neons} pixels");
+}
+
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
@@ -237,6 +271,8 @@ fn main() {
     println!("rendu: cube glTF — ok");
     le_modele_texture_affiche_ses_quatre_couleurs();
     println!("rendu: texture 4 couleurs — ok");
+    la_voiture_affiche_ses_neons_emissifs();
+    println!("rendu: voiture carbone et néons — ok");
     le_ciel_etoile_et_les_neons_sont_rendus();
     println!("rendu: ciel étoilé et néons — ok");
 }

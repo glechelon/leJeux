@@ -47,19 +47,6 @@ fn le_personnage_reste_au_sol() {
 }
 
 #[test]
-fn le_personnage_ne_traverse_pas_le_mur() {
-    let mut monde = monde_neuf();
-
-    avancer_pendant(&mut monde, 3.0);
-
-    assert!(
-        monde.distance_joueur_mur() < 0.5,
-        "distance au mur: {}",
-        monde.distance_joueur_mur()
-    );
-}
-
-#[test]
 fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
     let mut monde = monde_neuf();
     monde.teleporter_joueur(glam::Vec3::new(0.0, 5.0, 0.0));
@@ -239,4 +226,80 @@ fn le_pnj_est_pose_au_sol() {
         position_pnj.y, 0.0,
         "le PNJ doit être positionné au sol dans la scène RON"
     );
+}
+
+#[test]
+fn le_trottoir_ne_souleve_pas_le_personnage() {
+    let mut monde = monde_neuf();
+    monde.teleporter_joueur(Vec3::new(3.6, 1.2, 3.5));
+    for _ in 0..120 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert!(
+        monde.position_joueur().y < 0.9,
+        "le trottoir ne doit pas avoir de collider"
+    );
+}
+
+#[test]
+fn les_extremites_de_rue_sont_bloquees() {
+    let mut monde = monde_neuf();
+    for (depart, azimut, sens) in [
+        (Vec3::new(0.0, 1.0, 9.5), std::f32::consts::PI, 1.0),
+        (Vec3::new(0.0, 1.0, -9.5), 0.0, -1.0),
+        (Vec3::new(10.5, 1.0, 9.5), std::f32::consts::PI, 1.0),
+    ] {
+        monde.teleporter_joueur(depart);
+        monde.azimut_camera = azimut;
+        let entrees = Entrees {
+            avancer: true,
+            ..Default::default()
+        };
+        for _ in 0..120 {
+            monde.mettre_a_jour(DT, &entrees);
+        }
+        let position = monde.position_joueur();
+        assert!(
+            sens * position.z > sens * depart.z,
+            "le joueur devrait avancer vers la fin de rue"
+        );
+        assert!(
+            sens * position.z < 10.5,
+            "la collision invisible doit bloquer le joueur: z={}",
+            position.z
+        );
+    }
+}
+
+#[test]
+fn les_matte_paintings_lateraux_sont_bloques() {
+    let mut monde = monde_neuf();
+    for (depart, azimut, sens) in [
+        (
+            Vec3::new(-10.5, 1.0, 2.0),
+            std::f32::consts::FRAC_PI_2,
+            -1.0,
+        ),
+        (Vec3::new(10.5, 1.0, 2.0), -std::f32::consts::FRAC_PI_2, 1.0),
+    ] {
+        monde.teleporter_joueur(depart);
+        monde.azimut_camera = azimut;
+        let entrees = Entrees {
+            avancer: true,
+            ..Default::default()
+        };
+        for _ in 0..120 {
+            monde.mettre_a_jour(DT, &entrees);
+        }
+        let position = monde.position_joueur();
+        assert!(
+            sens * position.x > sens * depart.x,
+            "le joueur devrait avancer vers le matte painting"
+        );
+        assert!(
+            sens * position.x < 11.5,
+            "le matte painting latéral doit bloquer le joueur: x={}",
+            position.x
+        );
+    }
 }

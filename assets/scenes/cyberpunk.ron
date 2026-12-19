@@ -5,29 +5,32 @@ Scene(
     joueur_modele: "modeles/punk.glb",
     sol: Sol(
         demi_dimensions: (12.0, 0.5, 12.0),
-        couleur: (0.16, 0.17, 0.19, 1.0),
-    ),
-    mur_reference: Boite(
-        centre: (0.0, 1.5, -5.5),
-        demi_dimensions: (3.0, 1.5, 0.3),
-        couleur: (0.20, 0.22, 0.26, 1.0),
+        couleur: (0.42, 0.45, 0.52, 1.0),
+        texture: Some("textures/asphalte.png"),
     ),
     boites: [
-        // Rangée ouest
-        Boite(centre: (-6.0, 2.0, -7.5), demi_dimensions: (2.0, 2.0, 2.5), couleur: (0.13, 0.15, 0.19, 1.0)),
-        Boite(centre: (-7.5, 3.0, -2.5), demi_dimensions: (2.5, 3.0, 2.5), couleur: (0.15, 0.17, 0.21, 1.0)),
-        Boite(centre: (-6.5, 2.5, 2.5),  demi_dimensions: (2.0, 2.5, 2.5), couleur: (0.12, 0.14, 0.18, 1.0)),
-        Boite(centre: (-8.0, 3.5, 7.5),  demi_dimensions: (2.5, 3.5, 2.5), couleur: (0.14, 0.16, 0.20, 1.0)),
+        // Rangée ouest : hauteurs et largeurs contrastées.
+        Boite(centre: (-6.0, 2.5, -7.5), demi_dimensions: (2.0, 2.5, 2.5), couleur: (0.62, 0.68, 0.78, 1.0), texture: Some("textures/facade_a.png")),
+        Boite(centre: (-7.5, 3.5, -2.5), demi_dimensions: (2.5, 3.5, 2.5), couleur: (0.72, 0.65, 0.58, 1.0), texture: Some("textures/facade_c.png")),
+        Boite(centre: (-6.5, 2.0, 2.5), demi_dimensions: (2.0, 2.0, 2.5), couleur: (0.55, 0.65, 0.72, 1.0), texture: Some("textures/facade_b.png")),
+        Boite(centre: (-8.0, 4.0, 7.5), demi_dimensions: (2.5, 4.0, 2.5), couleur: (0.68, 0.72, 0.82, 1.0), texture: Some("textures/facade_d.png")),
         // Rangée est
-        Boite(centre: (6.5, 2.5, -6.5), demi_dimensions: (2.0, 2.5, 3.0), couleur: (0.16, 0.14, 0.13, 1.0)),
-        Boite(centre: (7.5, 3.5, -1.0), demi_dimensions: (2.5, 3.5, 2.0), couleur: (0.13, 0.15, 0.19, 1.0)),
-        Boite(centre: (6.0, 2.0, 3.5),  demi_dimensions: (2.0, 2.0, 2.0), couleur: (0.17, 0.19, 0.23, 1.0)),
-        Boite(centre: (7.0, 4.0, 8.0),  demi_dimensions: (2.5, 4.0, 2.5), couleur: (0.12, 0.14, 0.18, 1.0)),
-        // Caisses et débris dans la ruelle
-        Boite(centre: (1.8, 0.4, 2.0),    demi_dimensions: (0.4, 0.4, 0.4),   couleur: (0.30, 0.24, 0.16, 1.0)),
-        Boite(centre: (1.8, 1.1, 2.0),    demi_dimensions: (0.3, 0.3, 0.3),   couleur: (0.32, 0.26, 0.18, 1.0)),
-        Boite(centre: (-2.0, 0.35, -1.5), demi_dimensions: (0.35, 0.35, 0.35), couleur: (0.28, 0.22, 0.15, 1.0)),
-        Boite(centre: (-2.6, 0.3, 4.0),   demi_dimensions: (0.5, 0.3, 0.5),   couleur: (0.24, 0.20, 0.16, 1.0)),
+        Boite(centre: (6.5, 3.0, -6.5), demi_dimensions: (2.5, 3.0, 3.0), couleur: (0.72, 0.62, 0.58, 1.0), texture: Some("textures/facade_d.png")),
+        Boite(centre: (7.5, 2.5, -1.0), demi_dimensions: (2.5, 2.5, 2.0), couleur: (0.58, 0.68, 0.78, 1.0), texture: Some("textures/facade_a.png")),
+        Boite(centre: (6.0, 3.5, 3.5), demi_dimensions: (2.0, 3.5, 2.0), couleur: (0.75, 0.70, 0.62, 1.0), texture: Some("textures/facade_c.png")),
+        Boite(centre: (7.0, 4.5, 8.0), demi_dimensions: (2.5, 4.5, 2.5), couleur: (0.62, 0.66, 0.75, 1.0), texture: Some("textures/facade_a.png")),
+        // Gratte-cieux futuristes en arrière-plan, sans collision.
+        Boite(centre: (-10.0, 8.0, -7.0), demi_dimensions: (3.0, 8.0, 3.0), couleur: (0.35, 0.45, 0.65, 1.0), texture: Some("textures/facade_c.png"), collision: false),
+        Boite(centre: (10.0, 10.0, -4.0), demi_dimensions: (3.0, 10.0, 3.0), couleur: (0.45, 0.35, 0.65, 1.0), texture: Some("textures/facade_d.png"), collision: false),
+        Boite(centre: (-11.0, 9.0, 8.0), demi_dimensions: (3.0, 9.0, 3.0), couleur: (0.30, 0.55, 0.65, 1.0), texture: Some("textures/facade_c.png"), collision: false),
+        Boite(centre: (11.0, 12.0, 9.0), demi_dimensions: (3.0, 12.0, 3.0), couleur: (0.55, 0.35, 0.60, 1.0), texture: Some("textures/facade_d.png"), collision: false),
+        // Trottoir visuel, légèrement surélevé et sans collider.
+        Boite(centre: (3.6, 0.04, 3.5), demi_dimensions: (0.4, 0.04, 2.0), couleur: (0.75, 0.75, 0.78, 1.0), texture: Some("textures/trottoir.png"), collision: false),
+        // Collisions invisibles des quatre matte paintings.
+        Boite(centre: (0.0, 6.0, -10.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
+        Boite(centre: (0.0, 6.0, 10.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
+        Boite(centre: (-11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
+        Boite(centre: (11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
     ],
     // Nuit cyberpunk : ambiant sombre bleuté, lune discrète.
     // Les néons ci-dessous fournissent les lumières ponctuelles colorées.
@@ -36,33 +39,37 @@ Scene(
         lune_direction: (0.5, 1.0, 0.3),
         lune_couleur: (0.35, 0.4, 0.6),
     ),
-    // Devantures de magasins émissives : quad texturé plaqué sur la façade
-    // (face +Z puis rotation_y). Chaque texture grayscale est générée par
-    // outillage/generer_devanture.py avec son icône thématique (bar = bière,
-    // magasin = panier, police = badge) et teintée par `couleur`, qui donne
-    // aussi la lumière ponctuelle projetée.
+    // Quads texturés : devantures émissives et vues peintes de bout de rue.
     devantures: [
-        // Mur de référence (face sud, z = -5.2), orientation +Z
-        Devanture(centre: (0.0, 1.2, -5.15), largeur: 3.0, hauteur: 2.4, rotation_y_degres: 0.0, texture: "textures/devanture_bar.png", couleur: (1.0, 0.35, 0.1), lumiere: Some(LumiereNeon(portee: 6.0, intensite: 1.0))),
+        // Façade est du premier immeuble ouest, orientation +X
+        Devanture(centre: (-3.95, 1.5, -7.5), largeur: 3.0, hauteur: 2.4, rotation_y_degres: 90.0, texture: "textures/devanture_bar.png", couleur: (1.0, 0.35, 0.1), lumiere: Some(LumiereNeon(portee: 6.0, intensite: 1.0))),
         // Face est de l'immeuble ouest (x = -5.0), orientation +X
         Devanture(centre: (-4.95, 1.5, -2.5), largeur: 2.5, hauteur: 2.6, rotation_y_degres: 90.0, texture: "textures/devanture_magasin.png", couleur: (1.0, 0.15, 0.6), lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
         // Face ouest de l'immeuble est (x = 5.0), orientation -X
         Devanture(centre: (4.95, 1.6, -1.0), largeur: 2.5, hauteur: 2.8, rotation_y_degres: -90.0, texture: "textures/devanture_police.png", couleur: (0.1, 0.8, 1.0), lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
+        // Vues peintes au-delà des collisions invisibles.
+        Devanture(centre: (0.0, 6.0, -11.8), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 0.0, texture: "textures/ville_nord.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
+        Devanture(centre: (0.0, 6.0, 11.8), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 180.0, texture: "textures/ville_sud.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
+        // Matte paintings latéraux derrière les immeubles de la ruelle.
+        Devanture(centre: (-12.0, 6.0, 0.0), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 90.0, texture: "textures/ville_cote.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
+        Devanture(centre: (12.0, 6.0, 0.0), largeur: 24.0, hauteur: 12.0, rotation_y_degres: -90.0, texture: "textures/ville_cote.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
     ],
     modeles: [
+        // Voiture futuriste originale, générée par outillage/generer_voiture.py.
         Modele(
-            chemin: "cube_test.gltf",
-            position: (2.5, 0.5, -3.0),
-            demi_dimensions_collision: Some((0.5, 0.5, 0.5)),
+            chemin: "modeles/voiture_futuriste.glb",
+            position: (0.0, 0.8, 6.0),
+            demi_dimensions_collision: Some((1.05, 0.8, 2.1)),
         ),
-        // Camion Cesium (CC-BY-4.0, voir modeles/LICENCES.md) — test M3d
-        // multi-matériaux texturé. Bounds mondiaux du GLB : 4,87 m de long
-        // le long de Z, roues à y=-0,069 dans l'origine du modèle.
-        // Collider approximatif centré sur l'origine (limite du format RON).
         Modele(
-            chemin: "modeles/camion_lait.glb",
-            position: (0.0, 0.07, 6.0),
-            demi_dimensions_collision: Some((1.4, 1.33, 2.43)),
+            chemin: "modeles/poubelle.glb",
+            position: (-2.6, 0.35, 4.0),
+            demi_dimensions_collision: Some((0.45, 0.35, 0.35)),
+        ),
+        Modele(
+            chemin: "modeles/cables.glb",
+            position: (0.0, 0.0, 0.0),
+            demi_dimensions_collision: None,
         ),
     ],
     interlocuteurs: [

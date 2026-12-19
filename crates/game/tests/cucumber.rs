@@ -81,12 +81,18 @@ fn reste_au_sol(monde_jeu: &mut MondeJeu) {
     );
 }
 
-#[then("il s'est arrêté devant le mur")]
-fn arrete_devant_le_mur(monde_jeu: &mut MondeJeu) {
-    let distance = monde_jeu.monde().distance_joueur_mur();
+#[then("il s'est arrêté avant la fin de la rue")]
+fn arrete_avant_la_fin_de_rue(monde_jeu: &mut MondeJeu) {
+    let position = monde_jeu.monde().position_joueur();
     assert!(
-        distance < 0.5,
-        "le personnage est trop loin du mur: {distance} m"
+        position.z > -10.5,
+        "le personnage a dépassé la collision de fin de rue: {}",
+        position.z
+    );
+    assert!(
+        position.z < -9.0,
+        "le personnage n'a pas assez avancé: {}",
+        position.z
     );
 }
 

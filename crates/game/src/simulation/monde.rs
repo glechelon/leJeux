@@ -31,7 +31,6 @@ pub struct Monde {
     physique: MondePhysique,
     controleur: KinematicCharacterController,
     joueur: joueur::Joueur,
-    mur_reference: schema::Boite,
     interlocuteurs: Vec<Interlocuteur>,
     dialogue: Option<Dialogue>,
     pub azimut_camera: f32,
@@ -59,7 +58,6 @@ impl Monde {
             physique,
             controleur: KinematicCharacterController::default(),
             joueur,
-            mur_reference: scene.mur_reference,
             interlocuteurs,
             dialogue: None,
             azimut_camera: 0.0,
@@ -97,10 +95,6 @@ impl Monde {
 
     pub fn teleporter_joueur(&mut self, position: Vec3) {
         self.joueur.teleporter(&mut self.physique, position);
-    }
-
-    pub fn distance_joueur_mur(&self) -> f32 {
-        schema::distance_mur(self.position_joueur(), &self.mur_reference)
     }
 
     fn dans_portee(&self, interlocuteur: &Interlocuteur) -> bool {

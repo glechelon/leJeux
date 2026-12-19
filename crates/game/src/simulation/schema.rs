@@ -6,12 +6,15 @@ use serde::Deserialize;
 
 pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
 
+fn defaut_vrai() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 #[serde(rename = "Scene", deny_unknown_fields)]
 struct DonneesScene {
     joueur_modele: String,
     sol: DonneesSol,
-    mur_reference: DonneesBoite,
     boites: Vec<DonneesBoite>,
     ambiance: DonneesAmbiance,
     #[serde(default)]
@@ -40,6 +43,8 @@ struct DonneesDevanture {
     rotation_y_degres: f32,
     texture: String,
     couleur: [f32; 3],
+    #[serde(default = "defaut_vrai")]
+    emissif: bool,
     lumiere: Option<DonneesLumiereNeon>,
 }
 
@@ -55,6 +60,8 @@ struct DonneesLumiereNeon {
 struct DonneesSol {
     demi_dimensions: [f32; 3],
     couleur: [f32; 4],
+    #[serde(default)]
+    texture: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +70,12 @@ struct DonneesBoite {
     centre: [f32; 3],
     demi_dimensions: [f32; 3],
     couleur: [f32; 4],
+    #[serde(default)]
+    texture: Option<String>,
+    #[serde(default = "defaut_vrai")]
+    collision: bool,
+    #[serde(default = "defaut_vrai")]
+    visuel: bool,
 }
 
 #[derive(Deserialize)]
@@ -87,16 +100,20 @@ struct DonneesInterlocuteur {
     repliques: Vec<String>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Boite {
     pub centre: Vec3,
     pub demi_dimensions: Vec3,
     pub couleur: [f32; 4],
+    pub texture: Option<String>,
+    pub collision: bool,
+    pub visuel: bool,
 }
 
 pub struct Sol {
     pub demi_dimensions: Vec3,
     pub couleur: [f32; 4],
+    pub texture: Option<String>,
 }
 
 pub struct ModeleScene {
@@ -132,13 +149,13 @@ pub struct DevantureScene {
     pub rotation_y: f32,
     pub texture: String,
     pub couleur: [f32; 3],
+    pub emissif: bool,
     pub lumiere: Option<LumiereNeonScene>,
 }
 
 pub struct SceneDonnees {
     pub joueur_modele: String,
     pub sol: Sol,
-    pub mur_reference: Boite,
     pub boites: Vec<Boite>,
     pub ambiance: AmbianceScene,
     pub devantures: Vec<DevantureScene>,
@@ -158,8 +175,8 @@ impl SceneDonnees {
             sol: Sol {
                 demi_dimensions: donnees.sol.demi_dimensions.into(),
                 couleur: donnees.sol.couleur,
+                texture: donnees.sol.texture.clone(),
             },
-            mur_reference: Boite::depuis(&donnees.mur_reference),
             boites: donnees.boites.iter().map(Boite::depuis).collect(),
             ambiance: AmbianceScene {
                 ambiant: donnees.ambiance.ambiant.into(),
@@ -176,6 +193,7 @@ impl SceneDonnees {
                     rotation_y: d.rotation_y_degres.to_radians(),
                     texture: d.texture.clone(),
                     couleur: d.couleur,
+                    emissif: d.emissif,
                     lumiere: d.lumiere.as_ref().map(|l| LumiereNeonScene {
                         portee: l.portee,
                         intensite: l.intensite,
@@ -221,6 +239,9 @@ impl Boite {
             centre: donnees.centre.into(),
             demi_dimensions: donnees.demi_dimensions.into(),
             couleur: donnees.couleur,
+            texture: donnees.texture.clone(),
+            collision: donnees.collision,
+            visuel: donnees.visuel,
         }
     }
 }
@@ -241,7 +262,7 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
         &mut physique.bodies,
     );
 
-    for boite in scene.toutes_les_boites_solides() {
+    for boite in scene.boites_avec_collision() {
         ajouter_cuboid_fixe(physique, boite.centre, boite.demi_dimensions);
     }
 
@@ -272,16 +293,13 @@ fn ajouter_cuboid_fixe(physique: &mut PhysicsWorld, centre: Vec3, demi_dimension
 }
 
 impl SceneDonnees {
-    pub fn toutes_les_boites_solides(&self) -> impl Iterator<Item = &Boite> {
-        std::iter::once(&self.mur_reference).chain(self.boites.iter())
+    pub fn boites_visuelles(&self) -> impl Iterator<Item = &Boite> {
+        self.boites.iter().filter(|boite| boite.visuel)
     }
-}
 
-/// Distance horizontale du point donné à la face sud du mur de référence,
-/// celle que croise un personnage venant du sud.
-pub fn distance_mur(position: Vec3, mur: &Boite) -> f32 {
-    let limite = mur.centre.z + mur.demi_dimensions.z;
-    (position.z - limite).abs()
+    pub fn boites_avec_collision(&self) -> impl Iterator<Item = &Boite> {
+        self.boites.iter().filter(|boite| boite.collision)
+    }
 }
 
 #[cfg(test)]
