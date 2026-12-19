@@ -40,6 +40,7 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 | Module | Responsabilité |
 |---|---|
 | `engine::graphique` | Device wgpu, pipeline de rendu, maillages (u16/u32), depth buffer, harnais de rendu offscreen |
+| `engine::graphique::contours` | Cibles couleur/normales/profondeur et passe de post-traitement des contours (M3h-bis) |
 | `engine::graphique::ciel` | Ciel de fond : triangle plein écran, dégradé de nuit + étoiles procédurales (M3g) |
 | `engine::graphique::lumiere` | Ambiance lumineuse : ambiant, lune directionnelle, lumières ponctuelles (uniformes GPU) |
 | `engine::graphique::texture` | Images RGBA, chargement PNG custom, groupes de texture + sampler (M3d/M3g) |

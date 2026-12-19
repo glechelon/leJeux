@@ -1,6 +1,7 @@
 use glam::Mat4;
 
 use super::ciel::Ciel;
+use super::contours::{fond_normales, Contours};
 use super::lumiere::Ambiance;
 use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
 use super::Maillage;
@@ -12,20 +13,25 @@ const HAUTEUR: u32 = 360;
 pub struct HarnaisOffscreen {
     ressources: RessourcesPipeline,
     ciel: Ciel,
+    contours: Contours,
     vue_couleur: wgpu::TextureView,
-    vue_profondeur: wgpu::TextureView,
 }
 
 impl HarnaisOffscreen {
     pub fn nouveau(device: &wgpu::Device) -> Self {
         let ressources = RessourcesPipeline::nouveau(device, wgpu::TextureFormat::Rgba8UnormSrgb);
         let vue_couleur = creer_vue_couleur(device);
-        let vue_profondeur = creer_vue_profondeur(device);
+        let contours = Contours::nouveau(
+            device,
+            wgpu::TextureFormat::Rgba8UnormSrgb,
+            LARGEUR,
+            HAUTEUR,
+        );
         Self {
             ciel: Ciel::nouveau(device, wgpu::TextureFormat::Rgba8UnormSrgb),
             ressources,
+            contours,
             vue_couleur,
-            vue_profondeur,
         }
     }
 
@@ -92,17 +98,28 @@ impl HarnaisOffscreen {
         {
             let mut passe = encodeur.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("pass offscreen"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &self.vue_couleur,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                        store: wgpu::StoreOp::Store,
-                    },
-                    depth_slice: None,
-                })],
+                color_attachments: &[
+                    Some(wgpu::RenderPassColorAttachment {
+                        view: self.contours.vue_couleur(),
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                            store: wgpu::StoreOp::Store,
+                        },
+                        depth_slice: None,
+                    }),
+                    Some(wgpu::RenderPassColorAttachment {
+                        view: self.contours.vue_normales(),
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(fond_normales()),
+                            store: wgpu::StoreOp::Store,
+                        },
+                        depth_slice: None,
+                    }),
+                ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.vue_profondeur,
+                    view: self.contours.vue_profondeur(),
                     depth_ops: Some(wgpu::Operations {
                         load: wgpu::LoadOp::Clear(1.0),
                         store: wgpu::StoreOp::Store,
@@ -128,6 +145,7 @@ impl HarnaisOffscreen {
                 passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
             }
         }
+        self.contours.dessiner(&mut encodeur, &self.vue_couleur);
 
         let tampon_lecture = self.copier_pixels(device, &mut encodeur);
         queue.submit([encodeur.finish()]);
@@ -180,25 +198,6 @@ fn creer_vue_couleur(device: &wgpu::Device) -> wgpu::TextureView {
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8UnormSrgb,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-        })
-        .create_view(&wgpu::TextureViewDescriptor::default())
-}
-
-fn creer_vue_profondeur(device: &wgpu::Device) -> wgpu::TextureView {
-    device
-        .create_texture(&wgpu::TextureDescriptor {
-            label: Some("profondeur offscreen"),
-            size: wgpu::Extent3d {
-                width: LARGEUR,
-                height: HAUTEUR,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Depth24Plus,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
         })
         .create_view(&wgpu::TextureViewDescriptor::default())

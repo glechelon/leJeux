@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Génère assets/modeles/voiture_futuriste.glb en Python pur.
+"""Génère la voiture low-poly et sa texture carbone plate en Python pur.
 
 Usage: python3 outillage/generer_voiture.py
 """
-import math
 from pathlib import Path
 
 from glb_utils import (
@@ -13,7 +12,6 @@ from glb_utils import (
     ajouter_cylindre_x,
     construire_glb,
     encoder_png,
-    hashr,
     image_data_uri,
 )
 
@@ -21,21 +19,12 @@ RACINE = Path(__file__).resolve().parent.parent
 
 
 def carbone(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    u, v = x / largeur * 64, y / hauteur * 64
-    cellule_x, cellule_y = int(u), int(v)
-    local_u, local_v = u - cellule_x, v - cellule_y
-    warp = (cellule_x + cellule_y) % 4 < 2
-    profil = 4 * (local_v if warp else local_u) * (1 - (local_v if warp else local_u))
-    strand = 0.5 + 0.5 * math.sin(
-        (local_u * 12 + local_v * 3) * math.pi if warp else (local_v * 12 + local_u * 3) * math.pi
-    )
-    base = 25 + 45 * profil + 15 * strand + hashr(x // 2, y // 2, 77) * 10
-    if local_u < 0.06 or local_v < 0.06:
-        base -= 12
-    if (cellule_x - cellule_y) % 4 == 0:
-        base += 8
-    base = max(0, min(255, int(base)))
-    return (base, min(255, base + 3), min(255, base + 7), 255)
+    panneau_x = x // max(1, largeur // 4)
+    panneau_y = y // max(1, hauteur // 4)
+    base = 30 + 8 * ((panneau_x + panneau_y) % 2)
+    if x % max(1, largeur // 4) < 3 or y % max(1, hauteur // 4) < 3:
+        base -= 8
+    return (base, base + 2, base + 6, 255)
 
 
 def materiaux():
@@ -59,7 +48,7 @@ def construire_primitives():
     roues = Primitive(2)
     for x in (-0.95, 0.95):
         for z in (-1.25, 1.25):
-            ajouter_cylindre_x(roues, (x, -0.45, z), 0.35, 0.18)
+            ajouter_cylindre_x(roues, (x, -0.45, z), 0.35, 0.18, segments=12)
 
     neon_cyan = Primitive(3)
     for x in (-0.55, 0.55):
@@ -77,7 +66,7 @@ def construire_primitives():
 def main() -> None:
     destination = RACINE / "assets" / "modeles" / "voiture_futuriste.glb"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    image = encoder_png(1024, 1024, carbone)
+    image = encoder_png(512, 512, carbone)
     images = [{"uri": image_data_uri(image), "mimeType": "image/png"}]
     textures = [{"source": 0, "sampler": 0}]
     destination.write_bytes(

@@ -5,6 +5,7 @@ use log::info;
 use winit::window::Window;
 
 use super::ciel::Ciel;
+use super::contours::{fond_normales, Contours};
 use super::lumiere::Ambiance;
 use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
 use super::{InterfaceEcran, Maillage};
@@ -21,8 +22,8 @@ pub struct ContexteGraphique {
     uniformes_lumiere: wgpu::Buffer,
     groupe_lumiere: wgpu::BindGroup,
     ciel: Ciel,
+    contours: Contours,
     dispositions: Dispositions,
-    vue_profondeur: wgpu::TextureView,
     fenetre: Arc<Window>,
     interface: Option<InterfaceEcran>,
     fps: Option<f32>,
@@ -32,7 +33,7 @@ impl ContexteGraphique {
     pub async fn nouveau(fenetre: Arc<Window>) -> anyhow::Result<Self> {
         let (device, queue, surface, config) = initialiser_device(fenetre.clone()).await?;
         let ressources = RessourcesPipeline::nouveau(&device, config.format);
-        let vue_profondeur = creer_vue_profondeur(&device, &config);
+        let contours = Contours::nouveau(&device, config.format, config.width, config.height);
         let interface = InterfaceEcran::nouveau(&device, config.format, &fenetre);
         let ciel = Ciel::nouveau(&device, config.format);
 
@@ -47,8 +48,8 @@ impl ContexteGraphique {
             uniformes_lumiere: ressources.uniformes_lumiere,
             groupe_lumiere: ressources.groupe_lumiere,
             ciel,
+            contours,
             dispositions: ressources.dispositions,
-            vue_profondeur,
             interface: Some(interface),
             fenetre,
             fps: None,
@@ -80,7 +81,12 @@ impl ContexteGraphique {
             self.config.width = largeur;
             self.config.height = hauteur;
             self.surface.configure(&self.device, &self.config);
-            self.vue_profondeur = creer_vue_profondeur(&self.device, &self.config);
+            self.contours = Contours::nouveau(
+                &self.device,
+                self.config.format,
+                self.config.width,
+                self.config.height,
+            );
         }
     }
 
@@ -136,7 +142,8 @@ impl ContexteGraphique {
                 .mettre_a_jour_tampons(&self.device, &self.queue, &mut encodeur, peintures, ecran);
         }
 
-        self.dessiner_maillages(&mut encodeur, &vue_couleur, maillages);
+        self.dessiner_maillages(&mut encodeur, maillages);
+        self.contours.dessiner(&mut encodeur, &vue_couleur);
         if let (Some(interface), Some((peintures, ecran))) =
             (self.interface.as_ref(), &rendu_interface)
         {
@@ -150,10 +157,9 @@ impl ContexteGraphique {
     fn dessiner_maillages(
         &self,
         encodeur: &mut wgpu::CommandEncoder,
-        vue_couleur: &wgpu::TextureView,
         maillages: &[(&Maillage, glam::Mat4)],
     ) {
-        let mut passe = self.demarrer_passe(encodeur, vue_couleur);
+        let mut passe = self.demarrer_passe(encodeur);
         self.ciel.dessiner(&mut passe);
         passe.set_pipeline(&self.pipeline);
         passe.set_bind_group(0, &self.groupe_uniformes, &[]);
@@ -207,21 +213,31 @@ impl ContexteGraphique {
     fn demarrer_passe<'a>(
         &'a self,
         encodeur: &'a mut wgpu::CommandEncoder,
-        vue_couleur: &'a wgpu::TextureView,
     ) -> wgpu::RenderPass<'a> {
         encodeur.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("pass principale"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: vue_couleur,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(couleur_fond()),
-                    store: wgpu::StoreOp::Store,
-                },
-                depth_slice: None,
-            })],
+            color_attachments: &[
+                Some(wgpu::RenderPassColorAttachment {
+                    view: self.contours.vue_couleur(),
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(couleur_fond()),
+                        store: wgpu::StoreOp::Store,
+                    },
+                    depth_slice: None,
+                }),
+                Some(wgpu::RenderPassColorAttachment {
+                    view: self.contours.vue_normales(),
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(fond_normales()),
+                        store: wgpu::StoreOp::Store,
+                    },
+                    depth_slice: None,
+                }),
+            ],
             depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                view: &self.vue_profondeur,
+                view: self.contours.vue_profondeur(),
                 depth_ops: Some(wgpu::Operations {
                     load: wgpu::LoadOp::Clear(1.0),
                     store: wgpu::StoreOp::Store,
@@ -323,25 +339,4 @@ fn choisir_format(formats: &[wgpu::TextureFormat]) -> wgpu::TextureFormat {
         .copied()
         .find(|f| f.is_srgb())
         .unwrap_or(formats[0])
-}
-
-fn creer_vue_profondeur(
-    device: &wgpu::Device,
-    config: &wgpu::SurfaceConfiguration,
-) -> wgpu::TextureView {
-    let texture = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("texture de profondeur"),
-        size: wgpu::Extent3d {
-            width: config.width,
-            height: config.height,
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Depth24Plus,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-        view_formats: &[],
-    });
-    texture.create_view(&wgpu::TextureViewDescriptor::default())
 }

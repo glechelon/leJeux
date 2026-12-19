@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère les textures HD de la ruelle M3h, sans dépendance externe.
+"""Génère les textures low-poly/cartoon de la ruelle, sans dépendance.
 
 Usage: python3 outillage/generer_ruelle.py
 """
@@ -16,80 +16,57 @@ def hashr(x: int, y: int, salt: int = 0) -> float:
     return ((valeur ^ (valeur >> 16)) & 0xFFFF) / 65535.0
 
 
-def gris(valeur: float) -> tuple:
-    valeur = max(0, min(255, int(valeur)))
-    return (valeur, valeur, valeur, 255)
+def facade(
+    x: int,
+    y: int,
+    largeur: int,
+    hauteur: int,
+    fond: tuple,
+    vitre: tuple,
+    structure: tuple,
+    colonnes: int,
+    rangees: int,
+) -> tuple:
+    u, v = x / largeur, y / hauteur
+    local_u, local_v = (u * colonnes) % 1, (v * rangees) % 1
+    if local_u < 0.06 or local_v < 0.06:
+        return structure
+    if 0.16 < local_u < 0.84 and 0.18 < local_v < 0.82:
+        if (int(u * colonnes) + int(v * rangees)) % 4 == 0:
+            return vitre
+        return tuple(max(0, composant - 18) for composant in vitre[:3]) + (255,)
+    if 0.88 < local_u < 0.94:
+        return structure
+    return fond
 
 
 def facade_a(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    u, v = x / largeur, y / hauteur
-    base = 55 + hashr(x, y, 1) * 25
-    local_u, local_v = (u * 8) % 1, (v * 8) % 1
-    if local_u < 0.04 or local_v < 0.04:
-        base -= 25
-    if 0.12 < local_u < 0.88 and 0.12 < local_v < 0.88:
-        return gris(90 + hashr(x, y, 9) * 100)
-    if 0.92 < local_u < 0.98 or 0.12 < local_v < 0.18:
-        return gris(220)
-    return gris(base)
+    return facade(x, y, largeur, hauteur, (52, 62, 82, 255), (80, 150, 170, 255), (25, 30, 45, 255), 6, 8)
 
 
 def facade_b(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    u, v = x / largeur, y / hauteur
-    base = 70 + hashr(x, y, 2) * 25
-    local_u, local_v = (u * 6) % 1, (v * 5) % 1
-    if local_u < 0.05 or local_v < 0.05:
-        base -= 30
-    if 0.1 < local_u < 0.9 and 0.15 < local_v < 0.85:
-        return gris(110 + hashr(x, y, 10) * 100)
-    if 0.9 < local_u < 0.96:
-        return gris(225)
-    return gris(base)
+    return facade(x, y, largeur, hauteur, (82, 62, 82, 255), (170, 110, 160, 255), (38, 28, 45, 255), 5, 6)
 
 
 def facade_c(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    u, v = x / largeur, y / hauteur
-    base = 45 + hashr(x, y, 11) * 25
-    local_u, local_v = (u * 4) % 1, (v * 10) % 1
-    if local_u < 0.06 or local_v < 0.04:
-        base -= 20
-    if 0.12 < local_u < 0.88 and 0.15 < local_v < 0.85:
-        return gris(80 + hashr(x, y, 12) * 130)
-    if 0.88 < local_u < 0.96:
-        return gris(230)
-    return gris(base)
+    return facade(x, y, largeur, hauteur, (42, 72, 78, 255), (80, 180, 170, 255), (20, 35, 42, 255), 4, 9)
 
 
 def facade_d(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    u, v = x / largeur, y / hauteur
-    base = 80 + hashr(x, y, 13) * 25
-    local_u, local_v = (u * 5) % 1, (v * 6) % 1
-    if local_u < 0.04 or local_v < 0.06:
-        base -= 35
-    if 0.15 < local_u < 0.85 and 0.2 < local_v < 0.8:
-        return gris(120 + hashr(x, y, 14) * 90)
-    if 0.2 < local_v < 0.26:
-        return gris(215)
-    return gris(base)
+    return facade(x, y, largeur, hauteur, (70, 58, 88, 255), (140, 120, 190, 255), (30, 25, 45, 255), 5, 7)
 
 
 def asphalte(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    valeur = 65 + hashr(x, y, 4) * 50
-    if hashr(x // 3, y // 3, 8) > 0.94:
-        valeur += 25
-    if (x * 7 + y * 11) % 53 == 0:
-        valeur -= 25
-    return gris(valeur)
+    if x % 128 < 3 or y % 128 < 3:
+        return (28, 32, 45, 255)
+    return (48, 54, 70, 255)
 
 
 def trottoir(x: int, y: int, largeur: int, hauteur: int) -> tuple:
-    cellule_x, cellule_y = max(1, largeur // 8), max(1, hauteur // 16)
-    if x % cellule_x < 2 or y % cellule_y < 2:
-        return gris(75)
-    valeur = 145 + hashr(x, y, 5) * 25
-    if y % cellule_y == 2:
-        valeur += 25
-    return gris(valeur)
+    cellule_x, cellule_y = max(1, largeur // 8), max(1, hauteur // 8)
+    if x % cellule_x < 3 or y % cellule_y < 3:
+        return (80, 85, 100, 255)
+    return (150, 155, 165, 255)
 
 
 def ville(salt: int):
@@ -97,16 +74,11 @@ def ville(salt: int):
 
     def pixel(x: int, y: int, largeur: int, hauteur: int) -> tuple:
         u, v = x / largeur, y / hauteur
-        ciel = (
-            int(8 + 16 * v),
-            int(10 + 18 * v),
-            int(22 + 30 * v),
-            255,
-        )
+        ciel = (8, 12, 28, 255) if v < 0.55 else (15, 20, 40, 255)
         dx, dy = (x - 0.8 * largeur) / hauteur, (y - 0.2 * hauteur) / hauteur
         if dx * dx + dy * dy < 0.025 ** 2:
             return (190, 200, 210, 255)
-        if v < 0.6 and hashr(x // 4, y // 4, salt + 20) > 0.997:
+        if v < 0.5 and hashr(x // 8, y // 8, salt + 20) > 0.998:
             return (220, 220, 190, 255)
 
         bloc = min(31, int(u * 32))
@@ -114,11 +86,11 @@ def ville(salt: int):
         if v >= haut:
             local_u = (u * 32) % 1
             neon = (80, 190, 220, 255) if salt != 2 else (220, 90, 180, 255)
-            if local_u < 0.025 or local_u > 0.975:
+            if local_u < 0.035 or local_u > 0.965:
                 return neon
-            local_v = (v * 64) % 1
-            if 0.2 < (u * 128) % 1 < 0.5 and 0.25 < local_v < 0.55:
-                if hashr(x // 4, y // 4, salt + 40) > 0.45:
+            local_v = (v * 48) % 1
+            if 0.22 < (u * 96) % 1 < 0.55 and 0.25 < local_v < 0.55:
+                if (int(u * 96) + int(v * 48)) % 3 != 0:
                     return neon
             return (12 + salt % 5, 18, 32, 255)
         return ciel

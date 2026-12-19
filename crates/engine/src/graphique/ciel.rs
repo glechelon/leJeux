@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
+use super::pipeline::FORMAT_NORMALES;
 use crate::camera::CameraOrbitale;
 
 const SHADERS: &str = r#"
@@ -70,8 +71,13 @@ fn etoiles(direction: vec3<f32>) -> vec3<f32> {
     return teinte * (point + halo);
 }
 
+struct SortieFragmentCiel {
+    @location(0) couleur: vec4<f32>,
+    @location(1) normale: vec4<f32>,
+};
+
 @fragment
-fn fs_ciel(entree: SortieCiel) -> @location(0) vec4<f32> {
+fn fs_ciel(entree: SortieCiel) -> SortieFragmentCiel {
     let proche = ciel.inverse_vue_projection * vec4<f32>(entree.ndc, 0.0, 1.0);
     let loin = ciel.inverse_vue_projection * vec4<f32>(entree.ndc, 1.0, 1.0);
     let direction = normalize(loin.xyz / loin.w - proche.xyz / proche.w);
@@ -84,7 +90,10 @@ fn fs_ciel(entree: SortieCiel) -> @location(0) vec4<f32> {
 
     let visibilite = smoothstep(0.0, 0.15, direction.y);
     couleur += etoiles(direction) * visibilite;
-    return vec4<f32>(couleur, 1.0);
+    var sortie: SortieFragmentCiel;
+    sortie.couleur = vec4<f32>(couleur, 1.0);
+    sortie.normale = vec4<f32>(0.5, 0.5, 0.5, 0.0);
+    return sortie;
 }
 "#;
 
@@ -158,11 +167,18 @@ impl Ciel {
                 module: &module,
                 entry_point: Some("fs_ciel"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: format_cible,
-                    blend: Some(wgpu::BlendState::REPLACE),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
+                targets: &[
+                    Some(wgpu::ColorTargetState {
+                        format: format_cible,
+                        blend: Some(wgpu::BlendState::REPLACE),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    }),
+                    Some(wgpu::ColorTargetState {
+                        format: FORMAT_NORMALES,
+                        blend: Some(wgpu::BlendState::REPLACE),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    }),
+                ],
             }),
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: Some(wgpu::DepthStencilState {

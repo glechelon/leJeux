@@ -7,6 +7,8 @@ use wgpu::util::DeviceExt;
 use super::maillage::Sommet;
 use crate::camera::CameraOrbitale;
 
+pub(crate) const FORMAT_NORMALES: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+
 const SHADERS: &str = r#"
 struct UniformesCamera {
     vue: mat4x4<f32>,
@@ -17,6 +19,7 @@ struct UniformesCamera {
 struct UniformesModele {
     modele: mat4x4<f32>,
     emission: f32,
+    contour: f32,
 };
 @group(1) @binding(0) var<uniform> modele_uniformes: UniformesModele;
 
@@ -44,6 +47,7 @@ struct SortieVertex {
     @location(2) uv: vec2<f32>,
     @location(3) position_monde: vec3<f32>,
     @location(4) emission: f32,
+    @location(5) contour: f32,
 };
 
 @vertex
@@ -57,10 +61,11 @@ fn vs_main(
     let monde = modele_uniformes.modele * vec4<f32>(position, 1.0);
     sortie.position = camera.projection * camera.vue * monde;
     sortie.couleur = couleur;
-    sortie.normale = normale;
+    sortie.normale = normalize((modele_uniformes.modele * vec4<f32>(normale, 0.0)).xyz);
     sortie.uv = uv;
     sortie.position_monde = monde.xyz;
     sortie.emission = modele_uniformes.emission;
+    sortie.contour = modele_uniformes.contour;
     return sortie;
 }
 
@@ -80,13 +85,37 @@ fn contribution_ponctuelle(
         * angle;
 }
 
+struct SortieFragment {
+    @location(0) couleur: vec4<f32>,
+    @location(1) normale: vec4<f32>,
+};
+
+fn palier(valeur: f32) -> f32 {
+    if valeur < 0.3 {
+        return 0.35;
+    }
+    if valeur < 0.65 {
+        return 0.7;
+    }
+    return 1.0;
+}
+
+fn appliquer_paliers(couleur_base: vec3<f32>, illumination: vec3<f32>) -> vec3<f32> {
+    let luminance = dot(illumination, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let facteur = palier(luminance) / max(luminance, 0.0001);
+    return couleur_base * illumination * facteur;
+}
+
 @fragment
-fn fs_main(entree: SortieVertex) -> @location(0) vec4<f32> {
+fn fs_main(entree: SortieVertex) -> SortieFragment {
     let base = textureSample(couleur_texture, couleur_echantillon, entree.uv);
     let couleur_base = base.rgb * entree.couleur.rgb;
     let alpha = base.a * entree.couleur.a;
+    var sortie: SortieFragment;
+    sortie.normale = vec4<f32>(0.5, 0.5, 0.5, 0.0);
     if entree.emission > 0.5 {
-        return vec4<f32>(couleur_base, alpha);
+        sortie.couleur = vec4<f32>(couleur_base, alpha);
+        return sortie;
     }
     let normale = normalize(entree.normale);
     var illumination = lumiere.ambiant.rgb;
@@ -99,7 +128,9 @@ fn fs_main(entree: SortieVertex) -> @location(0) vec4<f32> {
             normale,
         );
     }
-    return vec4<f32>(couleur_base * illumination, alpha);
+    sortie.couleur = vec4<f32>(appliquer_paliers(couleur_base, illumination), alpha);
+    sortie.normale = vec4<f32>(normale * 0.5 + vec3<f32>(0.5), entree.contour);
+    return sortie;
 }
 "#;
 
@@ -131,7 +162,8 @@ impl UniformesCamera {
 pub(crate) struct UniformesModele {
     pub modele: [[f32; 4]; 4],
     pub emission: f32,
-    pub _remplissage: [f32; 3],
+    pub contour: f32,
+    pub _remplissage: [f32; 2],
 }
 
 impl UniformesModele {
@@ -139,7 +171,8 @@ impl UniformesModele {
         Self {
             modele: Mat4::IDENTITY.to_cols_array_2d(),
             emission: 0.0,
-            _remplissage: [0.0; 3],
+            contour: 1.0,
+            _remplissage: [0.0; 2],
         }
     }
 }
@@ -325,11 +358,18 @@ impl RessourcesPipeline {
                 module,
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: format_cible,
-                    blend: Some(wgpu::BlendState::REPLACE),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
+                targets: &[
+                    Some(wgpu::ColorTargetState {
+                        format: format_cible,
+                        blend: Some(wgpu::BlendState::REPLACE),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    }),
+                    Some(wgpu::ColorTargetState {
+                        format: FORMAT_NORMALES,
+                        blend: Some(wgpu::BlendState::REPLACE),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    }),
+                ],
             }),
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: Some(wgpu::DepthStencilState {
