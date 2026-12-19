@@ -44,13 +44,13 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 | `engine::graphique::lumiere` | Ambiance lumineuse : ambiant, lune directionnelle, lumières ponctuelles (uniformes GPU) |
 | `engine::graphique::texture` | Images RGBA, chargement PNG custom, groupes de texture + sampler (M3d/M3g) |
 | `engine::graphique::interface` | Interface 2D egui en espace écran : passe de rendu UI par-dessus la 3D, routage des événements (M3c) |
-| `engine::graphique::modele_gltf` | Chargement glTF → maillages + matrices locales (le format de fichier ne sort pas d'ici) |
+| `engine::graphique::modele_gltf` | Chargement glTF → maillages + matrices locales + emission des matériaux (le format de fichier ne sort pas d'ici) |
 | `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
-| `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles, ambiance nocturne, devantures) |
-| `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF et devantures texturées placés |
+| `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance nocturne, quads et options visuel/collision) |
+| `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |
 | `assets/` | Fichiers de ressources (glTF, textures PNG générées par scripts dans `outillage/`), hors crates |
 
 Ce tableau est mis à jour à chaque jalon.

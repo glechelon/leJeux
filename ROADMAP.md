@@ -131,22 +131,34 @@ l'utilisateur. Suite : 12 TU engine, 16 TU game, 10 scénarios cucumber,
 4 rendus offscreen (dont ciel + devantures) — tous verts, clippy/fmt sans
 avertissement. Dépendance `image` ajoutée à `engine` (déjà via `gltf`).
 
-### M3h — Ruelle complète et totalement texturée ⬜
-Passe obligée avant M4. Aménagement et textures :
-- Immeubles de tailles variées des deux côtés (hauteurs et largeurs
-  contrastées).
-- Trottoir le long d'un immeuble : bande à ras du sol (légèrement
-  surélevée pour éviter le z-fighting, **sans collider** pour ne pas
-  toucher à la physique), teinte/texture propre.
-- Vues de bout de rue en **trompe-l'œil** : quad décor peint (silhouette
-  de ville générée par script) au fond de chaque extrémité + collision
-  invisible pour bloquer l'accès — l'impression que la rue continue,
-  inaccessible.
-- Textures custom scriptées sur façades, sol/asphalte et trottoir (plus
-  d'aplats de couleur).
+### M3h — Ruelle complète et totalement texturée ✅ *(terminé 2026-12-19)*
+Passe obligée avant M4. La ruelle cyberpunk comprend :
+- Immeubles de tailles variées, quatre façades HD et gratte-cieux en
+  arrière-plan.
+- Trottoir texturé à ras du sol, **sans collider**.
+- Quatre matte paintings de ville avec collisions invisibles sur les
+  quatre côtés.
+- Textures custom scriptées HD sur façades, asphalte et trottoir.
+- Voiture futuriste carbone avec néons, poubelle avec déchets et câbles
+  lumineux au-dessus de la ruelle.
 **Critère :** la ruelle cyberpunk complète est parcourable et **totalement
-texturée** : PNJ, dialogues, ambiance nocturne, devantures, vues de bout
-de rue crédibles — vérifié visuellement.
+texturée** : PNJ, dialogues, ambiance nocturne, devantures et vues de rue
+crédibles.
+**Vérifié en conditions réelles :** look validé visuellement par
+l'utilisateur, collisions des matte paintings testées. Suite : 13 TU
+engine, 20 TU game, 10 scénarios cucumber et 5 rendus offscreen — tous
+verts, clippy/fmt sans avertissement.
+
+### M3h-bis — Conversion DA low-poly / cel-shading ⬜
+Jalon intermédiaire avant M3i pour convertir l'existant à la nouvelle
+direction artistique, sans renuméroter les jalons suivants.
+- Définir la palette et les références visuelles inspirées de Link's Awakening
+  Switch.
+- Adapter les décors et modèles existants en low-poly/cartoon.
+- Ajouter le cel-shading en paliers et les contours au pipeline wgpu.
+- Conserver le skinning plus loin dans la roadmap ; M3j reste procédural.
+**Critère :** ruelle existante convertie visuellement, tests offscreen verts et
+validation visuelle sur Windows natif.
 
 ### M3i — Personnages chibi ⬜
 Remplacer les modèles actuels par des personnages **chibi** (proportions
@@ -180,6 +192,19 @@ Petit environnement solarpunk explorable, cohérent avec l'arc
 cyberpunk → solarpunk de VISION.md.
 **Critère :** la démo complète de 5-10 minutes est parcourable de bout en
 bout.
+
+## Directions graphique pour la suite
+
+- **Low-poly par défaut** : privilégier la génération de modèles low-poly pour
+  les prochains personnages et décors.
+- **Cel-shading et contours** : les appliquer dans M3h-bis pour les paliers de
+  lumière et les contours, inspirés de Link's Awakening Switch.
+- **Skinning** : reporter le skinning squelettique après les animations
+  procédurales actuelles, et le planifier plus loin seulement avec un besoin
+  concret.
+- **Textures** : appliquer dans M3h-bis des textures plates et cartoon inspirées
+  de Link's Awakening Switch ; utiliser des atlas seulement si un besoin de
+  performance apparaît.
 
 ## Au-delà (non planifié en détail)
 Audio (`kira`), décor interactif enrichi, puis éditeur de scènes (`egui`)

@@ -24,6 +24,7 @@ pub struct DonneesSousMaillage {
     pub indices: Vec<u32>,
     pub locale: Mat4,
     pub image: Option<ImageRgba>,
+    pub emission: bool,
 }
 
 pub struct ModeleGltf {
@@ -40,15 +41,23 @@ impl ModeleGltf {
         let sous_maillages = analyser(chemin)?
             .into_iter()
             .map(|donnees| {
+                let DonneesSousMaillage {
+                    sommets,
+                    indices,
+                    locale,
+                    image,
+                    emission,
+                } = donnees;
                 let maillage = Maillage::nouveau_u32(
                     device,
                     queue,
                     dispositions,
-                    &donnees.sommets,
-                    &donnees.indices,
-                    donnees.image.as_ref(),
+                    &sommets,
+                    &indices,
+                    image.as_ref(),
                 );
-                (maillage, donnees.locale)
+                maillage.definir_emission(queue, emission);
+                (maillage, locale)
             })
             .collect();
         Ok(Self { sous_maillages })
@@ -135,11 +144,17 @@ fn lire_primitive(
         })
         .collect();
 
+    let emission = materiau
+        .emissive_factor()
+        .into_iter()
+        .any(|composante| composante > 0.0);
+
     Ok(DonneesSousMaillage {
         sommets,
         indices,
         locale,
         image,
+        emission,
     })
 }
 
