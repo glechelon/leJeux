@@ -27,6 +27,29 @@ pub(crate) fn geometrie_cube(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet
     (sommets, indices)
 }
 
+/// Quad vertical orienté +Z, UV de 0 à 1 : v=0 en haut (l'enseigne de la
+/// texture est en haut de l'image). Utilisé pour les devantures texturées.
+pub(crate) fn geometrie_quad_facade(
+    largeur: f32,
+    hauteur: f32,
+    couleur: [f32; 4],
+) -> (Vec<Sommet>, Vec<u16>) {
+    let (mx, my) = (largeur * 0.5, hauteur * 0.5);
+    let positions = [
+        Vec3::new(-mx, -my, 0.0),
+        Vec3::new(mx, -my, 0.0),
+        Vec3::new(mx, my, 0.0),
+        Vec3::new(-mx, my, 0.0),
+    ];
+    let uvs = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
+    let sommets = positions
+        .into_iter()
+        .zip(uvs)
+        .map(|(position, uv)| Sommet::nouveau(position, Vec3::Z, couleur, uv))
+        .collect();
+    (sommets, vec![0, 1, 2, 0, 2, 3])
+}
+
 pub(crate) fn geometrie_plan(
     largeur: f32,
     profondeur: f32,

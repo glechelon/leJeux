@@ -2,7 +2,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 use wgpu::util::DeviceExt;
 
-use super::pipeline::Dispositions;
+use super::pipeline::{Dispositions, UniformesModele};
 use super::texture::{creer_groupe_texture, ImageRgba};
 
 #[repr(C)]
@@ -119,7 +119,7 @@ impl Maillage {
     ) -> Self {
         let modele = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("matrice modèle"),
-            contents: bytemuck::bytes_of(&Mat4::IDENTITY.to_cols_array_2d()),
+            contents: bytemuck::bytes_of(&UniformesModele::identite()),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
         let groupe_modele = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -157,6 +157,13 @@ impl Maillage {
             0,
             bytemuck::bytes_of(&modele.to_cols_array_2d()),
         );
+    }
+
+    /// Drapeau d'émission dans l'uniforme modèle (offset 64) : un maillage
+    /// emissif est rendu à pleine luminosité, ignoré par l'éclairage.
+    pub fn definir_emission(&self, queue: &wgpu::Queue, emission: bool) {
+        let valeur: f32 = if emission { 1.0 } else { 0.0 };
+        queue.write_buffer(&self.modele, 64, bytemuck::bytes_of(&valeur));
     }
 
     pub(crate) fn format_indices(&self) -> wgpu::IndexFormat {

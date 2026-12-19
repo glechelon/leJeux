@@ -14,16 +14,36 @@ struct UniformesCamera {
 };
 @group(0) @binding(0) var<uniform> camera: UniformesCamera;
 
-@group(1) @binding(0) var<uniform> modele: mat4x4<f32>;
+struct UniformesModele {
+    modele: mat4x4<f32>,
+    emission: f32,
+};
+@group(1) @binding(0) var<uniform> modele_uniformes: UniformesModele;
 
 @group(2) @binding(0) var couleur_texture: texture_2d<f32>;
 @group(2) @binding(1) var couleur_echantillon: sampler;
+
+struct LumierePonctuelle {
+    position_rayon: vec4<f32>,
+    couleur_intensite: vec4<f32>,
+};
+
+struct UniformesLumiere {
+    ambiant: vec4<f32>,
+    direction_lune: vec4<f32>,
+    couleur_lune: vec4<f32>,
+    nombre: u32,
+    ponctuelles: array<LumierePonctuelle, 8>,
+};
+@group(3) @binding(0) var<uniform> lumiere: UniformesLumiere;
 
 struct SortieVertex {
     @builtin(position) position: vec4<f32>,
     @location(0) couleur: vec4<f32>,
     @location(1) normale: vec3<f32>,
     @location(2) uv: vec2<f32>,
+    @location(3) position_monde: vec3<f32>,
+    @location(4) emission: f32,
 };
 
 @vertex
@@ -34,22 +54,52 @@ fn vs_main(
     @location(3) uv: vec2<f32>,
 ) -> SortieVertex {
     var sortie: SortieVertex;
-    sortie.position = camera.projection * camera.vue * modele * vec4<f32>(position, 1.0);
+    let monde = modele_uniformes.modele * vec4<f32>(position, 1.0);
+    sortie.position = camera.projection * camera.vue * monde;
     sortie.couleur = couleur;
     sortie.normale = normale;
     sortie.uv = uv;
+    sortie.position_monde = monde.xyz;
+    sortie.emission = modele_uniformes.emission;
     return sortie;
+}
+
+fn contribution_ponctuelle(
+    lampe: LumierePonctuelle,
+    point: vec3<f32>,
+    normale: vec3<f32>,
+) -> vec3<f32> {
+    let delta = lampe.position_rayon.xyz - point;
+    let distance = length(delta);
+    let attenuation = max(1.0 - distance / lampe.position_rayon.w, 0.0);
+    let angle = max(dot(normale, delta / max(distance, 0.0001)), 0.0);
+    return lampe.couleur_intensite.rgb
+        * lampe.couleur_intensite.a
+        * attenuation
+        * attenuation
+        * angle;
 }
 
 @fragment
 fn fs_main(entree: SortieVertex) -> @location(0) vec4<f32> {
-    let direction_lumiere = normalize(vec3<f32>(0.5, 1.0, 0.3));
-    let intensite = max(dot(normalize(entree.normale), direction_lumiere), 0.15);
     let base = textureSample(couleur_texture, couleur_echantillon, entree.uv);
-    return vec4<f32>(
-        base.rgb * entree.couleur.rgb * intensite,
-        base.a * entree.couleur.a,
-    );
+    let couleur_base = base.rgb * entree.couleur.rgb;
+    let alpha = base.a * entree.couleur.a;
+    if entree.emission > 0.5 {
+        return vec4<f32>(couleur_base, alpha);
+    }
+    let normale = normalize(entree.normale);
+    var illumination = lumiere.ambiant.rgb;
+    illumination += lumiere.couleur_lune.rgb
+        * max(dot(normale, normalize(lumiere.direction_lune.xyz)), 0.0);
+    for (var i = 0u; i < lumiere.nombre; i = i + 1u) {
+        illumination += contribution_ponctuelle(
+            lumiere.ponctuelles[i],
+            entree.position_monde,
+            normale,
+        );
+    }
+    return vec4<f32>(couleur_base * illumination, alpha);
 }
 "#;
 
@@ -80,6 +130,18 @@ impl UniformesCamera {
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct UniformesModele {
     pub modele: [[f32; 4]; 4],
+    pub emission: f32,
+    pub _remplissage: [f32; 3],
+}
+
+impl UniformesModele {
+    pub(crate) fn identite() -> Self {
+        Self {
+            modele: Mat4::IDENTITY.to_cols_array_2d(),
+            emission: 0.0,
+            _remplissage: [0.0; 3],
+        }
+    }
 }
 
 pub struct Dispositions {
@@ -91,6 +153,8 @@ pub(crate) struct RessourcesPipeline {
     pub pipeline: wgpu::RenderPipeline,
     pub uniformes: wgpu::Buffer,
     pub groupe: wgpu::BindGroup,
+    pub uniformes_lumiere: wgpu::Buffer,
+    pub groupe_lumiere: wgpu::BindGroup,
     pub dispositions: Dispositions,
 }
 
@@ -134,6 +198,36 @@ impl RessourcesPipeline {
                 }],
             });
 
+        let uniformes_lumiere = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("uniformes lumiere"),
+            contents: bytemuck::bytes_of(&super::lumiere::Ambiance::defaut().vers_uniformes()),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let disposition_lumiere =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("uniformes lumiere"),
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(std::mem::size_of::<
+                            super::lumiere::UniformesLumiere,
+                        >() as u64),
+                    },
+                    count: None,
+                }],
+            });
+        let groupe_lumiere = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("groupe lumiere"),
+            layout: &disposition_lumiere,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniformes_lumiere.as_entire_binding(),
+            }],
+        });
+
         let disposition_texture =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("texture couleur"),
@@ -164,12 +258,15 @@ impl RessourcesPipeline {
             &disposition_uniformes,
             &disposition_modele,
             &disposition_texture,
+            &disposition_lumiere,
         );
 
         Self {
             pipeline,
             uniformes,
             groupe,
+            uniformes_lumiere,
+            groupe_lumiere,
             dispositions: Dispositions {
                 modele: disposition_modele,
                 texture: disposition_texture,
@@ -202,6 +299,7 @@ impl RessourcesPipeline {
         disposition_uniformes: &wgpu::BindGroupLayout,
         disposition_modele: &wgpu::BindGroupLayout,
         disposition_texture: &wgpu::BindGroupLayout,
+        disposition_lumiere: &wgpu::BindGroupLayout,
     ) -> wgpu::RenderPipeline {
         let disposition_pipeline = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("pipeline"),
@@ -209,6 +307,7 @@ impl RessourcesPipeline {
                 disposition_uniformes,
                 disposition_modele,
                 disposition_texture,
+                disposition_lumiere,
             ],
             push_constant_ranges: &[],
         });

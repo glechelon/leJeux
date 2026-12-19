@@ -24,13 +24,15 @@ fn main() {
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             let scene = scene.get_or_insert_with(|| {
-                game::scene::Scene::construire(
+                let construite = game::scene::Scene::construire(
                     &donnees_scene,
                     &contexte.device,
                     &contexte.queue,
                     contexte.dispositions(),
                 )
-                .expect("construction de la scène")
+                .expect("construction de la scène");
+                contexte.definir_ambiance(&contexte.queue, construite.ambiance());
+                construite
             });
             let monde = monde.get_or_insert_with(|| Monde::nouveau(&donnees_scene));
 
