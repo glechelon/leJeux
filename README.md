@@ -170,6 +170,9 @@ Détails pratiques :
 - Pour placer un modèle :
   `python3 outillage/bounds_modele.py <modele.glb>` donne la boîte
   englobante mondiale et le `position.y` qui le pose au sol.
+- Depuis M3i, les personnages font **1,2 m** et sont répartis en nœuds
+  rigides (`torse`, `tete`, `bras_*`, `jambe_*`) avec leurs pivots pour M3j.
+  Les dimensions des colliders sont partagées dans `game::simulation`.
 - Workflow asset : licence consignée → bounds calculés → référence dans le
   RON → **vérification visuelle** (itératif : script → visuel → ajustement).
 
@@ -186,7 +189,7 @@ build Cargo.
 | `generer_mire_texture.py` | Crée `assets/mire_texture.gltf` : un quad avec positions, normales, UV et indices, plus une texture PNG 8×8 à quatre couleurs intégrée en base64. Sert au test offscreen du pipeline texturé. |
 | `generer_devanture.py` | Crée les trois textures grayscale 128×128 `devanture_bar.png`, `devanture_magasin.png` et `devanture_police.png`. Les icônes (chope, panier, badge) et le mini-font 5×7 sont dessinés par le script, puis le PNG est encodé avec `struct` et `zlib`. |
 | `generer_ruelle.py` | Crée les textures low-poly/cartoon en Python pur : façades plates 512×512, asphalte 1024×1024, trottoir 256×256 et vues de ville 2048×1024. |
-| `generer_personnages.py` | Crée `punk.glb`, `pnj_cyberpunk.glb` et `rebelle.glb` : personnages low-poly sans skinning, couleurs plates et pieds au sol. |
+| `generer_personnages.py` | Crée `punk.glb`, `pnj_cyberpunk.glb` et `rebelle.glb` : personnages chibi low-poly de 1,2 m, en pièces rigides nommées, couleurs plates et pieds au sol. |
 | `generer_voiture.py` | Crée `assets/modeles/voiture_futuriste.glb` : carrosserie low-poly, carbone plat 512×512 et néons émissifs, en Python pur. |
 | `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets low-poly, en Python pur. |
 | `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles low-poly en catennaire cyan, magenta et sombres, en Python pur. |

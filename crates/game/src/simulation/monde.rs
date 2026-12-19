@@ -4,6 +4,7 @@ use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 use super::joueur;
 use super::schema;
+use super::DEMI_HAUTEUR_PERSONNAGE;
 
 pub const GRAVITE: f32 = 20.0;
 pub const PORTEE_INTERACTION: f32 = 2.0;
@@ -42,7 +43,7 @@ impl Monde {
 
         schema::installer_scene(scene, &mut physique);
         let joueur =
-            joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, joueur::DEMI_HAUTEUR, 0.0));
+            joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
 
         let interlocuteurs = scene
             .interlocuteurs

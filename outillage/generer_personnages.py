@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère les trois personnages low-poly sans skinning.
+"""Génère les trois personnages chibi low-poly, en pièces rigides.
 
 Usage: python3 outillage/generer_personnages.py
 """
@@ -49,6 +49,20 @@ PROFILS = {
 }
 
 
+class Partie:
+    def __init__(self, indices):
+        self.indices = indices
+        self.primitives = {}
+
+    def boite(self, nom, centre, dimensions):
+        if nom not in self.primitives:
+            self.primitives[nom] = Primitive(self.indices[nom])
+        ajouter_box(self.primitives[nom], centre, dimensions)
+
+    def liste(self):
+        return list(self.primitives.values())
+
+
 def materiaux(couleurs):
     return [
         {
@@ -63,78 +77,113 @@ def materiaux(couleurs):
     ]
 
 
-def construire_corps(boite):
-    for x in (-0.16, 0.16):
-        boite("bottes", (x, 0.09, 0.06), (0.22, 0.18, 0.38))
-        boite("pantalon", (x, 0.52, 0.0), (0.20, 0.72, 0.22))
-    boite("pantalon", (0.0, 0.90, 0.0), (0.48, 0.20, 0.28))
-    boite("veste", (0.0, 1.20, 0.0), (0.64, 0.48, 0.34))
-    boite("peau", (0.0, 1.45, 0.0), (0.16, 0.12, 0.16))
-    boite("peau", (0.0, 1.59, 0.01), (0.40, 0.32, 0.36))
-    for cote in (-1, 1):
-        boite("veste", (cote * 0.39, 1.23, 0.0), (0.18, 0.42, 0.22))
-        boite("veste", (cote * 0.46, 0.93, 0.02), (0.16, 0.30, 0.20))
-        boite("peau", (cote * 0.48, 0.73, 0.03), (0.17, 0.16, 0.18))
+def construire_jambe(indices, cote):
+    signe = -1 if cote == "gauche" else 1
+    partie = Partie(indices)
+    partie.boite("pantalon", (0.0, -0.15, 0.0), (0.16, 0.30, 0.18))
+    partie.boite("bottes", (0.0, -0.36, 0.04), (0.18, 0.12, 0.28))
+    return {
+        "nom": f"jambe_{cote}",
+        "translation": [signe * 0.11, 0.42, 0.0],
+        "primitives": partie.liste(),
+    }
 
 
-def construire_visage(boite, variante):
-    if variante != "cyberpunk":
-        for x in (-0.09, 0.09):
-            boite("sombre", (x, 1.63, 0.195), (0.055, 0.045, 0.025))
-    if variante == "rebelle":
-        boite("sombre", (0.0, 1.51, 0.20), (0.32, 0.14, 0.04))
-        return
-    boite("peau", (0.0, 1.55, 0.215), (0.07, 0.07, 0.06))
-    boite("sombre", (0.0, 1.49, 0.195), (0.12, 0.025, 0.02))
+def construire_bras(indices, cote):
+    signe = -1 if cote == "gauche" else 1
+    partie = Partie(indices)
+    partie.boite("veste", (0.0, -0.10, 0.0), (0.14, 0.24, 0.18))
+    partie.boite("veste", (0.0, -0.25, 0.01), (0.13, 0.16, 0.16))
+    partie.boite("peau", (0.0, -0.35, 0.02), (0.14, 0.12, 0.16))
+    return {
+        "nom": f"bras_{cote}",
+        "translation": [signe * 0.28, 0.30, 0.0],
+        "primitives": partie.liste(),
+    }
+
+
+def construire_tete(indices, variante):
+    partie = Partie(indices)
+    partie.boite("peau", (0.0, 0.0, 0.0), (0.14, 0.10, 0.14))
+    partie.boite("peau", (0.0, 0.19, 0.0), (0.50, 0.34, 0.42))
+
     if variante == "cyberpunk":
-        boite("accent", (0.0, 1.63, 0.20), (0.34, 0.08, 0.04))
-
-
-def construire_accessoires(boite, variante):
-    if variante == "punk":
-        boite("cheveux", (0.0, 1.735, -0.01), (0.42, 0.05, 0.38))
-        boite("cheveux", (0.0, 1.62, -0.17), (0.42, 0.28, 0.06))
-        for z in (-0.12, 0.0, 0.12):
-            boite("cheveux", (0.0, 1.75, z), (0.10, 0.10, 0.12))
-        boite("accent", (0.0, 1.20, 0.18), (0.08, 0.42, 0.03))
-        boite("accent", (-0.39, 1.39, 0.0), (0.20, 0.08, 0.24))
-    elif variante == "cyberpunk":
-        boite("cheveux", (0.0, 1.77, -0.01), (0.42, 0.06, 0.38))
-        boite("cheveux", (0.0, 1.62, -0.17), (0.42, 0.28, 0.06))
-        for x in (-0.20, 0.20):
-            boite("cheveux", (x, 1.62, -0.02), (0.04, 0.26, 0.34))
-        boite("pantalon", (0.0, 1.20, -0.25), (0.44, 0.38, 0.18))
-        for x in (-0.12, 0.12):
-            boite("accent", (x, 1.20, -0.35), (0.06, 0.26, 0.03))
-        boite("accent", (0.39, 1.39, 0.0), (0.20, 0.08, 0.24))
-        boite("accent", (0.0, 1.25, 0.18), (0.26, 0.12, 0.03))
+        partie.boite("accent", (0.0, 0.22, 0.22), (0.42, 0.07, 0.035))
+    elif variante == "rebelle":
+        partie.boite("sombre", (0.0, 0.15, 0.22), (0.34, 0.12, 0.04))
     else:
-        boite("cheveux", (0.0, 1.77, -0.01), (0.46, 0.06, 0.42))
-        boite("cheveux", (0.0, 1.60, -0.19), (0.46, 0.38, 0.08))
-        for x in (-0.21, 0.21):
-            boite("cheveux", (x, 1.60, 0.0), (0.06, 0.36, 0.40))
-        boite("accent", (0.0, 1.43, 0.02), (0.30, 0.10, 0.24))
-        boite("accent", (0.12, 1.20, 0.18), (0.10, 0.44, 0.03))
+        for x in (-0.10, 0.10):
+            partie.boite("sombre", (x, 0.22, 0.215), (0.06, 0.05, 0.025))
+        partie.boite("peau", (0.0, 0.15, 0.23), (0.06, 0.06, 0.05))
+        partie.boite("sombre", (0.0, 0.09, 0.215), (0.10, 0.02, 0.02))
+
+    partie.boite("cheveux", (0.0, 0.36, -0.01), (0.52, 0.06, 0.44))
+    partie.boite("cheveux", (0.0, 0.19, -0.22), (0.52, 0.32, 0.06))
+    for x in (-0.24, 0.24):
+        partie.boite("cheveux", (x, 0.18, -0.02), (0.04, 0.28, 0.36))
+    if variante == "punk":
+        for z in (-0.12, 0.0, 0.12):
+            partie.boite("cheveux", (0.0, 0.39, z), (0.10, 0.06, 0.12))
+    else:
+        partie.boite("cheveux", (0.0, 0.39, -0.01), (0.48, 0.06, 0.40))
+
+    return {
+        "nom": "tete",
+        "translation": [0.0, 0.36, 0.0],
+        "primitives": partie.liste(),
+    }
 
 
-def construire_primitives(profil):
+def construire_torse(indices, variante):
+    partie = Partie(indices)
+    partie.boite("pantalon", (0.0, 0.03, 0.0), (0.36, 0.12, 0.22))
+    partie.boite("veste", (0.0, 0.20, 0.0), (0.42, 0.32, 0.26))
+
+    if variante == "punk":
+        partie.boite("accent", (0.0, 0.20, 0.14), (0.06, 0.26, 0.025))
+    elif variante == "cyberpunk":
+        partie.boite("pantalon", (0.0, 0.20, -0.18), (0.36, 0.28, 0.14))
+        for x in (-0.10, 0.10):
+            partie.boite("accent", (x, 0.20, -0.26), (0.05, 0.20, 0.025))
+        partie.boite("accent", (0.0, 0.20, 0.14), (0.24, 0.10, 0.025))
+    else:
+        partie.boite("accent", (0.0, 0.34, 0.0), (0.30, 0.08, 0.24))
+        partie.boite("accent", (0.10, 0.20, 0.14), (0.08, 0.26, 0.025))
+
+    return {
+        "nom": "torse",
+        "translation": [0.0, 0.42, 0.0],
+        "primitives": partie.liste(),
+        "enfants": [
+            construire_tete(indices, variante),
+            construire_bras(indices, "gauche"),
+            construire_bras(indices, "droit"),
+        ],
+    }
+
+
+def construire_personnage(profil):
     couleurs = PROFILS[profil]["couleurs"]
-    primitives = [Primitive(indice) for indice in range(len(couleurs))]
     indices = {nom: indice for indice, nom in enumerate(couleurs)}
-
-    def boite(nom, centre, dimensions):
-        ajouter_box(primitives[indices[nom]], centre, dimensions)
-
     variante = PROFILS[profil]["variante"]
-    construire_corps(boite)
-    construire_visage(boite, variante)
-    construire_accessoires(boite, variante)
-    return primitives
+    return {
+        "nom": "personnage",
+        "primitives": [],
+        "enfants": [
+            construire_torse(indices, variante),
+            construire_jambe(indices, "gauche"),
+            construire_jambe(indices, "droit"),
+        ],
+    }
 
 
 def construire_modele(profil):
     couleurs = PROFILS[profil]["couleurs"]
-    return construire_glb(construire_primitives(profil), materiaux(couleurs))
+    return construire_glb(
+        [],
+        materiaux(couleurs),
+        racine=construire_personnage(profil),
+    )
 
 
 def generer_tous():

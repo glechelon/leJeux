@@ -560,3 +560,17 @@ incrémentaux était l'édition de liens.
 - Les tests offscreen vérifient la palette limitée, les contours sombres et
   le contact au sol des personnages. Le look a été validé visuellement sur
   Windows natif le 2026-12-19.
+
+## 2026-12-19 — M3i : personnages chibi en pièces rigides
+
+- Les trois personnages sont recréés en **chibi de 1,2 m** : grande tête,
+  corps compact, couleurs plates et low-poly. Les nœuds `torse`, `tete`,
+  `bras_*` et `jambe_*` portent des pivots d'articulation pour M3j.
+- `glb_utils.construire_glb` accepte une racine de nœuds optionnelle ; les
+  générateurs GLB existants conservent leur format et ont été vérifiés octet
+  par octet. Le chargeur Rust compose toujours les transformations, sans
+  changement de pipeline.
+- La hauteur et le rayon sont partagés dans `game::simulation` : colliders du
+  joueur et des interlocuteurs, origine visuelle et cadrage de caméra sont
+  alignés sur le nouveau format. Les bounds mondiaux vérifient pieds à `y=0`
+  et hauteur de 1,2 m.

@@ -7,11 +7,9 @@ use rapier3d::pipeline::PhysicsWorld;
 use rapier3d::pipeline::QueryFilter;
 use rapier3d::prelude::RigidBodyBuilder;
 
-use super::Entrees;
+use super::{Entrees, DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE};
 use crate::simulation::GRAVITE;
 
-pub const DEMI_HAUTEUR: f32 = 0.85;
-pub const RAYON: f32 = 0.3;
 const VITESSE_DEPLACEMENT: f32 = 3.0;
 
 pub struct Joueur {
@@ -28,7 +26,10 @@ impl Joueur {
                 .build(),
         );
         physique.colliders.insert_with_parent(
-            ColliderBuilder::capsule_y(DEMI_HAUTEUR - RAYON, RAYON),
+            ColliderBuilder::capsule_y(
+                DEMI_HAUTEUR_PERSONNAGE - RAYON_PERSONNAGE,
+                RAYON_PERSONNAGE,
+            ),
             corps,
             &mut physique.bodies,
         );

@@ -35,6 +35,9 @@ wgpu et lit ces positions. La boucle (`game::main`) ne fait que le câblage :
 entrées clavier → simulation → positions → rendu. C'est ce qui permet les
 TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 
+Les dimensions communes du personnage (1,2 m, rayon 0,3 m) sont définies
+dans `game::simulation` pour aligner le modèle, les colliders et la caméra.
+
 ## Modules actuels
 
 | Module | Responsabilité |

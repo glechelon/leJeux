@@ -67,7 +67,7 @@ fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
     assert!(monde.joueur_au_sol(), "le personnage doit atterrir");
     let y_atterri = monde.position_joueur().y;
     assert!(
-        (y_atterri - 0.85).abs() < 0.1,
+        (y_atterri - DEMI_HAUTEUR_PERSONNAGE).abs() < 0.1,
         "le personnage doit reposer sur le sol: y={y_atterri}"
     );
 }
@@ -208,7 +208,7 @@ fn les_pieds_du_modele_joueur_touchent_le_sol() {
     avancer_pendant(&mut monde, 2.0);
     assert!(monde.joueur_au_sol());
     // Origine du modèle = ses pieds (bounds mondiaux du Punk : min y ≈ 0).
-    let origine_modele = monde.position_joueur().y - joueur::DEMI_HAUTEUR;
+    let origine_modele = monde.position_joueur().y - DEMI_HAUTEUR_PERSONNAGE;
     assert!(
         origine_modele.abs() < 0.05,
         "les pieds du joueur sont à {origine_modele} m du sol"
@@ -236,7 +236,7 @@ fn le_trottoir_ne_souleve_pas_le_personnage() {
         monde.mettre_a_jour(DT, &Entrees::default());
     }
     assert!(
-        monde.position_joueur().y < 0.9,
+        monde.position_joueur().y < DEMI_HAUTEUR_PERSONNAGE + 0.1,
         "le trottoir ne doit pas avoir de collider"
     );
 }

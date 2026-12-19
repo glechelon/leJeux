@@ -1,3 +1,4 @@
+use super::{DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE};
 use anyhow::Context;
 use glam::Vec3;
 use rapier3d::pipeline::PhysicsWorld;
@@ -275,8 +276,8 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
     for interlocuteur in &scene.interlocuteurs {
         ajouter_cuboid_fixe(
             physique,
-            interlocuteur.position + Vec3::Y * 0.9,
-            Vec3::new(0.3, 0.9, 0.3),
+            interlocuteur.position + Vec3::Y * DEMI_HAUTEUR_PERSONNAGE,
+            Vec3::new(RAYON_PERSONNAGE, DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE),
         );
     }
 }
