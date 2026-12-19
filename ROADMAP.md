@@ -164,14 +164,19 @@ l'utilisateur sur Windows natif. Suite : 14 TU engine, 20 TU game, 10
 scénarios cucumber et 5 rendus offscreen — tous verts, clippy/fmt sans
 avertissement.
 
-### M3i — Personnages chibi ⬜
+### M3i — Personnages chibi ✅ *(terminé 2026-12-19)*
 Remplacer les modèles actuels par des personnages **chibi** (proportions
 type Zelda : grande tête, corps compact), cohérents avec l'esthétique
-diorama toy-like de VISION.md. Production **custom scriptée** (Blender
-headless via scripts Python versionnés dans `outillage/`), avec les
+diorama toy-like de VISION.md. Production **custom scriptée** (scripts
+Python versionnés dans `outillage/`, sans dépendance externe), avec les
 membres en **nœuds séparés** pour préparer l'animation de M3j.
 **Critère :** joueur et PNJ chibi à l'écran, contact au sol vérifié,
 visuel validé.
+**Vérifié en conditions réelles :** trois modèles chibi de **1,2 m** avec
+nœuds rigides `torse`, `tete`, `bras_*` et `jambe_*`, colliders et caméra
+alignés. Look validé visuellement par l'utilisateur. Suite : 14 TU engine,
+20 TU game, 10 scénarios cucumber et 5 rendus offscreen — tous verts,
+clippy/fmt sans avertissement.
 
 ### M3j — Animations personnages ⬜
 Approche validée : **pas de skinning** (décision consignée dans

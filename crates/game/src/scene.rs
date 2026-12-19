@@ -5,8 +5,8 @@ mod geometrie;
 use anyhow::Context;
 use glam::{Mat4, Vec3};
 
-use crate::simulation::joueur::DEMI_HAUTEUR;
 use crate::simulation::schema::SceneDonnees;
+use crate::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use engine::graphique::{
     charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
 };
@@ -158,7 +158,8 @@ impl Scene {
     }
 
     pub fn maillages(&self, position_joueur: Vec3) -> Vec<(&Maillage, Mat4)> {
-        let monde_joueur = Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR);
+        let monde_joueur =
+            Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR_PERSONNAGE);
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));

@@ -30,4 +30,5 @@
 
 - Générés localement par `outillage/generer_personnages.py`.
 - Auteur : projet leJeux ; licence : licence du projet.
-- Modèles low-poly sans skinning, avec couleurs plates par matériau.
+- Modèles chibi low-poly de 1,2 m, sans skinning, avec couleurs plates et
+  pièces rigides nommées (`torse`, `tete`, `bras_*`, `jambe_*`).

@@ -100,10 +100,30 @@ fn la_voiture_carbone_et_ses_neons_sont_analyses() {
 }
 
 #[test]
-fn les_personnages_low_poly_sont_poses_au_sol() {
+fn les_personnages_chibi_sont_rigides_et_poses_au_sol() {
     for nom in ["punk.glb", "pnj_cyberpunk.glb", "rebelle.glb"] {
-        let donnees = analyser(&chemin_asset(&format!("modeles/{nom}")))
-            .expect("analyse du personnage low-poly");
+        let chemin = chemin_asset(&format!("modeles/{nom}"));
+        let (document, _, _) = gltf::import(&chemin).expect("lecture des nœuds du personnage");
+        let noms_noeuds = document
+            .nodes()
+            .map(|noeud| noeud.name().unwrap_or("").to_owned())
+            .collect::<Vec<_>>();
+        for piece in [
+            "personnage",
+            "torse",
+            "tete",
+            "bras_gauche",
+            "bras_droit",
+            "jambe_gauche",
+            "jambe_droit",
+        ] {
+            assert!(
+                noms_noeuds.iter().any(|nom_noeud| nom_noeud == piece),
+                "{nom}: nœud {piece} manquant"
+            );
+        }
+
+        let donnees = analyser(&chemin).expect("analyse du personnage chibi");
         let mut minimum_y = f32::INFINITY;
         let mut maximum_y = f32::NEG_INFINITY;
         let mut triangles = 0;
@@ -119,8 +139,8 @@ fn les_personnages_low_poly_sont_poses_au_sol() {
         }
         assert!(minimum_y.abs() < 0.0001, "{nom}: pieds sous le sol");
         assert!(
-            (maximum_y - 1.8).abs() < 0.0001,
-            "{nom}: hauteur incorrecte"
+            (maximum_y - 1.2).abs() < 0.0001,
+            "{nom}: hauteur incorrecte: {maximum_y}"
         );
         assert!(triangles < 500, "{nom}: modèle encore trop dense");
     }

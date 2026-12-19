@@ -3,7 +3,7 @@ use glam::Vec3;
 use engine::application::EntreesClavier;
 use engine::camera::CameraOrbitale;
 use engine::pas_fixe::PasFixe;
-use game::simulation::{Entrees, Monde};
+use game::simulation::{Entrees, Monde, DEMI_HAUTEUR_PERSONNAGE};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -45,7 +45,9 @@ fn main() {
                 monde.interagir();
             }
 
-            camera.definir_cible(monde.position_joueur() + Vec3::Y * 0.8);
+            camera.definir_cible(
+                monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75),
+            );
 
             let nom_interactif = monde.interactif_a_portee().map(str::to_owned);
             let replique = monde.replique_courante().map(str::to_owned);

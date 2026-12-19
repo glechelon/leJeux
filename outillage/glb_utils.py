@@ -172,13 +172,17 @@ def image_data_uri(donnees: bytes) -> str:
     return "data:image/png;base64," + base64.b64encode(donnees).decode()
 
 
-def construire_glb(primitives, materiaux, images=None, textures=None) -> bytes:
+def construire_glb(primitives, materiaux, images=None, textures=None, racine=None) -> bytes:
+    if racine is None:
+        racine = {"primitives": primitives}
+
     binaire = bytearray()
     buffer_views = []
     accessors = []
-    primitives_gltf = []
+    meshes = []
+    nodes = []
 
-    for primitive in primitives:
+    def ajouter_primitive(primitive):
         vues = {}
         for nom, valeurs, format_, type_acces, target in (
             ("positions", primitive.positions, "<3f", "VEC3", 34962),
@@ -210,19 +214,41 @@ def construire_glb(primitives, materiaux, images=None, textures=None) -> bytes:
         accessors.append({"bufferView": vues["uvs"], "componentType": 5126, "count": len(primitive.uvs), "type": "VEC2"})
         indice_indices = len(accessors)
         accessors.append({"bufferView": vues["indices"], "componentType": 5125, "count": len(primitive.indices), "type": "SCALAR"})
-        primitives_gltf.append({
+        return {
             "attributes": {"POSITION": indice_positions, "NORMAL": indice_normales, "TEXCOORD_0": indice_uvs},
             "indices": indice_indices,
             "material": primitive.materiau,
-        })
+        }
 
+    def ajouter_noeud(noeud):
+        indice = len(nodes)
+        nodes.append({})
+        resultat = {}
+        if "nom" in noeud:
+            resultat["name"] = noeud["nom"]
+        for cle in ("translation", "rotation", "scale"):
+            if cle in noeud:
+                resultat[cle] = noeud[cle]
+
+        parties = [p for p in noeud.get("primitives", []) if p.positions]
+        if parties:
+            resultat["mesh"] = len(meshes)
+            meshes.append({"primitives": [ajouter_primitive(p) for p in parties]})
+
+        enfants = [ajouter_noeud(enfant) for enfant in noeud.get("enfants", [])]
+        if enfants:
+            resultat["children"] = enfants
+        nodes[indice] = resultat
+        return indice
+
+    racine_indice = ajouter_noeud(racine)
     binaire.extend(b"\0" * ((-len(binaire)) % 4))
     document = {
         "asset": {"version": "2.0", "generator": "leJeux - glb_utils.py"},
         "scene": 0,
-        "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0}],
-        "meshes": [{"primitives": primitives_gltf}],
+        "scenes": [{"nodes": [racine_indice]}],
+        "nodes": nodes,
+        "meshes": meshes,
         "materials": materiaux,
         "buffers": [{"byteLength": len(binaire)}],
         "bufferViews": buffer_views,
