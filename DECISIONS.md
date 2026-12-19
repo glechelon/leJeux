@@ -384,3 +384,26 @@ incrémentaux était l'édition de liens.
   couvert par le test du cube glTF existant.
 - Critère M3d partiellement validé : pipeline prouvé, reste la
   vérification visuelle avec un modèle réel (multi-matériaux).
+
+## 2026-12-19 — M3i/M3j : chibi custom, animation procédurale, pas de skinning
+
+- **Style chibi** (proportions type Zelda) pour les personnages, cohérent
+  avec l'esthétique diorama toy-like de VISION.md. Modèles produits en
+  **custom scriptée** (Blender headless, scripts Python versionnés dans
+  `outillage/`), membres en **nœuds séparés** pour permettre l'animation.
+- **Animation procédurale, sans skinning** : les pièces rigides pivotent
+  autour de leurs articulations (rotation des jambes/bras au fil du pas,
+  idle subtil), calculées en Rust et testables headless. Le skinning
+  (maillage unique déformé par des os, poids par vertex, matrices d'os
+  dans le shader) serait le jalon moteur le plus technique du projet,
+  pour un gain visuel non nécessaire à un look jouet assumé.
+  **Révisitable** si un besoin concret apparaît : animations fluides
+  organiques, ou exploitation de catalogues de modèles animés existants
+  (les packs Quaternius sont livrés skinnés avec animations).
+- **Textures custom scriptées privilégiées** aux assets externes pour le
+  décor (façades, enseignes néon, sol) : même pattern que
+  `generer_mire_texture.py`, itération script → vérification visuelle.
+- **M4 simplifié et scindé** : M4a = capture du joueur via le dialogue
+  avec le rebelle (une seule rencontre pour la démo, au lieu de
+  « plusieurs rencontres » de VISION.md) → fondu au noir → changement de
+  scène ; M4b = scène solarpunk + démo de bout en bout.

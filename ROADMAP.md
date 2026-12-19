@@ -105,12 +105,17 @@ décrite comme un dialogue complet). Suite : 12 TU engine, 12 TU game,
 10 scénarios cucumber, 3 rendus offscreen — tous verts, clippy/fmt sans
 avertissement.
 
-### M3f — Personnage et PNJ texturés ⬜
-Modèles glTF texturés pour le joueur et le PNJ (remplacent les cubes
-orange/rouges). Pipeline M3d déjà en place ; assets stylisés gratuits ou
-production custom scriptée.
-**Critère :** personnages texturés à l'écran, tests de rendu offscreen
-verts.
+### M3f — Personnage et PNJ texturés ✅ *(terminé 2026-12-19)*
+Modèles glTF pour le joueur et les PNJ (remplacent les cubes
+orange/rouges). Pipeline M3d déjà en place.
+**Critère :** personnages à l'écran, tests de rendu offscreen verts.
+**Vérifié en conditions réelles :** modèles **Punk** (joueur),
+**pnj_cyberpunk** (PNJ) et **rebelle** (Suit), packs Quaternius **CC0**,
+couleurs plates par matériau (look validé). Contact au sol verrouillé
+par tests (pieds joueur −0,004 m, PNJ y=0). Posture statique
+(skinning non supporté — voir M3j). Livré via PR #1, avec refactors de
+review : schéma unifié `InterlocuteurScene`, renommage Personnage →
+Joueur, suppression du cas spécial rebelle.
 
 ### M3g — Ambiance nuit cyberpunk ⬜
 Ciel étoilé (dôme ou shader de fond), néons émetteurs, éclairage nocturne
@@ -120,12 +125,42 @@ dédié au ciel.
 
 ### M3h — Ruelle complète texturée ⬜
 Bâtiments et décor texturés (aujourd'hui aplats de couleur), assemblage
-final de la partie 1.
+final de la partie 1. **Textures custom scriptées privilégiées** :
+génération procédurale par scripts Python versionnés dans `outillage/`
+(façades, enseignes, sol…), itération script → vérification visuelle.
 **Critère :** la ruelle cyberpunk complète est parcourable : PNJ,
 dialogues, ambiance, textures.
 
-## M4 — Transition + scène solarpunk
-Zone de transition, second environnement, continuité d'expérience.
+### M3i — Personnages chibi ⬜
+Remplacer les modèles actuels par des personnages **chibi** (proportions
+type Zelda : grande tête, corps compact), cohérents avec l'esthétique
+diorama toy-like de VISION.md. Production **custom scriptée** (Blender
+headless via scripts Python versionnés dans `outillage/`), avec les
+membres en **nœuds séparés** pour préparer l'animation de M3j.
+**Critère :** joueur et PNJ chibi à l'écran, contact au sol vérifié,
+visuel validé.
+
+### M3j — Animations personnages ⬜
+Approche validée : **pas de skinning** (décision consignée dans
+DECISIONS.md). Modèles chibi en pièces rigides (nœuds séparés),
+animation **procédurale** en Rust : rotation des jambes/bras au fil du
+pas, idle subtil au repos. Logique d'animation testable headless.
+**Critère :** le joueur se déplace avec une animation de marche visible
+et un idle au repos, vérifié visuellement.
+
+## M4 — Capture, transition + scène solarpunk
+
+### M4a — Capture et transition ⬜
+Scénario simple validé : le dialogue avec le rebelle mène à la **capture
+du joueur** → **fondu au noir** → **changement de localisation**.
+S'appuie sur l'existant (dialogue M3e, scènes chargées depuis le RON) ;
+il manque le fondu et le changement de scène.
+**Critère :** enchaînement dialogue → capture → fondu → nouvelle scène
+visible en jeu.
+
+### M4b — Scène solarpunk + démo de bout en bout ⬜
+Petit environnement solarpunk explorable, cohérent avec l'arc
+cyberpunk → solarpunk de VISION.md.
 **Critère :** la démo complète de 5-10 minutes est parcourable de bout en
 bout.
 
