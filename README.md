@@ -81,6 +81,14 @@ le dégradé nocturne et les étoiles procéduralement. Les devantures utilisent
 l'émission pour afficher leurs zones lumineuses sans éclairage ; les autres
 maillages sont illuminés par l'ambiance et les néons.
 
+## Animation procédurale (M3j)
+
+`game::animation` est un module pur et testable headless : le joueur a une
+marche proportionnée à sa vitesse réelle, un idle et s'oriente vers son
+déplacement ; le PNJ et le rebelle ont le même idle. `ModeleGltf` conserve
+l'arborescence des nœuds et applique des rotations locales, sans skinning,
+shader dédié ou nouvelle dépendance.
+
 Depuis M3h-bis, l'éclairage est quantifié en **trois paliers** pour le
 cel-shading. La passe 3D écrit aussi les normales dans une cible dédiée ; une
 passe plein écran compare les normales et la profondeur voisines pour tracer
@@ -128,7 +136,8 @@ La passe de contours écrit le résultat dans une texture RGBA8.
 imposé par wgpu), puis la lecture du tampon mappé renvoie les pixels sous
 forme de `Vec<u8>`.
 Les tests de `crates/game/tests/rendu.rs` vérifient ainsi des pixels réels :
-présence du personnage, couleurs d'une texture, ciel, étoiles et devantures.
+présence du personnage, poses animées, couleurs d'une texture, ciel, étoiles
+et devantures.
 
 ```bash
 cargo test --test rendu

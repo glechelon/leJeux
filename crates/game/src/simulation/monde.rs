@@ -94,6 +94,10 @@ impl Monde {
         self.joueur.au_sol()
     }
 
+    pub fn vitesse_horizontale_joueur(&self) -> Vec3 {
+        self.joueur.vitesse_horizontale()
+    }
+
     pub fn teleporter_joueur(&mut self, position: Vec3) {
         self.joueur.teleporter(&mut self.physique, position);
     }

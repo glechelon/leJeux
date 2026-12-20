@@ -15,6 +15,7 @@ const VITESSE_DEPLACEMENT: f32 = 3.0;
 pub struct Joueur {
     corps: RigidBodyHandle,
     vitesse_verticale: f32,
+    vitesse_horizontale: Vec3,
     au_sol: bool,
 }
 
@@ -37,6 +38,7 @@ impl Joueur {
         Self {
             corps,
             vitesse_verticale: 0.0,
+            vitesse_horizontale: Vec3::ZERO,
             au_sol: false,
         }
     }
@@ -49,8 +51,13 @@ impl Joueur {
         self.au_sol
     }
 
+    pub fn vitesse_horizontale(&self) -> Vec3 {
+        self.vitesse_horizontale
+    }
+
     pub fn teleporter(&mut self, physique: &mut PhysicsWorld, position: Vec3) {
         self.vitesse_verticale = 0.0;
+        self.vitesse_horizontale = Vec3::ZERO;
         self.au_sol = false;
         // Application immédiate : set_next_kinematic_position serait écrasé
         // par le prochain deplacer (position committée + translation).
@@ -78,6 +85,11 @@ impl Joueur {
 
         let sortie = self.deplacer_forme(physique, controleur, deplacement_souhaite, dt);
         self.au_sol = sortie.grounded;
+        self.vitesse_horizontale = if dt > 0.0 {
+            Vec3::new(sortie.translation.x, 0.0, sortie.translation.z) / dt
+        } else {
+            Vec3::ZERO
+        };
 
         let corps = &mut physique.bodies[self.corps];
         let position_actuelle = corps.translation();

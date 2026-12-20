@@ -581,3 +581,15 @@ incrémentaux était l'édition de liens.
   `jambe_*`), mais `modele_gltf` compose leurs transformations sans
   conserver cette identité. M3j devra adapter le chargeur et la scène pour
   animer les pièces rigides ; les matrices aplaties ne suffiront pas.
+
+## 2026-12-19 — M3j : animation procédurale de tous les personnages
+
+- `ModeleGltf` conserve l'arborescence (`nom`, `parent`, transformation
+  locale) et le rattachement de chaque maillage à son nœud, tout en gardant
+  les matrices statiques pour les modèles décoratifs.
+- `game::animation` est un module pur : le joueur a marche, idle et
+  orientation pilotés par la vitesse horizontale réelle après collision ;
+  le PNJ et le rebelle réutilisent le même état pour leur idle.
+- Les rotations sont appliquées aux transformations locales (`locale ×
+  rotation`) puis composées avec les parents. Aucun shader dédié, skinning
+  ou nouvelle dépendance.

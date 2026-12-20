@@ -37,6 +37,16 @@ fn le_personnage_avance_vers_le_nord() {
 }
 
 #[test]
+fn la_vitesse_horizontale_suit_le_deplacement_reel() {
+    let mut monde = monde_neuf();
+    avancer_pendant(&mut monde, 0.2);
+    assert!(monde.vitesse_horizontale_joueur().z < -1.0);
+
+    monde.mettre_a_jour(DT, &Entrees::default());
+    assert!(monde.vitesse_horizontale_joueur().length() < 0.01);
+}
+
+#[test]
 fn le_personnage_reste_au_sol() {
     let mut monde = monde_neuf();
 

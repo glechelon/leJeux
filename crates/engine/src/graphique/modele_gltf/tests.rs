@@ -145,3 +145,31 @@ fn les_personnages_chibi_sont_rigides_et_poses_au_sol() {
         assert!(triangles < 500, "{nom}: modèle encore trop dense");
     }
 }
+
+#[test]
+fn les_rotations_locales_suivent_la_hierarchie() {
+    let donnees = analyser_modele(&chemin_asset("modeles/punk.glb"))
+        .expect("analyse de l'arborescence du personnage");
+    let indice = |nom| {
+        donnees
+            .noeuds
+            .iter()
+            .position(|noeud| noeud.nom == nom)
+            .expect("nœud du personnage")
+    };
+    let torse = indice("torse");
+    let tete = indice("tete");
+    let jambe = indice("jambe_gauche");
+    assert_eq!(donnees.noeuds[torse].parent, Some(0));
+    assert_eq!(donnees.noeuds[tete].parent, Some(torse));
+    assert_eq!(donnees.noeuds[jambe].parent, Some(0));
+
+    let statiques = transformations_mondiales(&donnees.noeuds, &RotationsLocales::default());
+    let rotation = Mat4::from_rotation_z(0.2);
+    let mut rotations = RotationsLocales::default();
+    rotations.insert("torse".to_owned(), rotation);
+    let animees = transformations_mondiales(&donnees.noeuds, &rotations);
+    assert_eq!(animees[torse], statiques[torse] * rotation);
+    assert_ne!(animees[tete], statiques[tete]);
+    assert_eq!(animees[jambe], statiques[jambe]);
+}

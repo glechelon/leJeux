@@ -5,10 +5,12 @@ mod geometrie;
 use anyhow::Context;
 use glam::{Mat4, Vec3};
 
+use crate::animation::{AnglesPieces, AnimationPersonnage};
 use crate::simulation::schema::SceneDonnees;
 use crate::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use engine::graphique::{
     charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
+    RotationsLocales,
 };
 
 pub struct Scene {
@@ -19,6 +21,8 @@ pub struct Scene {
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     interlocuteurs: Vec<(ModeleGltf, Mat4)>,
     ambiance: Ambiance,
+    animation_joueur: AnimationPersonnage,
+    animations_interlocuteurs: Vec<AnimationPersonnage>,
 }
 
 impl Scene {
@@ -142,6 +146,14 @@ impl Scene {
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
 
+        let animation_joueur = AnimationPersonnage::nouvelle(0.0);
+        let animations_interlocuteurs = scene
+            .interlocuteurs
+            .iter()
+            .filter(|i| i.modele.is_some())
+            .map(|i| AnimationPersonnage::nouvelle(i.rotation_y))
+            .collect();
+
         Ok(Self {
             joueur,
             sol,
@@ -150,6 +162,8 @@ impl Scene {
             modeles,
             interlocuteurs,
             ambiance,
+            animation_joueur,
+            animations_interlocuteurs,
         })
     }
 
@@ -157,9 +171,19 @@ impl Scene {
         &self.ambiance
     }
 
+    pub fn mettre_a_jour_animations(&mut self, dt: f32, vitesse_joueur: Vec3, au_sol: bool) {
+        self.animation_joueur
+            .mettre_a_jour(dt, vitesse_joueur, au_sol);
+        for animation in &mut self.animations_interlocuteurs {
+            animation.mettre_a_jour(dt, Vec3::ZERO, true);
+        }
+    }
+
     pub fn maillages(&self, position_joueur: Vec3) -> Vec<(&Maillage, Mat4)> {
         let monde_joueur =
-            Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR_PERSONNAGE);
+            Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR_PERSONNAGE)
+                * Mat4::from_rotation_y(self.animation_joueur.orientation());
+        let rotations_joueur = rotations_pour_animation(&self.animation_joueur.angles());
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));
@@ -173,16 +197,41 @@ impl Scene {
                 rendus.push((maillage, monde * *locale));
             }
         }
-        for (modele, monde) in &self.interlocuteurs {
-            for (maillage, locale) in modele.sous_maillages() {
-                rendus.push((maillage, monde * *locale));
+        for (index, (modele, monde)) in self.interlocuteurs.iter().enumerate() {
+            let animation = &self.animations_interlocuteurs[index];
+            let rotations = rotations_pour_animation(&animation.angles());
+            for (maillage, locale) in modele.maillages_avec_rotations(&rotations) {
+                rendus.push((maillage, *monde * locale));
             }
         }
-        for (maillage, locale) in self.joueur.sous_maillages() {
-            rendus.push((maillage, monde_joueur * *locale));
+        for (maillage, locale) in self.joueur.maillages_avec_rotations(&rotations_joueur) {
+            rendus.push((maillage, monde_joueur * locale));
         }
         rendus
     }
+}
+
+fn rotations_pour_animation(angles: &AnglesPieces) -> RotationsLocales {
+    let mut rotations = RotationsLocales::default();
+    rotations.insert("torse".to_owned(), Mat4::from_rotation_z(angles.torse));
+    rotations.insert("tete".to_owned(), Mat4::from_rotation_z(angles.tete));
+    rotations.insert(
+        "bras_gauche".to_owned(),
+        Mat4::from_rotation_x(angles.bras_gauche),
+    );
+    rotations.insert(
+        "bras_droit".to_owned(),
+        Mat4::from_rotation_x(angles.bras_droit),
+    );
+    rotations.insert(
+        "jambe_gauche".to_owned(),
+        Mat4::from_rotation_x(angles.jambe_gauche),
+    );
+    rotations.insert(
+        "jambe_droit".to_owned(),
+        Mat4::from_rotation_x(angles.jambe_droit),
+    );
+    rotations
 }
 
 #[cfg(test)]
