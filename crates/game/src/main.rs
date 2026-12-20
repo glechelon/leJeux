@@ -20,7 +20,7 @@ fn main() {
         .expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
-        "Le Jeux — M3c",
+        "Le Jeux — M3j",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             let scene = scene.get_or_insert_with(|| {
@@ -37,8 +37,14 @@ fn main() {
             let monde = monde.get_or_insert_with(|| Monde::nouveau(&donnees_scene));
 
             monde.azimut_camera = camera.azimut();
+            let entrees_jeu = vers_entrees(entrees);
             for _ in 0..pas_fixe.avancer(dt as f32) {
-                monde.mettre_a_jour(DT, &vers_entrees(entrees));
+                monde.mettre_a_jour(DT, &entrees_jeu);
+                scene.mettre_a_jour_animations(
+                    DT,
+                    monde.vitesse_horizontale_joueur(),
+                    monde.joueur_au_sol(),
+                );
             }
 
             if entrees.interagir {

@@ -178,13 +178,19 @@ alignés. Look validé visuellement par l'utilisateur. Suite : 14 TU engine,
 20 TU game, 10 scénarios cucumber et 5 rendus offscreen — tous verts,
 clippy/fmt sans avertissement.
 
-### M3j — Animations personnages ⬜
+### M3j — Animations personnages ✅ *(terminé 2026-12-19)*
 Approche validée : **pas de skinning** (décision consignée dans
 DECISIONS.md). Modèles chibi en pièces rigides (nœuds séparés),
-animation **procédurale** en Rust : rotation des jambes/bras au fil du
-pas, idle subtil au repos. Logique d'animation testable headless.
+animation **procédurale** en Rust pour tous les personnages : marche, idle
+et orientation pour le joueur, idle pour le PNJ et le rebelle. Logique
+d'animation testable headless.
 **Critère :** le joueur se déplace avec une animation de marche visible
 et un idle au repos, vérifié visuellement.
+**Vérifié en conditions réelles :** marche et orientation du joueur, idle du
+joueur, du PNJ et du rebelle validés visuellement par l'utilisateur. Le
+chargeur conserve l'arborescence des nœuds et applique les rotations locales.
+Suite : 15 TU engine, 24 TU game, 10 scénarios cucumber et 6 rendus
+offscreen — tous verts, clippy/fmt sans avertissement.
 
 ## M4 — Capture, transition + scène solarpunk
 

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context};
@@ -7,6 +8,8 @@ use gltf::mesh::Mode;
 use super::pipeline::Dispositions;
 use super::texture::ImageRgba;
 use super::{Maillage, Sommet};
+
+pub type RotationsLocales = HashMap<String, Mat4>;
 
 pub fn chemin_asset(nom: &str) -> PathBuf {
     let exe = std::env::current_exe().expect("chemin de l'exécutable");
@@ -25,10 +28,24 @@ pub struct DonneesSousMaillage {
     pub locale: Mat4,
     pub image: Option<ImageRgba>,
     pub emission: bool,
+    noeud: usize,
+}
+
+struct NoeudModele {
+    nom: String,
+    parent: Option<usize>,
+    locale: Mat4,
+}
+
+struct DonneesModele {
+    noeuds: Vec<NoeudModele>,
+    sous_maillages: Vec<DonneesSousMaillage>,
 }
 
 pub struct ModeleGltf {
     sous_maillages: Vec<(Maillage, Mat4)>,
+    noeuds: Vec<NoeudModele>,
+    noeud_par_sous_maillage: Vec<usize>,
 }
 
 impl ModeleGltf {
@@ -38,7 +55,12 @@ impl ModeleGltf {
         queue: &wgpu::Queue,
         dispositions: &Dispositions,
     ) -> anyhow::Result<Self> {
-        let sous_maillages = analyser(chemin)?
+        let DonneesModele {
+            noeuds,
+            sous_maillages: donnees_sous_maillages,
+        } = analyser_modele(chemin)?;
+        let mut noeud_par_sous_maillage = Vec::with_capacity(donnees_sous_maillages.len());
+        let sous_maillages = donnees_sous_maillages
             .into_iter()
             .map(|donnees| {
                 let DonneesSousMaillage {
@@ -47,7 +69,9 @@ impl ModeleGltf {
                     locale,
                     image,
                     emission,
+                    noeud,
                 } = donnees;
+                noeud_par_sous_maillage.push(noeud);
                 let maillage = Maillage::nouveau_u32(
                     device,
                     queue,
@@ -60,49 +84,130 @@ impl ModeleGltf {
                 (maillage, locale)
             })
             .collect();
-        Ok(Self { sous_maillages })
+        Ok(Self {
+            sous_maillages,
+            noeuds,
+            noeud_par_sous_maillage,
+        })
     }
 
     pub fn sous_maillages(&self) -> &[(Maillage, Mat4)] {
         &self.sous_maillages
     }
+
+    pub fn maillages_avec_rotations(&self, rotations: &RotationsLocales) -> Vec<(&Maillage, Mat4)> {
+        let mondes = transformations_mondiales(&self.noeuds, rotations);
+        self.sous_maillages
+            .iter()
+            .zip(&self.noeud_par_sous_maillage)
+            .map(|((maillage, _), &indice)| (maillage, mondes[indice]))
+            .collect()
+    }
 }
 
 pub fn analyser(chemin: &Path) -> anyhow::Result<Vec<DonneesSousMaillage>> {
+    Ok(analyser_modele(chemin)?.sous_maillages)
+}
+
+fn analyser_modele(chemin: &Path) -> anyhow::Result<DonneesModele> {
     let (document, buffers, images) =
         gltf::import(chemin).with_context(|| format!("chargement de {}", chemin.display()))?;
 
-    let mut donnees = Vec::new();
+    let mut noeuds = Vec::new();
+    let mut sous_maillages = Vec::new();
     for scene in document.scenes() {
         for noeud in scene.nodes() {
-            explorer_noeud(noeud, Mat4::IDENTITY, &buffers, &images, &mut donnees)?;
+            explorer_noeud(
+                noeud,
+                None,
+                Mat4::IDENTITY,
+                &buffers,
+                &images,
+                &mut noeuds,
+                &mut sous_maillages,
+            )?;
         }
     }
-    Ok(donnees)
+    Ok(DonneesModele {
+        noeuds,
+        sous_maillages,
+    })
 }
 
 fn explorer_noeud(
     noeud: gltf::Node<'_>,
-    parent: Mat4,
+    parent: Option<usize>,
+    parent_monde: Mat4,
     buffers: &[gltf::buffer::Data],
     images: &[gltf::image::Data],
+    noeuds: &mut Vec<NoeudModele>,
     donnees: &mut Vec<DonneesSousMaillage>,
 ) -> anyhow::Result<()> {
-    let locale = parent * Mat4::from_cols_array_2d(&noeud.transform().matrix());
+    let indice = noeuds.len();
+    let locale = Mat4::from_cols_array_2d(&noeud.transform().matrix());
+    let monde = parent_monde * locale;
+    let nom = noeud
+        .name()
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("noeud_{indice}"));
+    noeuds.push(NoeudModele {
+        nom,
+        parent,
+        locale,
+    });
+
     if let Some(mesh) = noeud.mesh() {
         for primitive in mesh.primitives() {
-            donnees.push(lire_primitive(primitive, locale, buffers, images)?);
+            donnees.push(lire_primitive(primitive, monde, indice, buffers, images)?);
         }
     }
     for enfant in noeud.children() {
-        explorer_noeud(enfant, locale, buffers, images, donnees)?;
+        explorer_noeud(
+            enfant,
+            Some(indice),
+            monde,
+            buffers,
+            images,
+            noeuds,
+            donnees,
+        )?;
     }
     Ok(())
+}
+
+fn transformations_mondiales(noeuds: &[NoeudModele], rotations: &RotationsLocales) -> Vec<Mat4> {
+    let mut mondes = vec![None; noeuds.len()];
+    for indice in 0..noeuds.len() {
+        calculer_monde(noeuds, indice, rotations, &mut mondes);
+    }
+    mondes.into_iter().map(Option::unwrap).collect()
+}
+
+fn calculer_monde(
+    noeuds: &[NoeudModele],
+    indice: usize,
+    rotations: &RotationsLocales,
+    mondes: &mut [Option<Mat4>],
+) -> Mat4 {
+    if let Some(monde) = mondes[indice] {
+        return monde;
+    }
+
+    let noeud = &noeuds[indice];
+    let rotation = rotations.get(&noeud.nom).copied().unwrap_or(Mat4::IDENTITY);
+    let locale = noeud.locale * rotation;
+    let monde = match noeud.parent {
+        Some(parent) => calculer_monde(noeuds, parent, rotations, mondes) * locale,
+        None => locale,
+    };
+    mondes[indice] = Some(monde);
+    monde
 }
 
 fn lire_primitive(
     primitive: gltf::mesh::Primitive<'_>,
     locale: Mat4,
+    noeud: usize,
     buffers: &[gltf::buffer::Data],
     images: &[gltf::image::Data],
 ) -> anyhow::Result<DonneesSousMaillage> {
@@ -155,6 +260,7 @@ fn lire_primitive(
         locale,
         image,
         emission,
+        noeud,
     })
 }
 

@@ -1,5 +1,5 @@
 use engine::camera::CameraOrbitale;
-use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf};
+use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf, RotationsLocales};
 use game::scene::Scene;
 use game::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use glam::{Mat4, Vec3};
@@ -75,6 +75,44 @@ fn le_personnage_est_rendu_au_centre_de_l_ecran() {
     assert!(
         visibles > 500,
         "le personnage devrait être visible: {visibles} pixels trouvés"
+    );
+}
+
+fn le_personnage_change_de_pose_avec_les_rotations() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let scene = scene_de_test(&device, &queue, harnais.dispositions());
+    let position = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let monde_joueur = Mat4::from_translation(position - Vec3::Y * DEMI_HAUTEUR_PERSONNAGE);
+    let statiques: Vec<(&Maillage, Mat4)> = scene
+        .joueur
+        .sous_maillages()
+        .iter()
+        .map(|(maillage, locale)| (maillage, monde_joueur * *locale))
+        .collect();
+
+    let mut rotations = RotationsLocales::default();
+    rotations.insert("jambe_gauche".to_owned(), Mat4::from_rotation_x(0.6));
+    rotations.insert("jambe_droit".to_owned(), Mat4::from_rotation_x(-0.6));
+    let animes: Vec<(&Maillage, Mat4)> = scene
+        .joueur
+        .maillages_avec_rotations(&rotations)
+        .into_iter()
+        .map(|(maillage, locale)| (maillage, monde_joueur * locale))
+        .collect();
+
+    let mut camera = CameraOrbitale::nouvelle(position, 3.0);
+    camera.definir_cible(position);
+    let image_statique = harnais.rendre(&device, &queue, &camera, &statiques);
+    let image_animee = harnais.rendre(&device, &queue, &camera, &animes);
+    let differences = image_statique
+        .iter()
+        .zip(&image_animee)
+        .filter(|(a, b)| a != b)
+        .count();
+    assert!(
+        differences > 20,
+        "la rotation des jambes doit modifier le rendu: {differences} octets"
     );
 }
 
@@ -285,6 +323,8 @@ fn la_voiture_affiche_ses_neons_emissifs() {
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
+    le_personnage_change_de_pose_avec_les_rotations();
+    println!("rendu: rotation des pièces — ok");
     le_cube_gltf_est_rendu_avec_sa_couleur_de_base();
     println!("rendu: cube glTF — ok");
     le_modele_texture_affiche_ses_quatre_couleurs();

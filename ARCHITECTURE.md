@@ -37,6 +37,8 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 
 Les dimensions communes du personnage (1,2 m, rayon 0,3 m) sont définies
 dans `game::simulation` pour aligner le modèle, les colliders et la caméra.
+L'animation procédurale vit dans `game::animation`, module pur ; `game::scene`
+compose les rotations locales des nœuds à la frontière visuelle.
 
 ## Modules actuels
 
@@ -48,10 +50,11 @@ dans `game::simulation` pour aligner le modèle, les colliders et la caméra.
 | `engine::graphique::lumiere` | Ambiance lumineuse : ambiant, lune directionnelle, lumières ponctuelles (uniformes GPU) |
 | `engine::graphique::texture` | Images RGBA, chargement PNG custom, groupes de texture + sampler (M3d/M3g) |
 | `engine::graphique::interface` | Interface 2D egui en espace écran : passe de rendu UI par-dessus la 3D, routage des événements (M3c) |
-| `engine::graphique::modele_gltf` | Chargement glTF → maillages + matrices locales + emission des matériaux (le format de fichier ne sort pas d'ici) |
+| `engine::graphique::modele_gltf` | Chargement glTF → arborescence de nœuds, maillages + matrices + emission des matériaux (le format de fichier ne sort pas d'ici) |
 | `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
+| `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation, testable headless (M3j) |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
 | `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance nocturne, quads et options visuel/collision) |
 | `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |
