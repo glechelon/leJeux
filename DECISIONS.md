@@ -574,3 +574,10 @@ incrémentaux était l'édition de liens.
   joueur et des interlocuteurs, origine visuelle et cadrage de caméra sont
   alignés sur le nouveau format. Les bounds mondiaux vérifient pieds à `y=0`
   et hauteur de 1,2 m.
+
+## 2026-12-19 — Rétro M3i : identité des nœuds pour M3j
+
+- Les modèles M3i contiennent des nœuds nommés (`torse`, `tete`, `bras_*`,
+  `jambe_*`), mais `modele_gltf` compose leurs transformations sans
+  conserver cette identité. M3j devra adapter le chargeur et la scène pour
+  animer les pièces rigides ; les matrices aplaties ne suffiront pas.
