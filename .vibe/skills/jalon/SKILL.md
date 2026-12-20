@@ -71,6 +71,11 @@ Un script exécute la checklist complète et rend un verdict :
 - Si des modèles externes sont remplacés, inclure licences, bounds et
   validation visuelle dans le périmètre, y compris lors d'une génération
   déléguée à un agent.
+- Pour des pièces rigides, vérifier aussi les **noms des nœuds** : le
+  chargeur Rust peut aplatir les transformations et perdre leur identité,
+  ce qui bloquera l'animation procédurale.
+- Si la hauteur d'un personnage change, centraliser les dimensions dans
+  `game::simulation` et aligner modèle, colliders, caméra et tests.
 
 ## Workflow PR (depuis M3f)
 

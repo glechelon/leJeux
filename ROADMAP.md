@@ -76,7 +76,7 @@ dans le pipeline WGSL, décodage d'image pour les textures référencées.
 Affichage correct des `base_color_factor` par matériau (multiplication avec
 la texture). Sources d'assets : modèles stylisés gratuits (Kenney,
 Quaternius…) pour valider le pipeline, puis **production custom scriptée**
-(Blender headless via scripts Python versionnés dans le dépôt) — modèle
+(scripts Python versionnés dans `outillage/`, sans dépendance externe) — modèle
 itératif : script → vérification visuelle utilisateur → ajustement.
 **Critère :** un modèle multi-matériaux non cubique (ex. un PNJ ou une
 lampe) s'affiche fidèlement, test de rendu offscreen.
