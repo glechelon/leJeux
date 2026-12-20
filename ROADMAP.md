@@ -189,7 +189,7 @@ et un idle au repos, vérifié visuellement.
 **Vérifié en conditions réelles :** marche et orientation du joueur, idle du
 joueur, du PNJ et du rebelle validés visuellement par l'utilisateur. Le
 chargeur conserve l'arborescence des nœuds et applique les rotations locales.
-Suite : 15 TU engine, 24 TU game, 10 scénarios cucumber et 6 rendus
+Suite : 15 TU engine, 25 TU game, 10 scénarios cucumber et 6 rendus
 offscreen — tous verts, clippy/fmt sans avertissement.
 
 ## M4 — Capture, transition + scène solarpunk
