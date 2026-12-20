@@ -77,6 +77,15 @@ Un script exécute la checklist complète et rend un verdict :
 - Si la hauteur d'un personnage change, centraliser les dimensions dans
   `game::simulation` et aligner modèle, colliders, caméra et tests.
 
+## Animation de pièces rigides
+
+- Conserver les noms, parents et transformations locales des nœuds ; tester
+  la hiérarchie et le rendu d'une pose, pas seulement la compilation.
+- Piloter la marche par la vitesse horizontale réelle après collision et
+  conserver un état d'animation par personnage dans la scène.
+- Ajouter un test headless de poussée contre un obstacle : la vitesse
+  horizontale doit être quasi nulle.
+
 ## Workflow PR (depuis M3f)
 
 - Chaque jalon : branche de feature depuis `main`, commits, puis

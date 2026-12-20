@@ -252,6 +252,28 @@ fn le_trottoir_ne_souleve_pas_le_personnage() {
 }
 
 #[test]
+fn la_poussee_contre_un_mur_annule_la_vitesse_horizontale() {
+    let mut monde = monde_neuf();
+    monde.teleporter_joueur(Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, -9.5));
+    monde.azimut_camera = 0.0;
+    let entrees = Entrees {
+        avancer: true,
+        ..Default::default()
+    };
+    for _ in 0..180 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+
+    let position = monde.position_joueur();
+    assert!(position.z < -10.0, "le joueur doit atteindre le mur");
+    assert!(position.z > -10.6, "le joueur ne doit pas traverser le mur");
+    assert!(
+        monde.vitesse_horizontale_joueur().length() < 0.05,
+        "la vitesse horizontale doit être quasi nulle contre le mur"
+    );
+}
+
+#[test]
 fn les_extremites_de_rue_sont_bloquees() {
     let mut monde = monde_neuf();
     for (depart, azimut, sens) in [
