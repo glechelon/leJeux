@@ -628,3 +628,11 @@ incrémentaux était l'édition de liens.
   du RON alimente le soleil et l'éclairage directionnel.
 - La direction solaire de la prairie est abaissée pour rester visible avec la
   caméra orbitale. Jour et soleil sont validés visuellement par l'utilisateur.
+
+## 2026-12-26 — M4a : astre générique pour soleil et lune
+
+- `lune_direction` et `lune_couleur` deviennent `astre_direction` et
+  `astre_couleur` dans le RON, la simulation et les shaders. Les anciens noms
+  restent acceptés par alias serde pour ne pas casser les scènes existantes.
+- Les uniforms internes utilisent `direction_astre` et `couleur_astre`, afin de
+  couvrir aussi bien le soleil diurne que la lune nocturne.

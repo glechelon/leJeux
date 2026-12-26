@@ -204,9 +204,9 @@ visible en jeu.
 déplacements du rebelle, capture, fondu et arrivée dans la **prairie
 minimale de jour avec soleil** validés visuellement par l'utilisateur. La
 prairie est volontairement vide visuellement, avec collisions invisibles aux
-bords ; M4b enrichira le solarpunk. Suite : 15 TU engine, 31 TU game, 11
-scénarios cucumber et 8 rendus
-offscreen — tous verts, clippy/fmt sans avertissement.
+bords ; M4b enrichira le solarpunk. Suite : 15 TU engine, 32 TU game, 11
+scénarios cucumber et 8 rendus offscreen — tous verts, clippy/fmt sans
+avertissement.
 
 ### M4a-bis — Contrôles tank/strafe et caméra ⬜
 Après M4a, avant M4b :

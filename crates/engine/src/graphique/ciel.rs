@@ -16,7 +16,7 @@ const SHADERS: &str = r#"
 struct UniformesCiel {
     inverse_vue_projection: mat4x4<f32>,
     jour: f32,
-    direction_soleil: vec4<f32>,
+    direction_astre: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> ciel: UniformesCiel;
 
@@ -74,7 +74,7 @@ fn etoiles(direction: vec3<f32>) -> vec3<f32> {
 }
 
 fn soleil(direction: vec3<f32>) -> vec3<f32> {
-    let distance = length(direction - normalize(ciel.direction_soleil.xyz));
+    let distance = length(direction - normalize(ciel.direction_astre.xyz));
     let rayon = max(fwidth(distance) * 1.5, 0.025);
     let disque = 1.0 - smoothstep(rayon, rayon * 1.5, distance);
     let halo = (1.0 - smoothstep(rayon * 1.5, rayon * 6.0, distance)) * 0.18;
@@ -117,7 +117,7 @@ struct UniformesCiel {
     inverse_vue_projection: [[f32; 4]; 4],
     jour: f32,
     _remplissage: [f32; 3],
-    direction_soleil: [f32; 4],
+    direction_astre: [f32; 4],
 }
 
 pub(crate) struct Ciel {
@@ -139,7 +139,7 @@ impl Ciel {
                 inverse_vue_projection: glam::Mat4::IDENTITY.to_cols_array_2d(),
                 jour: 0.0,
                 _remplissage: [0.0; 3],
-                direction_soleil: [0.0, 1.0, 0.0, 1.0],
+                direction_astre: [0.0, 1.0, 0.0, 1.0],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -226,17 +226,17 @@ impl Ciel {
         camera: &CameraOrbitale,
         ratio: f32,
         jour: bool,
-        direction_soleil: [f32; 3],
+        direction_astre: [f32; 3],
     ) {
         let vue_projection = camera.matrice_projection(ratio) * camera.matrice_vue();
         let uniformes = UniformesCiel {
             inverse_vue_projection: vue_projection.inverse().to_cols_array_2d(),
             jour: if jour { 1.0 } else { 0.0 },
             _remplissage: [0.0; 3],
-            direction_soleil: [
-                direction_soleil[0],
-                direction_soleil[1],
-                direction_soleil[2],
+            direction_astre: [
+                direction_astre[0],
+                direction_astre[1],
+                direction_astre[2],
                 1.0,
             ],
         };

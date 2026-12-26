@@ -86,12 +86,12 @@ impl HarnaisOffscreen {
             );
         }
         let jour = ambiance.map(|ambiance| ambiance.jour).unwrap_or(false);
-        let direction_soleil = ambiance
-            .map(|ambiance| ambiance.direction_lune)
+        let direction_astre = ambiance
+            .map(|ambiance| ambiance.direction_astre)
             .unwrap_or([0.0, 1.0, 0.0]);
         if avec_ciel {
             self.ciel
-                .definir_camera(queue, camera, ratio, jour, direction_soleil);
+                .definir_camera(queue, camera, ratio, jour, direction_astre);
         }
         for (maillage, modele) in maillages {
             maillage.definir_modele(queue, *modele);

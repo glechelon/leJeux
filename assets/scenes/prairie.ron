@@ -13,8 +13,8 @@ Scene(
     ],
     ambiance: Ambiance(
         ambiant: (0.55, 0.65, 0.45),
-        lune_direction: (0.5, 0.2, 0.3),
-        lune_couleur: (1.0, 0.95, 0.75),
+        astre_direction: (0.5, 0.2, 0.3),
+        astre_couleur: (1.0, 0.95, 0.75),
         jour: true,
     ),
     devantures: [],

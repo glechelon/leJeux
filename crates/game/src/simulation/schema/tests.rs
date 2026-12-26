@@ -146,3 +146,13 @@ fn la_ruelle_varie_ses_textures_et_ses_modeles() {
         .expect("câbles placés");
     assert!(cables.demi_dimensions_collision.is_none());
 }
+
+#[test]
+fn les_anciens_noms_d_astre_sont_acceptes() {
+    let texte = SceneDonnees::embarquee()
+        .replace("astre_direction", "lune_direction")
+        .replace("astre_couleur", "lune_couleur");
+    let scene = SceneDonnees::analyser(&texte).expect("anciens noms RON");
+    assert_eq!(scene.ambiance.astre_direction, Vec3::new(0.5, 1.0, 0.3));
+    assert_eq!(scene.ambiance.astre_couleur, Vec3::new(0.35, 0.4, 0.6));
+}

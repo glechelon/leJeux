@@ -23,7 +23,7 @@ pub struct ContexteGraphique {
     groupe_lumiere: wgpu::BindGroup,
     ciel: Ciel,
     jour_ciel: bool,
-    direction_soleil: [f32; 3],
+    direction_astre: [f32; 3],
     contours: Contours,
     dispositions: Dispositions,
     fenetre: Arc<Window>,
@@ -51,7 +51,7 @@ impl ContexteGraphique {
             groupe_lumiere: ressources.groupe_lumiere,
             ciel,
             jour_ciel: false,
-            direction_soleil: [0.0, 1.0, 0.0],
+            direction_astre: [0.0, 1.0, 0.0],
             contours,
             dispositions: ressources.dispositions,
             interface: Some(interface),
@@ -66,7 +66,7 @@ impl ContexteGraphique {
 
     pub fn definir_ambiance(&mut self, ambiance: &Ambiance) {
         self.jour_ciel = ambiance.jour;
-        self.direction_soleil = ambiance.direction_lune;
+        self.direction_astre = ambiance.direction_astre;
         self.queue.write_buffer(
             &self.uniformes_lumiere,
             0,
@@ -113,7 +113,7 @@ impl ContexteGraphique {
             camera,
             ratio,
             self.jour_ciel,
-            self.direction_soleil,
+            self.direction_astre,
         );
         for (maillage, modele) in maillages {
             maillage.definir_modele(&self.queue, *modele);

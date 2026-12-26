@@ -73,12 +73,12 @@ quatre groupes de bindings :
 | `0` | Matrices de vue et de projection de la caméra |
 | `1` | Matrice du modèle et indicateurs d'émission/contour |
 | `2` | Texture couleur et sampler |
-| `3` | Ambiance : lumière ambiante, lune et jusqu'à 8 lumières ponctuelles |
+| `3` | Ambiance : lumière ambiante, astre directionnel et jusqu'à 8 lumières ponctuelles |
 
 Le ciel est un triangle plein écran dessiné en premier, sans écriture de
 profondeur. Son shader reconstruit la direction du rayon de vue pour générer
 un dégradé jour/nuit, les étoiles la nuit et un soleil procédural le jour.
-L'ambiance RON `jour` choisit le régime ; `lune_direction` alimente aussi le
+L'ambiance RON `jour` choisit le régime ; `astre_direction` alimente aussi le
 soleil. Les devantures utilisent
 l'émission pour afficher leurs zones lumineuses sans éclairage ; les autres
 maillages sont illuminés par l'ambiance et les néons.
@@ -178,7 +178,7 @@ Détails pratiques :
 
 - Dimensions RON en **demi-dimensions**, angles en degrés.
 - `Ambiance` accepte `jour: true` pour le ciel de jour ; la valeur par défaut
-  est `false`. La direction `lune_direction` sert aussi au soleil.
+  est `false`. La direction `astre_direction` sert aussi au soleil.
 - `Sol` et `Boite` acceptent `texture: Some(...)` ; `Boite` permet aussi
   `collision: false` (trottoir visuel) ou `visuel: false` (collider invisible).
 - Assets résolus **depuis l'exe** : `assets/` à côté de l'exécutable (ou
