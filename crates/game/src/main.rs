@@ -20,7 +20,7 @@ fn main() {
         .expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
-        "Le Jeux — M3j",
+        "Le Jeux — M4a",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             let scene = scene.get_or_insert_with(|| {
@@ -50,6 +50,7 @@ fn main() {
             if entrees.interagir {
                 monde.interagir();
             }
+            scene.synchroniser_interlocuteurs(&monde.etats_interlocuteurs());
 
             camera.definir_cible(
                 monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75),
@@ -102,6 +103,9 @@ fn main() {
                                     });
                             });
                     }
+                    if monde.capture_demandee() {
+                        afficher_capture(ctx);
+                    }
                 }),
             );
         }),
@@ -127,6 +131,19 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     } else {
         COULEUR_REBELLE_UI
     }
+}
+
+fn afficher_capture(ctx: &egui::Context) {
+    egui::Area::new(egui::Id::new("capture"))
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            ui.label(
+                egui::RichText::new("Tu es capturé !")
+                    .color(egui::Color32::WHITE)
+                    .strong()
+                    .size(32.0),
+            );
+        });
 }
 
 fn cadre_texte(ui: &mut egui::Ui, texte: &str, couleur: egui::Color32) {

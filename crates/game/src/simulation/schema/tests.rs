@@ -67,6 +67,33 @@ fn la_ruelle_texturee_a_ses_limites_invisibles() {
 }
 
 #[test]
+fn la_sequence_du_rebelle_est_declaree() {
+    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let rebelle = scene
+        .interlocuteurs
+        .iter()
+        .find(|i| i.nom == "Rebelle")
+        .expect("rebelle présent");
+    assert_eq!(
+        rebelle.etapes.len(),
+        2,
+        "deux étapes après le dialogue initial"
+    );
+    assert!(
+        !rebelle.etapes[0].capture,
+        "la première étape ne capture pas"
+    );
+    assert!(
+        rebelle.etapes[1].capture,
+        "la dernière étape capture le joueur"
+    );
+    assert!(
+        rebelle.etapes.iter().all(|e| !e.repliques.is_empty()),
+        "chaque étape a ses répliques"
+    );
+}
+
+#[test]
 fn la_ruelle_varie_ses_textures_et_ses_modeles() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
     for texture in [

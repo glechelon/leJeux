@@ -105,14 +105,46 @@ fn le_personnage_change_de_pose_avec_les_rotations() {
     camera.definir_cible(position);
     let image_statique = harnais.rendre(&device, &queue, &camera, &statiques);
     let image_animee = harnais.rendre(&device, &queue, &camera, &animes);
-    let differences = image_statique
-        .iter()
-        .zip(&image_animee)
-        .filter(|(a, b)| a != b)
-        .count();
+    let differences = compter_octets_differents(&image_statique, &image_animee);
     assert!(
         differences > 20,
         "la rotation des jambes doit modifier le rendu: {differences} octets"
+    );
+}
+
+fn le_rebelle_change_de_position_visuellement() {
+    use game::simulation::schema::SceneDonnees;
+
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let mut scene = scene_de_test(&device, &queue, harnais.dispositions());
+    let donnees = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let etats_initiaux: Vec<(Vec3, f32)> = donnees
+        .interlocuteurs
+        .iter()
+        .filter(|i| i.modele.is_some())
+        .map(|i| (i.position, i.rotation_y))
+        .collect();
+    let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let cible = Vec3::new(-1.2, 0.6, -3.5);
+    let mut camera = CameraOrbitale::nouvelle(cible, 3.0);
+    camera.definir_cible(cible);
+    let image_avant = harnais.rendre(&device, &queue, &camera, &scene.maillages(position_joueur));
+
+    let mut etats_deplaces = etats_initiaux;
+    let rebelle = etats_deplaces
+        .iter_mut()
+        .find(|(position, _)| *position == Vec3::new(-1.2, 0.0, -3.5))
+        .expect("rebelle visuel initial");
+    rebelle.0 = Vec3::new(2.5, 0.0, -6.5);
+    rebelle.1 = -45.0_f32.to_radians();
+    scene.synchroniser_interlocuteurs(&etats_deplaces);
+    let image_apres = harnais.rendre(&device, &queue, &camera, &scene.maillages(position_joueur));
+
+    let differences = compter_octets_differents(&image_avant, &image_apres);
+    assert!(
+        differences > 20,
+        "le déplacement du rebelle doit modifier le rendu: {differences} octets"
     );
 }
 
@@ -164,6 +196,10 @@ fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
         "le cel-shading devrait limiter la palette: {} couleurs",
         palette.len()
     );
+}
+
+fn compter_octets_differents(image_a: &[u8], image_b: &[u8]) -> usize {
+    image_a.iter().zip(image_b).filter(|(a, b)| a != b).count()
 }
 
 fn pixels_correspondants(image: &[u8], predicate: impl Fn([u8; 4]) -> bool) -> usize {
@@ -325,6 +361,8 @@ fn main() {
     println!("rendu: personnage au centre — ok");
     le_personnage_change_de_pose_avec_les_rotations();
     println!("rendu: rotation des pièces — ok");
+    le_rebelle_change_de_position_visuellement();
+    println!("rendu: déplacement du rebelle — ok");
     le_cube_gltf_est_rendu_avec_sa_couleur_de_base();
     println!("rendu: cube glTF — ok");
     le_modele_texture_affiche_ses_quatre_couleurs();

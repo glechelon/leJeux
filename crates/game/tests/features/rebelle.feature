@@ -20,3 +20,15 @@ Fonctionnalité: Contact avec le rebelle
     Quand il se téléporte à côté du rebelle
     Et il appuie sur E
     Alors la réplique « Tu veux du travail ? Reste à ma portée. » s'affiche
+
+  Scénario: Trois dialogues avec le rebelle puis capture du joueur
+    Étant donné un personnage au point de départ
+    Quand il se téléporte à côté du rebelle
+    Et il appuie sur E 4 fois
+    Alors le rebelle s'est déplacé
+    Quand il se téléporte à côté du rebelle
+    Et il appuie sur E 3 fois
+    Alors le rebelle s'est encore déplacé
+    Quand il se téléporte à côté du rebelle
+    Et il appuie sur E 3 fois
+    Alors le joueur est capturé

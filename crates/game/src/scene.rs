@@ -179,6 +179,15 @@ impl Scene {
         }
     }
 
+    pub fn synchroniser_interlocuteurs(&mut self, etats: &[(Vec3, f32)]) {
+        if self.interlocuteurs.len() != etats.len() {
+            return;
+        }
+        for ((_, monde), (position, rotation_y)) in self.interlocuteurs.iter_mut().zip(etats) {
+            *monde = Mat4::from_translation(*position) * Mat4::from_rotation_y(*rotation_y);
+        }
+    }
+
     pub fn maillages(&self, position_joueur: Vec3) -> Vec<(&Maillage, Mat4)> {
         let monde_joueur =
             Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR_PERSONNAGE)

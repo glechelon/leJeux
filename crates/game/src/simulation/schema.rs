@@ -1,6 +1,7 @@
 use super::{DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE};
 use anyhow::Context;
 use glam::Vec3;
+use rapier3d::dynamics::RigidBodyHandle;
 use rapier3d::pipeline::PhysicsWorld;
 use rapier3d::prelude::{ColliderBuilder, RigidBodyBuilder};
 use serde::Deserialize;
@@ -90,6 +91,18 @@ struct DonneesModele {
 }
 
 #[derive(Deserialize)]
+#[serde(rename = "EtapeInterlocuteur", deny_unknown_fields)]
+struct DonneesEtapeInterlocuteur {
+    position: [f32; 3],
+    #[serde(default)]
+    rotation_y_degres: f32,
+    #[serde(default)]
+    repliques: Vec<String>,
+    #[serde(default)]
+    capture: bool,
+}
+
+#[derive(Deserialize)]
 #[serde(rename = "Interlocuteur", deny_unknown_fields)]
 struct DonneesInterlocuteur {
     nom: String,
@@ -99,6 +112,8 @@ struct DonneesInterlocuteur {
     modele: Option<String>,
     #[serde(default)]
     repliques: Vec<String>,
+    #[serde(default)]
+    etapes: Vec<DonneesEtapeInterlocuteur>,
 }
 
 #[derive(Clone)]
@@ -124,12 +139,20 @@ pub struct ModeleScene {
     pub demi_dimensions_collision: Option<Vec3>,
 }
 
+pub struct EtapeInterlocuteurScene {
+    pub position: Vec3,
+    pub rotation_y: f32,
+    pub repliques: Vec<String>,
+    pub capture: bool,
+}
+
 pub struct InterlocuteurScene {
     pub nom: String,
     pub position: Vec3,
     pub rotation_y: f32,
     pub modele: Option<String>,
     pub repliques: Vec<String>,
+    pub etapes: Vec<EtapeInterlocuteurScene>,
 }
 
 pub struct AmbianceScene {
@@ -221,6 +244,16 @@ impl SceneDonnees {
                     rotation_y: i.rotation_y_degres.to_radians(),
                     modele: i.modele.clone(),
                     repliques: i.repliques.clone(),
+                    etapes: i
+                        .etapes
+                        .iter()
+                        .map(|e| EtapeInterlocuteurScene {
+                            position: e.position.into(),
+                            rotation_y: e.rotation_y_degres.to_radians(),
+                            repliques: e.repliques.clone(),
+                            capture: e.capture,
+                        })
+                        .collect(),
                 })
                 .collect(),
         })
@@ -247,7 +280,7 @@ impl Boite {
     }
 }
 
-pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
+pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) -> Vec<RigidBodyHandle> {
     let corps_sol = physique.bodies.insert(
         RigidBodyBuilder::fixed()
             .translation(Vec3::new(0.0, -scene.sol.demi_dimensions.y, 0.0))
@@ -264,25 +297,31 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) {
     );
 
     for boite in scene.boites_avec_collision() {
-        ajouter_cuboid_fixe(physique, boite.centre, boite.demi_dimensions);
+        ajouter_collider_cuboide_fixe(physique, boite.centre, boite.demi_dimensions);
     }
 
     for modele in &scene.modeles {
         if let Some(demi_dimensions) = modele.demi_dimensions_collision {
-            ajouter_cuboid_fixe(physique, modele.position, demi_dimensions);
+            ajouter_collider_cuboide_fixe(physique, modele.position, demi_dimensions);
         }
     }
 
+    let mut corps_interlocuteurs = Vec::new();
     for interlocuteur in &scene.interlocuteurs {
-        ajouter_cuboid_fixe(
+        corps_interlocuteurs.push(ajouter_collider_cuboide_fixe(
             physique,
             interlocuteur.position + Vec3::Y * DEMI_HAUTEUR_PERSONNAGE,
             Vec3::new(RAYON_PERSONNAGE, DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE),
-        );
+        ));
     }
+    corps_interlocuteurs
 }
 
-fn ajouter_cuboid_fixe(physique: &mut PhysicsWorld, centre: Vec3, demi_dimensions: Vec3) {
+fn ajouter_collider_cuboide_fixe(
+    physique: &mut PhysicsWorld,
+    centre: Vec3,
+    demi_dimensions: Vec3,
+) -> RigidBodyHandle {
     let corps = physique
         .bodies
         .insert(RigidBodyBuilder::fixed().translation(centre).build());
@@ -291,6 +330,7 @@ fn ajouter_cuboid_fixe(physique: &mut PhysicsWorld, centre: Vec3, demi_dimension
         corps,
         &mut physique.bodies,
     );
+    corps
 }
 
 impl SceneDonnees {
