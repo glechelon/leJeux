@@ -196,9 +196,20 @@ fn teleporte_pres_du_pnj(monde_jeu: &mut MondeJeu) {
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
+fn appuyer_sur_e(monde_jeu: &mut MondeJeu, fois: u32) {
+    for _ in 0..fois {
+        monde_jeu.monde().interagir();
+    }
+}
+
 #[when("il appuie sur E")]
 fn appuie_sur_e(monde_jeu: &mut MondeJeu) {
-    monde_jeu.monde().interagir();
+    appuyer_sur_e(monde_jeu, 1);
+}
+
+#[when(regex = r"il appuie sur E (\d+) fois")]
+fn appuie_sur_e_fois(monde_jeu: &mut MondeJeu, fois: u32) {
+    appuyer_sur_e(monde_jeu, fois);
 }
 
 #[when("il s'éloigne du PNJ")]

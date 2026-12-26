@@ -105,11 +105,7 @@ fn le_personnage_change_de_pose_avec_les_rotations() {
     camera.definir_cible(position);
     let image_statique = harnais.rendre(&device, &queue, &camera, &statiques);
     let image_animee = harnais.rendre(&device, &queue, &camera, &animes);
-    let differences = image_statique
-        .iter()
-        .zip(&image_animee)
-        .filter(|(a, b)| a != b)
-        .count();
+    let differences = compter_octets_differents(&image_statique, &image_animee);
     assert!(
         differences > 20,
         "la rotation des jambes doit modifier le rendu: {differences} octets"
@@ -145,11 +141,7 @@ fn le_rebelle_change_de_position_visuellement() {
     scene.synchroniser_interlocuteurs(&etats_deplaces);
     let image_apres = harnais.rendre(&device, &queue, &camera, &scene.maillages(position_joueur));
 
-    let differences = image_avant
-        .iter()
-        .zip(&image_apres)
-        .filter(|(a, b)| a != b)
-        .count();
+    let differences = compter_octets_differents(&image_avant, &image_apres);
     assert!(
         differences > 20,
         "le déplacement du rebelle doit modifier le rendu: {differences} octets"
@@ -204,6 +196,10 @@ fn le_cube_gltf_est_rendu_avec_sa_couleur_de_base() {
         "le cel-shading devrait limiter la palette: {} couleurs",
         palette.len()
     );
+}
+
+fn compter_octets_differents(image_a: &[u8], image_b: &[u8]) -> usize {
+    image_a.iter().zip(image_b).filter(|(a, b)| a != b).count()
 }
 
 fn pixels_correspondants(image: &[u8], predicate: impl Fn([u8; 4]) -> bool) -> usize {

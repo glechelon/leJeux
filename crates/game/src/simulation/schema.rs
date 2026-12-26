@@ -297,18 +297,18 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) -> Vec
     );
 
     for boite in scene.boites_avec_collision() {
-        ajouter_cuboid_fixe(physique, boite.centre, boite.demi_dimensions);
+        ajouter_collider_cuboide_fixe(physique, boite.centre, boite.demi_dimensions);
     }
 
     for modele in &scene.modeles {
         if let Some(demi_dimensions) = modele.demi_dimensions_collision {
-            ajouter_cuboid_fixe(physique, modele.position, demi_dimensions);
+            ajouter_collider_cuboide_fixe(physique, modele.position, demi_dimensions);
         }
     }
 
     let mut corps_interlocuteurs = Vec::new();
     for interlocuteur in &scene.interlocuteurs {
-        corps_interlocuteurs.push(ajouter_cuboid_fixe(
+        corps_interlocuteurs.push(ajouter_collider_cuboide_fixe(
             physique,
             interlocuteur.position + Vec3::Y * DEMI_HAUTEUR_PERSONNAGE,
             Vec3::new(RAYON_PERSONNAGE, DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE),
@@ -317,7 +317,7 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) -> Vec
     corps_interlocuteurs
 }
 
-fn ajouter_cuboid_fixe(
+fn ajouter_collider_cuboide_fixe(
     physique: &mut PhysicsWorld,
     centre: Vec3,
     demi_dimensions: Vec3,

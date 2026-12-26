@@ -104,16 +104,7 @@ fn main() {
                             });
                     }
                     if monde.capture_demandee() {
-                        egui::Area::new(egui::Id::new("capture"))
-                            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-                            .show(ctx, |ui| {
-                                ui.label(
-                                    egui::RichText::new("Tu es capturé !")
-                                        .color(egui::Color32::WHITE)
-                                        .strong()
-                                        .size(32.0),
-                                );
-                            });
+                        afficher_capture(ctx);
                     }
                 }),
             );
@@ -140,6 +131,19 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     } else {
         COULEUR_REBELLE_UI
     }
+}
+
+fn afficher_capture(ctx: &egui::Context) {
+    egui::Area::new(egui::Id::new("capture"))
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            ui.label(
+                egui::RichText::new("Tu es capturé !")
+                    .color(egui::Color32::WHITE)
+                    .strong()
+                    .size(32.0),
+            );
+        });
 }
 
 fn cadre_texte(ui: &mut egui::Ui, texte: &str, couleur: egui::Color32) {

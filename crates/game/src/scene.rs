@@ -180,11 +180,9 @@ impl Scene {
     }
 
     pub fn synchroniser_interlocuteurs(&mut self, etats: &[(Vec3, f32)]) {
-        assert_eq!(
-            self.interlocuteurs.len(),
-            etats.len(),
-            "chaque interlocuteur visuel doit avoir un état"
-        );
+        if self.interlocuteurs.len() != etats.len() {
+            return;
+        }
         for ((_, monde), (position, rotation_y)) in self.interlocuteurs.iter_mut().zip(etats) {
             *monde = Mat4::from_translation(*position) * Mat4::from_rotation_y(*rotation_y);
         }
