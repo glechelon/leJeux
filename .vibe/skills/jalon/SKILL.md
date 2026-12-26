@@ -50,6 +50,18 @@ Un script exécute la checklist complète et rend un verdict :
 - Pour une conversion visuelle complète, proposer un jalon intermédiaire dédié
   plutôt que d'étendre le jalon en cours sans validation intermédiaire.
 
+## Séquences de dialogue et téléportation
+
+- Déclarer les étapes dans la scène RON lorsque le contenu le permet, en
+  conservant la compatibilité avec les interlocuteurs sans séquence.
+- À chaque fin de dialogue, vérifier dans la simulation pure la transition
+  d'étape ou la capture, puis synchroniser position, rotation, collider Rapier
+  et transformation visuelle.
+- Couvrir chaque étape avec un test headless ou Cucumber et ajouter un test
+  offscreen après déplacement ; ne pas valider sur le seul texte affiché.
+- Traiter le fondu au noir et le changement de localisation comme une étape
+  distincte, avec validation avant implémentation.
+
 ## Post-traitement et cibles multiples
 
 - Si la passe 3D utilise plusieurs attachments couleur (couleur + normales),

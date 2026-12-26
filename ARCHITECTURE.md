@@ -41,6 +41,8 @@ L'animation procédurale vit dans `game::animation`, module pur ; `game::scene`
 compose les rotations locales des nœuds à la frontière visuelle. Les séquences
 de dialogue peuvent déplacer les interlocuteurs : la simulation expose leurs
 positions et rotations, synchronisées avec la scène et les colliders (M4a).
+`game::transition` est une machine à états pure pour le fondu et le changement
+de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maximale.
 
 ## Modules actuels
 
@@ -60,6 +62,7 @@ positions et rotations, synchronisées avec la scène et les colliders (M4a).
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
 | `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance nocturne, quads et options visuel/collision) |
 | `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |
+| `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |
 | `assets/` | Fichiers de ressources (glTF, textures PNG générées par scripts dans `outillage/`), hors crates |
 
 Ce tableau est mis à jour à chaque jalon.

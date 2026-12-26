@@ -194,18 +194,31 @@ offscreen — tous verts, clippy/fmt sans avertissement.
 
 ## M4 — Capture, transition + scène solarpunk
 
-### M4a — Capture et transition ⬜
+### M4a — Capture et transition ✅ *(terminé 2026-12-26)*
 Scénario simple validé : le dialogue avec le rebelle mène à la **capture
 du joueur** → **fondu au noir** → **changement de localisation**.
-S'appuie sur l'existant (dialogue M3e, scènes chargées depuis le RON) ;
-il manque le fondu et le changement de scène.
+S'appuie sur l'existant (dialogue M3e, scènes chargées depuis le RON).
 **Critère :** enchaînement dialogue → capture → fondu → nouvelle scène
 visible en jeu.
-**Progression validée :** trois dialogues dans la ruelle avec deux
-déplacements du rebelle, synchronisation visuelle/physique et capture.
-Suite : 15 TU engine, 28 TU game, 11 scénarios cucumber et 7 rendus
-offscreen — tous verts. Reste à implémenter le fondu et le changement de
-localisation ; M4a n'est pas encore clôturé.
+**Vérifié en conditions réelles :** trois dialogues dans la ruelle avec deux
+déplacements du rebelle, capture, fondu et arrivée dans la **prairie
+minimale** validés visuellement par l'utilisateur. La prairie est volontairement
+vide visuellement, avec collisions invisibles aux bords ; M4b enrichira le
+solarpunk. Suite : 15 TU engine, 31 TU game, 11 scénarios cucumber et 8 rendus
+offscreen — tous verts, clippy/fmt sans avertissement.
+
+### M4a-bis — Contrôles tank/strafe et caméra ⬜
+Après M4a, avant M4b :
+- Z/S avancent ou reculent relativement au personnage ; A/D tournent en tank
+  à l'appui simple.
+- Un double tap sur A/D active temporairement le strafing latéral.
+- La caméra se replace automatiquement derrière le personnage, tout en
+  conservant l'orbite souris et le zoom manuels.
+- La position de la caméra est bornée à l'intérieur du monde.
+- Le culling des faces arrière et la lisibilité globale du décor restent dans
+  un jalon visuel dédié.
+**Critère :** contrôles et caméra validés visuellement, tests unitaires,
+Cucumber et offscreen verts.
 
 ### M4b — Scène solarpunk + démo de bout en bout ⬜
 Petit environnement solarpunk explorable, cohérent avec l'arc
