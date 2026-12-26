@@ -77,7 +77,9 @@ quatre groupes de bindings :
 
 Le ciel est un triangle plein écran dessiné en premier, sans écriture de
 profondeur. Son shader reconstruit la direction du rayon de vue pour générer
-le dégradé nocturne et les étoiles procéduralement. Les devantures utilisent
+un dégradé jour/nuit, les étoiles la nuit et un soleil procédural le jour.
+L'ambiance RON `jour` choisit le régime ; `lune_direction` alimente aussi le
+soleil. Les devantures utilisent
 l'émission pour afficher leurs zones lumineuses sans éclairage ; les autres
 maillages sont illuminés par l'ambiance et les néons.
 
@@ -156,7 +158,8 @@ La scène tient en **deux types de fichiers qui se répondent** :
   **physique** : une position changée dans le RON déplace le modèle à
   l'écran ET son collider.
 - **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
-  prairie verte vide, avec collisions invisibles aux bords. M4b l'enrichira.
+  prairie verte vide en pleine journée avec soleil procédural, et collisions
+  invisibles aux bords. M4b l'enrichira.
 - **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au
   chargement, le moteur (`gltf`) compose la hiérarchie de nœuds
   (transformations), lit les matériaux (couleurs plates ou textures image)
@@ -174,6 +177,8 @@ flowchart LR
 Détails pratiques :
 
 - Dimensions RON en **demi-dimensions**, angles en degrés.
+- `Ambiance` accepte `jour: true` pour le ciel de jour ; la valeur par défaut
+  est `false`. La direction `lune_direction` sert aussi au soleil.
 - `Sol` et `Boite` acceptent `texture: Some(...)` ; `Boite` permet aussi
   `collision: false` (trottoir visuel) ou `visuel: false` (collider invisible).
 - Assets résolus **depuis l'exe** : `assets/` à côté de l'exécutable (ou

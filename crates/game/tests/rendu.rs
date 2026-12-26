@@ -383,6 +383,37 @@ fn la_prairie_est_rendue() {
         verts > 100,
         "le sol de prairie devrait être vert: {verts} pixels"
     );
+
+    let bande_ciel = &image[..640 * 60 * 4];
+    let pixels_jour = bande_ciel
+        .chunks_exact(4)
+        .filter(|p| p[3] == 255 && p[2] > p[0].saturating_add(30) && p[2] > 120)
+        .count();
+    assert!(
+        pixels_jour > 200,
+        "le ciel de prairie devrait être bleu: {pixels_jour} pixels"
+    );
+
+    let direction_soleil = Vec3::new(0.5, 0.2, 0.3).normalize();
+    let azimut_soleil = (-direction_soleil.x).atan2(-direction_soleil.z);
+    let mut camera_soleil = CameraOrbitale::nouvelle(position, 4.0);
+    camera_soleil.definir_cible(position);
+    camera_soleil.orbiter(azimut_soleil - 0.8, 0.08 - 0.6);
+    let image_soleil = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera_soleil,
+        &scene.maillages(position),
+        scene.ambiance(),
+    );
+    let bande_soleil = &image_soleil[..640 * 180 * 4];
+    let pixels_soleil = pixels_correspondants(bande_soleil, |p| {
+        p[3] == 255 && p[0] > 180 && p[1] > 120 && p[2] < 150 && p[0] > p[2].saturating_add(60)
+    });
+    assert!(
+        pixels_soleil > 10,
+        "le soleil devrait être visible: {pixels_soleil} pixels chauds"
+    );
 }
 
 fn main() {
@@ -401,5 +432,5 @@ fn main() {
     le_ciel_etoile_et_les_neons_sont_rendus();
     println!("rendu: ciel étoilé et néons — ok");
     la_prairie_est_rendue();
-    println!("rendu: prairie — ok");
+    println!("rendu: prairie et soleil — ok");
 }

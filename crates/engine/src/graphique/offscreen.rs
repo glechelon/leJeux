@@ -85,8 +85,13 @@ impl HarnaisOffscreen {
                 bytemuck::bytes_of(&ambiance.vers_uniformes()),
             );
         }
+        let jour = ambiance.map(|ambiance| ambiance.jour).unwrap_or(false);
+        let direction_soleil = ambiance
+            .map(|ambiance| ambiance.direction_lune)
+            .unwrap_or([0.0, 1.0, 0.0]);
         if avec_ciel {
-            self.ciel.definir_camera(queue, camera, ratio);
+            self.ciel
+                .definir_camera(queue, camera, ratio, jour, direction_soleil);
         }
         for (maillage, modele) in maillages {
             maillage.definir_modele(queue, *modele);

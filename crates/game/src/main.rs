@@ -139,7 +139,7 @@ fn main() {
     .expect("boucle d'application");
 }
 
-fn construire_scene(donnees: &SceneDonnees, contexte: &ContexteGraphique) -> Scene {
+fn construire_scene(donnees: &SceneDonnees, contexte: &mut ContexteGraphique) -> Scene {
     let construite = Scene::construire(
         donnees,
         &contexte.device,
@@ -147,7 +147,7 @@ fn construire_scene(donnees: &SceneDonnees, contexte: &ContexteGraphique) -> Sce
         contexte.dispositions(),
     )
     .expect("construction de la scène");
-    contexte.definir_ambiance(&contexte.queue, construite.ambiance());
+    contexte.definir_ambiance(construite.ambiance());
     construite
 }
 

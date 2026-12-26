@@ -19,6 +19,7 @@ pub struct Ambiance {
     pub direction_lune: [f32; 3],
     pub couleur_lune: [f32; 3],
     pub ponctuelles: Vec<LumierePonctuelle>,
+    pub jour: bool,
 }
 
 impl Ambiance {
@@ -30,6 +31,7 @@ impl Ambiance {
             direction_lune: [0.5, 1.0, 0.3],
             couleur_lune: [1.0; 3],
             ponctuelles: Vec::new(),
+            jour: false,
         }
     }
 

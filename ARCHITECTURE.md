@@ -50,7 +50,7 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 |---|---|
 | `engine::graphique` | Device wgpu, pipeline de rendu, maillages (u16/u32), depth buffer, harnais de rendu offscreen |
 | `engine::graphique::contours` | Cibles couleur/normales/profondeur et passe de post-traitement des contours (M3h-bis) |
-| `engine::graphique::ciel` | Ciel de fond : triangle plein écran, dégradé de nuit + étoiles procédurales (M3g) |
+| `engine::graphique::ciel` | Ciel de fond : triangle plein écran, dégradé jour/nuit, étoiles et soleil procédural (M3g/M4a) |
 | `engine::graphique::lumiere` | Ambiance lumineuse : ambiant, lune directionnelle, lumières ponctuelles (uniformes GPU) |
 | `engine::graphique::texture` | Images RGBA, chargement PNG custom, groupes de texture + sampler (M3d/M3g) |
 | `engine::graphique::interface` | Interface 2D egui en espace écran : passe de rendu UI par-dessus la 3D, routage des événements (M3c) |
@@ -60,7 +60,7 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
 | `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation, testable headless (M3j) |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
-| `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance nocturne, quads et options visuel/collision) |
+| `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance jour/nuit, quads et options visuel/collision) |
 | `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |
 | `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |
 | `assets/` | Fichiers de ressources (glTF, textures PNG générées par scripts dans `outillage/`), hors crates |

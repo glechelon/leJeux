@@ -16,6 +16,7 @@ fn la_scene_embarquee_est_valide() {
 #[test]
 fn la_nuit_et_les_devantures_sont_declarees() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    assert!(!scene.ambiance.jour, "la ruelle reste nocturne");
     assert!(scene.ambiance.ambiant.x < 0.2, "ambiance nocturne sombre");
     assert!(scene.devantures.len() >= 3, "trois devantures au minimum");
     assert!(
@@ -96,6 +97,7 @@ fn la_sequence_du_rebelle_est_declaree() {
 #[test]
 fn la_prairie_est_minimale_et_bornee() {
     let scene = SceneDonnees::analyser(SceneDonnees::prairie_embarquee()).expect("prairie");
+    assert!(scene.ambiance.jour, "la prairie est en pleine journée");
     assert!(scene.sol.texture.is_none(), "prairie sans texture");
     assert!(scene.sol.couleur[1] > scene.sol.couleur[0], "sol vert");
     assert!(scene.modeles.is_empty(), "aucun modèle décoratif");

@@ -618,3 +618,13 @@ incrémentaux était l'édition de liens.
   reconstruction visuelle/physique restent à la frontière du rendu.
 - Transition validée visuellement par l'utilisateur ; tests unitaires,
   Cucumber et rendus offscreen verts.
+
+## 2026-12-26 — M4a : prairie de jour avec soleil
+
+- `Ambiance` accepte un drapeau RON `jour`, faux par défaut pour préserver la
+  nuit du cyberpunk. La prairie l'active.
+- Le shader du ciel choisit entre le dégradé nocturne et un ciel bleu de jour,
+  avec étoiles la nuit et soleil procédural le jour. La direction `lune_direction`
+  du RON alimente le soleil et l'éclairage directionnel.
+- La direction solaire de la prairie est abaissée pour rester visible avec la
+  caméra orbitale. Jour et soleil sont validés visuellement par l'utilisateur.

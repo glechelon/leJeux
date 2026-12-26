@@ -34,6 +34,8 @@ struct DonneesAmbiance {
     ambiant: [f32; 3],
     lune_direction: [f32; 3],
     lune_couleur: [f32; 3],
+    #[serde(default)]
+    jour: bool,
 }
 
 #[derive(Deserialize)]
@@ -160,6 +162,7 @@ pub struct AmbianceScene {
     pub ambiant: Vec3,
     pub lune_direction: Vec3,
     pub lune_couleur: Vec3,
+    pub jour: bool,
 }
 
 pub struct LumiereNeonScene {
@@ -211,6 +214,7 @@ impl SceneDonnees {
                 ambiant: donnees.ambiance.ambiant.into(),
                 lune_direction: donnees.ambiance.lune_direction.into(),
                 lune_couleur: donnees.ambiance.lune_couleur.into(),
+                jour: donnees.ambiance.jour,
             },
             devantures: donnees
                 .devantures

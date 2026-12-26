@@ -121,6 +121,7 @@ impl Scene {
             direction_lune: scene.ambiance.lune_direction.to_array(),
             couleur_lune: scene.ambiance.lune_couleur.to_array(),
             ponctuelles,
+            jour: scene.ambiance.jour,
         };
 
         let mut modeles = Vec::new();
