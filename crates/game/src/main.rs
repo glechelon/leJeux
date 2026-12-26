@@ -2,8 +2,12 @@ use glam::Vec3;
 
 use engine::application::EntreesClavier;
 use engine::camera::CameraOrbitale;
+use engine::graphique::ContexteGraphique;
 use engine::pas_fixe::PasFixe;
+use game::scene::Scene;
+use game::simulation::schema::SceneDonnees;
 use game::simulation::{Entrees, Monde, DEMI_HAUTEUR_PERSONNAGE};
+use game::transition::Transition;
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -13,42 +17,52 @@ fn main() {
     )
     .init();
 
-    let mut scene: Option<game::scene::Scene> = None;
+    let mut scene: Option<Scene> = None;
     let mut monde: Option<Monde> = None;
+    let mut transition = Transition::nouvelle();
     let mut pas_fixe = PasFixe::nouveau(DT);
-    let donnees_scene = game::simulation::schema::SceneDonnees::charger()
-        .expect("chargement de la scène cyberpunk");
+    let mut donnees_scene = SceneDonnees::charger().expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
         "Le Jeux — M4a",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
-            let scene = scene.get_or_insert_with(|| {
-                let construite = game::scene::Scene::construire(
-                    &donnees_scene,
-                    &contexte.device,
-                    &contexte.queue,
-                    contexte.dispositions(),
-                )
-                .expect("construction de la scène");
-                contexte.definir_ambiance(&contexte.queue, construite.ambiance());
-                construite
-            });
-            let monde = monde.get_or_insert_with(|| Monde::nouveau(&donnees_scene));
-
-            monde.azimut_camera = camera.azimut();
-            let entrees_jeu = vers_entrees(entrees);
-            for _ in 0..pas_fixe.avancer(dt as f32) {
-                monde.mettre_a_jour(DT, &entrees_jeu);
-                scene.mettre_a_jour_animations(
-                    DT,
-                    monde.vitesse_horizontale_joueur(),
-                    monde.joueur_au_sol(),
-                );
+            if scene.is_none() {
+                scene = Some(construire_scene(&donnees_scene, contexte));
+            }
+            if monde.is_none() {
+                monde = Some(Monde::nouveau(&donnees_scene));
             }
 
-            if entrees.interagir {
-                monde.interagir();
+            if monde.as_ref().is_some_and(|monde| monde.capture_demandee()) {
+                transition.demarrer();
+            }
+            if transition.mettre_a_jour(dt as f32) {
+                donnees_scene =
+                    SceneDonnees::charger_depuis(game::simulation::schema::CHEMIN_PRAIRIE)
+                        .expect("chargement de la prairie");
+                scene = Some(construire_scene(&donnees_scene, contexte));
+                monde = Some(Monde::nouveau(&donnees_scene));
+            }
+
+            let scene = scene.as_mut().expect("scène initialisée");
+            let monde = monde.as_mut().expect("monde initialisé");
+
+            if !transition.active() {
+                monde.azimut_camera = camera.azimut();
+                let entrees_jeu = vers_entrees(entrees);
+                for _ in 0..pas_fixe.avancer(dt as f32) {
+                    monde.mettre_a_jour(DT, &entrees_jeu);
+                    scene.mettre_a_jour_animations(
+                        DT,
+                        monde.vitesse_horizontale_joueur(),
+                        monde.joueur_au_sol(),
+                    );
+                }
+
+                if entrees.interagir {
+                    monde.interagir();
+                }
             }
             scene.synchroniser_interlocuteurs(&monde.etats_interlocuteurs());
 
@@ -56,10 +70,19 @@ fn main() {
                 monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75),
             );
 
-            let nom_interactif = monde.interactif_a_portee().map(str::to_owned);
-            let replique = monde.replique_courante().map(str::to_owned);
-            let nom_courant = monde.interlocuteur_courant().map(str::to_owned);
+            let (nom_interactif, replique, nom_courant) = if transition.active() {
+                (None, None, None)
+            } else {
+                (
+                    monde.interactif_a_portee().map(str::to_owned),
+                    monde.replique_courante().map(str::to_owned),
+                    monde.interlocuteur_courant().map(str::to_owned),
+                )
+            };
             let invite = nom_interactif.filter(|_| replique.is_none());
+            let capture = monde.capture_demandee();
+            let opacite = transition.opacite();
+
             contexte.rendre(
                 camera,
                 &scene.maillages(monde.position_joueur()),
@@ -103,14 +126,29 @@ fn main() {
                                     });
                             });
                     }
-                    if monde.capture_demandee() {
+                    if capture {
                         afficher_capture(ctx);
+                    }
+                    if opacite > 0.0 {
+                        afficher_fondu(ctx, opacite);
                     }
                 }),
             );
         }),
     )
     .expect("boucle d'application");
+}
+
+fn construire_scene(donnees: &SceneDonnees, contexte: &ContexteGraphique) -> Scene {
+    let construite = Scene::construire(
+        donnees,
+        &contexte.device,
+        &contexte.queue,
+        contexte.dispositions(),
+    )
+    .expect("construction de la scène");
+    contexte.definir_ambiance(&contexte.queue, construite.ambiance());
+    construite
 }
 
 fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
@@ -143,6 +181,19 @@ fn afficher_capture(ctx: &egui::Context) {
                     .strong()
                     .size(32.0),
             );
+        });
+}
+
+fn afficher_fondu(ctx: &egui::Context, opacite: f32) {
+    let alpha = (opacite.clamp(0.0, 1.0) * 255.0).round() as u8;
+    egui::Area::new(egui::Id::new("fondu_transition"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(egui::Pos2::ZERO)
+        .show(ctx, |ui| {
+            let ecran = ctx.content_rect();
+            let _ = ui.allocate_exact_size(ecran.size(), egui::Sense::hover());
+            ui.painter()
+                .rect_filled(ecran, 0.0, egui::Color32::from_black_alpha(alpha));
         });
 }
 

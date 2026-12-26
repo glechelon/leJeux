@@ -7,6 +7,7 @@ use rapier3d::prelude::{ColliderBuilder, RigidBodyBuilder};
 use serde::Deserialize;
 
 pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
+pub const CHEMIN_PRAIRIE: &str = "scenes/prairie.ron";
 
 fn defaut_vrai() -> bool {
     true
@@ -192,6 +193,10 @@ impl SceneDonnees {
         include_str!("../../../../assets/scenes/cyberpunk.ron")
     }
 
+    pub fn prairie_embarquee() -> &'static str {
+        include_str!("../../../../assets/scenes/prairie.ron")
+    }
+
     pub fn analyser(texte: &str) -> anyhow::Result<Self> {
         let donnees: DonneesScene =
             ron::from_str(texte).map_err(|e| anyhow::anyhow!("scène illisible: {e}"))?;
@@ -260,7 +265,11 @@ impl SceneDonnees {
     }
 
     pub fn charger() -> anyhow::Result<Self> {
-        let chemin = engine::graphique::chemin_asset(CHEMIN_SCENE);
+        Self::charger_depuis(CHEMIN_SCENE)
+    }
+
+    pub fn charger_depuis(chemin_scene: &str) -> anyhow::Result<Self> {
+        let chemin = engine::graphique::chemin_asset(chemin_scene);
         let texte = std::fs::read_to_string(&chemin)
             .with_context(|| format!("lecture de {}", chemin.display()))?;
         Self::analyser(&texte)

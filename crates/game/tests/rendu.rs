@@ -356,6 +356,35 @@ fn la_voiture_affiche_ses_neons_emissifs() {
     assert!(neons > 20, "néons cyan de voiture visibles: {neons} pixels");
 }
 
+fn la_prairie_est_rendue() {
+    use game::simulation::schema::SceneDonnees;
+
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let donnees =
+        SceneDonnees::analyser(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
+    let scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
+        .expect("construction de la prairie");
+    let position = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let mut camera = CameraOrbitale::nouvelle(position, 4.0);
+    camera.definir_cible(position);
+    let image = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position),
+        scene.ambiance(),
+    );
+
+    let verts = pixels_correspondants(&image, |p| {
+        p[3] == 255 && p[1] > p[0].saturating_add(20) && p[1] > p[2].saturating_add(20)
+    });
+    assert!(
+        verts > 100,
+        "le sol de prairie devrait être vert: {verts} pixels"
+    );
+}
+
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
@@ -371,4 +400,6 @@ fn main() {
     println!("rendu: voiture carbone et néons — ok");
     le_ciel_etoile_et_les_neons_sont_rendus();
     println!("rendu: ciel étoilé et néons — ok");
+    la_prairie_est_rendue();
+    println!("rendu: prairie — ok");
 }
