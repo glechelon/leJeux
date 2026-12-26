@@ -32,12 +32,12 @@ Scene(
         Boite(centre: (-11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
         Boite(centre: (11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
     ],
-    // Nuit cyberpunk : ambiant sombre bleuté, lune discrète.
+    // Nuit cyberpunk : ambiant sombre bleuté, astre discret.
     // Les néons ci-dessous fournissent les lumières ponctuelles colorées.
     ambiance: Ambiance(
         ambiant: (0.08, 0.09, 0.16),
-        lune_direction: (0.5, 1.0, 0.3),
-        lune_couleur: (0.35, 0.4, 0.6),
+        astre_direction: (0.5, 1.0, 0.3),
+        astre_couleur: (0.35, 0.4, 0.6),
     ),
     // Quads texturés : devantures émissives et vues peintes de bout de rue.
     devantures: [

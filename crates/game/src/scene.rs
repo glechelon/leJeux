@@ -118,9 +118,10 @@ impl Scene {
 
         let ambiance = Ambiance {
             ambiant: scene.ambiance.ambiant.to_array(),
-            direction_lune: scene.ambiance.lune_direction.to_array(),
-            couleur_lune: scene.ambiance.lune_couleur.to_array(),
+            direction_astre: scene.ambiance.astre_direction.to_array(),
+            couleur_astre: scene.ambiance.astre_couleur.to_array(),
             ponctuelles,
+            jour: scene.ambiance.jour,
         };
 
         let mut modeles = Vec::new();

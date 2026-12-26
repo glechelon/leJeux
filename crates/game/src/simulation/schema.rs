@@ -7,6 +7,7 @@ use rapier3d::prelude::{ColliderBuilder, RigidBodyBuilder};
 use serde::Deserialize;
 
 pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
+pub const CHEMIN_PRAIRIE: &str = "scenes/prairie.ron";
 
 fn defaut_vrai() -> bool {
     true
@@ -31,8 +32,12 @@ struct DonneesScene {
 #[serde(rename = "Ambiance", deny_unknown_fields)]
 struct DonneesAmbiance {
     ambiant: [f32; 3],
-    lune_direction: [f32; 3],
-    lune_couleur: [f32; 3],
+    #[serde(alias = "lune_direction")]
+    astre_direction: [f32; 3],
+    #[serde(alias = "lune_couleur")]
+    astre_couleur: [f32; 3],
+    #[serde(default)]
+    jour: bool,
 }
 
 #[derive(Deserialize)]
@@ -157,8 +162,9 @@ pub struct InterlocuteurScene {
 
 pub struct AmbianceScene {
     pub ambiant: Vec3,
-    pub lune_direction: Vec3,
-    pub lune_couleur: Vec3,
+    pub astre_direction: Vec3,
+    pub astre_couleur: Vec3,
+    pub jour: bool,
 }
 
 pub struct LumiereNeonScene {
@@ -192,6 +198,10 @@ impl SceneDonnees {
         include_str!("../../../../assets/scenes/cyberpunk.ron")
     }
 
+    pub fn prairie_embarquee() -> &'static str {
+        include_str!("../../../../assets/scenes/prairie.ron")
+    }
+
     pub fn analyser(texte: &str) -> anyhow::Result<Self> {
         let donnees: DonneesScene =
             ron::from_str(texte).map_err(|e| anyhow::anyhow!("scène illisible: {e}"))?;
@@ -204,8 +214,9 @@ impl SceneDonnees {
             boites: donnees.boites.iter().map(Boite::depuis).collect(),
             ambiance: AmbianceScene {
                 ambiant: donnees.ambiance.ambiant.into(),
-                lune_direction: donnees.ambiance.lune_direction.into(),
-                lune_couleur: donnees.ambiance.lune_couleur.into(),
+                astre_direction: donnees.ambiance.astre_direction.into(),
+                astre_couleur: donnees.ambiance.astre_couleur.into(),
+                jour: donnees.ambiance.jour,
             },
             devantures: donnees
                 .devantures
@@ -260,7 +271,11 @@ impl SceneDonnees {
     }
 
     pub fn charger() -> anyhow::Result<Self> {
-        let chemin = engine::graphique::chemin_asset(CHEMIN_SCENE);
+        Self::charger_depuis(CHEMIN_SCENE)
+    }
+
+    pub fn charger_depuis(chemin_scene: &str) -> anyhow::Result<Self> {
+        let chemin = engine::graphique::chemin_asset(chemin_scene);
         let texte = std::fs::read_to_string(&chemin)
             .with_context(|| format!("lecture de {}", chemin.display()))?;
         Self::analyser(&texte)

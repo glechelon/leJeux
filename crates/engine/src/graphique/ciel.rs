@@ -1,7 +1,7 @@
 //! Ciel de fond : triangle plein écran dessiné en premier dans la passe.
 //! Le fragment reconstruit la direction du rayon de vue par pixel via
-//! l'inverse de la matrice vue-projection, puis dessine un dégradé de
-//! nuit et des étoiles procédurales (hash sur une grille 3D de la
+//! l'inverse de la matrice vue-projection, puis dessine un dégradé
+//! jour/nuit et des étoiles procédurales la nuit (hash sur une grille 3D de la
 //! direction). Aucun asset, aucune écriture de profondeur.
 
 use std::borrow::Cow;
@@ -15,6 +15,8 @@ use crate::camera::CameraOrbitale;
 const SHADERS: &str = r#"
 struct UniformesCiel {
     inverse_vue_projection: mat4x4<f32>,
+    jour: f32,
+    direction_astre: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> ciel: UniformesCiel;
 
@@ -71,6 +73,14 @@ fn etoiles(direction: vec3<f32>) -> vec3<f32> {
     return teinte * (point + halo);
 }
 
+fn soleil(direction: vec3<f32>) -> vec3<f32> {
+    let distance = length(direction - normalize(ciel.direction_astre.xyz));
+    let rayon = max(fwidth(distance) * 1.5, 0.025);
+    let disque = 1.0 - smoothstep(rayon, rayon * 1.5, distance);
+    let halo = (1.0 - smoothstep(rayon * 1.5, rayon * 6.0, distance)) * 0.18;
+    return vec3<f32>(1.0, 0.82, 0.35) * (disque * 1.5 + halo);
+}
+
 struct SortieFragmentCiel {
     @location(0) couleur: vec4<f32>,
     @location(1) normale: vec4<f32>,
@@ -82,14 +92,18 @@ fn fs_ciel(entree: SortieCiel) -> SortieFragmentCiel {
     let loin = ciel.inverse_vue_projection * vec4<f32>(entree.ndc, 1.0, 1.0);
     let direction = normalize(loin.xyz / loin.w - proche.xyz / proche.w);
 
-    // Valeurs LINÉAIRES : la cible sRGB les éclaircit à l'affichage,
-    // des valeurs sombres mais pas noires pour une nuit étoilée.
-    let horizon = vec3<f32>(0.012, 0.016,  0.035);
-    let zenith = vec3<f32>(0.002, 0.002, 0.006);
+    // Valeurs LINÉAIRES : la cible sRGB les éclaircit à l'affichage.
+    let horizon_nuit = vec3<f32>(0.012, 0.016, 0.035);
+    let zenith_nuit = vec3<f32>(0.002, 0.002, 0.006);
+    let horizon_jour = vec3<f32>(0.45, 0.70, 1.0);
+    let zenith_jour = vec3<f32>(0.12, 0.35, 0.80);
+    let horizon = mix(horizon_nuit, horizon_jour, ciel.jour);
+    let zenith = mix(zenith_nuit, zenith_jour, ciel.jour);
     var couleur = mix(horizon, zenith, clamp(direction.y, 0.0, 1.0));
 
     let visibilite = smoothstep(0.0, 0.15, direction.y);
-    couleur += etoiles(direction) * visibilite;
+    couleur += etoiles(direction) * visibilite * (1.0 - ciel.jour);
+    couleur += soleil(direction) * visibilite * ciel.jour;
     var sortie: SortieFragmentCiel;
     sortie.couleur = vec4<f32>(couleur, 1.0);
     sortie.normale = vec4<f32>(0.5, 0.5, 0.5, 0.0);
@@ -101,6 +115,9 @@ fn fs_ciel(entree: SortieCiel) -> SortieFragmentCiel {
 #[derive(Copy, Clone, Pod, Zeroable)]
 struct UniformesCiel {
     inverse_vue_projection: [[f32; 4]; 4],
+    jour: f32,
+    _remplissage: [f32; 3],
+    direction_astre: [f32; 4],
 }
 
 pub(crate) struct Ciel {
@@ -120,6 +137,9 @@ impl Ciel {
             label: Some("uniformes ciel"),
             contents: bytemuck::bytes_of(&UniformesCiel {
                 inverse_vue_projection: glam::Mat4::IDENTITY.to_cols_array_2d(),
+                jour: 0.0,
+                _remplissage: [0.0; 3],
+                direction_astre: [0.0, 1.0, 0.0, 1.0],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -200,10 +220,25 @@ impl Ciel {
         }
     }
 
-    pub(crate) fn definir_camera(&self, queue: &wgpu::Queue, camera: &CameraOrbitale, ratio: f32) {
+    pub(crate) fn definir_camera(
+        &self,
+        queue: &wgpu::Queue,
+        camera: &CameraOrbitale,
+        ratio: f32,
+        jour: bool,
+        direction_astre: [f32; 3],
+    ) {
         let vue_projection = camera.matrice_projection(ratio) * camera.matrice_vue();
         let uniformes = UniformesCiel {
             inverse_vue_projection: vue_projection.inverse().to_cols_array_2d(),
+            jour: if jour { 1.0 } else { 0.0 },
+            _remplissage: [0.0; 3],
+            direction_astre: [
+                direction_astre[0],
+                direction_astre[1],
+                direction_astre[2],
+                1.0,
+            ],
         };
         queue.write_buffer(&self.uniformes, 0, bytemuck::bytes_of(&uniformes));
     }

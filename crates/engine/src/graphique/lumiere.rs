@@ -1,4 +1,4 @@
-//! Ambiance lumineuse de la scène : ambiant, lune directionnelle et
+//! Ambiance lumineuse de la scène : ambiant, astre directionnel et
 //! lumières ponctuelles (néons). Le shader multiplie la couleur de base
 //! par l'illumination résultante.
 
@@ -16,9 +16,10 @@ pub struct LumierePonctuelle {
 
 pub struct Ambiance {
     pub ambiant: [f32; 3],
-    pub direction_lune: [f32; 3],
-    pub couleur_lune: [f32; 3],
+    pub direction_astre: [f32; 3],
+    pub couleur_astre: [f32; 3],
     pub ponctuelles: Vec<LumierePonctuelle>,
+    pub jour: bool,
 }
 
 impl Ambiance {
@@ -27,25 +28,26 @@ impl Ambiance {
     pub fn defaut() -> Self {
         Self {
             ambiant: [0.15; 3],
-            direction_lune: [0.5, 1.0, 0.3],
-            couleur_lune: [1.0; 3],
+            direction_astre: [0.5, 1.0, 0.3],
+            couleur_astre: [1.0; 3],
             ponctuelles: Vec::new(),
+            jour: false,
         }
     }
 
     pub(crate) fn vers_uniformes(&self) -> UniformesLumiere {
         let mut uniformes = UniformesLumiere::zeroed();
         uniformes.ambiant = [self.ambiant[0], self.ambiant[1], self.ambiant[2], 1.0];
-        uniformes.direction_lune = [
-            self.direction_lune[0],
-            self.direction_lune[1],
-            self.direction_lune[2],
+        uniformes.direction_astre = [
+            self.direction_astre[0],
+            self.direction_astre[1],
+            self.direction_astre[2],
             0.0,
         ];
-        uniformes.couleur_lune = [
-            self.couleur_lune[0],
-            self.couleur_lune[1],
-            self.couleur_lune[2],
+        uniformes.couleur_astre = [
+            self.couleur_astre[0],
+            self.couleur_astre[1],
+            self.couleur_astre[2],
             1.0,
         ];
         let nombre = self.ponctuelles.len().min(MAX_LUMIERES_PONCTUELLES);
@@ -74,8 +76,8 @@ impl Ambiance {
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct UniformesLumiere {
     pub ambiant: [f32; 4],
-    pub direction_lune: [f32; 4],
-    pub couleur_lune: [f32; 4],
+    pub direction_astre: [f32; 4],
+    pub couleur_astre: [f32; 4],
     pub nombre: u32,
     pub _remplissage: [u32; 3],
     pub ponctuelles: [LumierePonctuelleUniforme; MAX_LUMIERES_PONCTUELLES],

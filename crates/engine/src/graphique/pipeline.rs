@@ -33,8 +33,8 @@ struct LumierePonctuelle {
 
 struct UniformesLumiere {
     ambiant: vec4<f32>,
-    direction_lune: vec4<f32>,
-    couleur_lune: vec4<f32>,
+    direction_astre: vec4<f32>,
+    couleur_astre: vec4<f32>,
     nombre: u32,
     ponctuelles: array<LumierePonctuelle, 8>,
 };
@@ -119,8 +119,8 @@ fn fs_main(entree: SortieVertex) -> SortieFragment {
     }
     let normale = normalize(entree.normale);
     var illumination = lumiere.ambiant.rgb;
-    illumination += lumiere.couleur_lune.rgb
-        * max(dot(normale, normalize(lumiere.direction_lune.xyz)), 0.0);
+    illumination += lumiere.couleur_astre.rgb
+        * max(dot(normale, normalize(lumiere.direction_astre.xyz)), 0.0);
     for (var i = 0u; i < lumiere.nombre; i = i + 1u) {
         illumination += contribution_ponctuelle(
             lumiere.ponctuelles[i],

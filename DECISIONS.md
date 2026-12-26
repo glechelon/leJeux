@@ -604,3 +604,35 @@ incrémentaux était l'édition de liens.
   visuelle sont synchronisés ; la capture fige la simulation.
 - Le fondu et le changement de localisation restent à implémenter : M4a
   n'est pas encore clôturé.
+
+## 2026-12-26 — M4a : fondu et prairie minimale
+
+- Après la capture, `game::transition` pilote un fondu sortant de 0,8 s, un
+  passage au noir de 0,2 s puis un fondu entrant de 0,8 s. Le changement de
+  scène a lieu à l'opacité maximale et la simulation est figée pendant la
+  transition.
+- `assets/scenes/prairie.ron` est une seconde localisation minimale : sol vert,
+  aucun décor visible et collisions invisibles aux bords. M4b enrichira le
+  solarpunk.
+- Le fondu est un overlay egui au premier plan. Le chargement RON et la
+  reconstruction visuelle/physique restent à la frontière du rendu.
+- Transition validée visuellement par l'utilisateur ; tests unitaires,
+  Cucumber et rendus offscreen verts.
+
+## 2026-12-26 — M4a : prairie de jour avec soleil
+
+- `Ambiance` accepte un drapeau RON `jour`, faux par défaut pour préserver la
+  nuit du cyberpunk. La prairie l'active.
+- Le shader du ciel choisit entre le dégradé nocturne et un ciel bleu de jour,
+  avec étoiles la nuit et soleil procédural le jour. La direction `lune_direction`
+  du RON alimente le soleil et l'éclairage directionnel.
+- La direction solaire de la prairie est abaissée pour rester visible avec la
+  caméra orbitale. Jour et soleil sont validés visuellement par l'utilisateur.
+
+## 2026-12-26 — M4a : astre générique pour soleil et lune
+
+- `lune_direction` et `lune_couleur` deviennent `astre_direction` et
+  `astre_couleur` dans le RON, la simulation et les shaders. Les anciens noms
+  restent acceptés par alias serde pour ne pas casser les scènes existantes.
+- Les uniforms internes utilisent `direction_astre` et `couleur_astre`, afin de
+  couvrir aussi bien le soleil diurne que la lune nocturne.

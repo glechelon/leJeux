@@ -16,6 +16,7 @@ fn la_scene_embarquee_est_valide() {
 #[test]
 fn la_nuit_et_les_devantures_sont_declarees() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    assert!(!scene.ambiance.jour, "la ruelle reste nocturne");
     assert!(scene.ambiance.ambiant.x < 0.2, "ambiance nocturne sombre");
     assert!(scene.devantures.len() >= 3, "trois devantures au minimum");
     assert!(
@@ -94,6 +95,30 @@ fn la_sequence_du_rebelle_est_declaree() {
 }
 
 #[test]
+fn la_prairie_est_minimale_et_bornee() {
+    let scene = SceneDonnees::analyser(SceneDonnees::prairie_embarquee()).expect("prairie");
+    assert!(scene.ambiance.jour, "la prairie est en pleine journée");
+    assert!(scene.sol.texture.is_none(), "prairie sans texture");
+    assert!(scene.sol.couleur[1] > scene.sol.couleur[0], "sol vert");
+    assert!(scene.modeles.is_empty(), "aucun modèle décoratif");
+    assert!(scene.interlocuteurs.is_empty(), "aucun PNJ");
+    assert!(scene.devantures.is_empty(), "aucune devanture");
+    assert!(
+        scene.boites.iter().all(|b| !b.visuel),
+        "prairie vide visuellement"
+    );
+    assert_eq!(
+        scene
+            .boites
+            .iter()
+            .filter(|b| !b.visuel && b.collision)
+            .count(),
+        4,
+        "quatre collisions invisibles aux bords"
+    );
+}
+
+#[test]
 fn la_ruelle_varie_ses_textures_et_ses_modeles() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
     for texture in [
@@ -120,4 +145,14 @@ fn la_ruelle_varie_ses_textures_et_ses_modeles() {
         .find(|m| m.chemin == "modeles/cables.glb")
         .expect("câbles placés");
     assert!(cables.demi_dimensions_collision.is_none());
+}
+
+#[test]
+fn les_anciens_noms_d_astre_sont_acceptes() {
+    let texte = SceneDonnees::embarquee()
+        .replace("astre_direction", "lune_direction")
+        .replace("astre_couleur", "lune_couleur");
+    let scene = SceneDonnees::analyser(&texte).expect("anciens noms RON");
+    assert_eq!(scene.ambiance.astre_direction, Vec3::new(0.5, 1.0, 0.3));
+    assert_eq!(scene.ambiance.astre_couleur, Vec3::new(0.35, 0.4, 0.6));
 }
