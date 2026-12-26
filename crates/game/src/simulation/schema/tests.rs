@@ -94,6 +94,29 @@ fn la_sequence_du_rebelle_est_declaree() {
 }
 
 #[test]
+fn la_prairie_est_minimale_et_bornee() {
+    let scene = SceneDonnees::analyser(SceneDonnees::prairie_embarquee()).expect("prairie");
+    assert!(scene.sol.texture.is_none(), "prairie sans texture");
+    assert!(scene.sol.couleur[1] > scene.sol.couleur[0], "sol vert");
+    assert!(scene.modeles.is_empty(), "aucun modèle décoratif");
+    assert!(scene.interlocuteurs.is_empty(), "aucun PNJ");
+    assert!(scene.devantures.is_empty(), "aucune devanture");
+    assert!(
+        scene.boites.iter().all(|b| !b.visuel),
+        "prairie vide visuellement"
+    );
+    assert_eq!(
+        scene
+            .boites
+            .iter()
+            .filter(|b| !b.visuel && b.collision)
+            .count(),
+        4,
+        "quatre collisions invisibles aux bords"
+    );
+}
+
+#[test]
 fn la_ruelle_varie_ses_textures_et_ses_modeles() {
     let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
     for texture in [

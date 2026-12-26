@@ -150,11 +150,13 @@ la vérification visuelle dans le jeu.
 
 La scène tient en **deux types de fichiers qui se répondent** :
 
-- **`assets/scenes/cyberpunk.ron`** — la **source de vérité unique** : sol,
-  murs, décor, positions, collisions, modèles utilisés, PNJ/rebelle et
+- **`assets/scenes/cyberpunk.ron`** — la **source de vérité de la ruelle** :
+  sol, murs, décor, positions, collisions, modèles utilisés, PNJ/rebelle et
   leurs répliques. Ce fichier pilote à la fois le **visuel** et la
   **physique** : une position changée dans le RON déplace le modèle à
   l'écran ET son collider.
+- **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
+  prairie verte vide, avec collisions invisibles aux bords. M4b l'enrichira.
 - **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au
   chargement, le moteur (`gltf`) compose la hiérarchie de nœuds
   (transformations), lit les matériaux (couleurs plates ou textures image)
@@ -163,7 +165,7 @@ La scène tient en **deux types de fichiers qui se répondent** :
 
 ```mermaid
 flowchart LR
-    RON["cyberpunk.ron<br/>source de vérité<br/>visuel + physique"] -->|"référence"| GLB["modèle .glb<br/>nœuds, matériaux, UV"]
+    RON["scène RON<br/>source de vérité<br/>visuel + physique"] -->|"référence"| GLB["modèle .glb<br/>nœuds, matériaux, UV"]
     GLB -->|"parsing gltf"| M["maillages GPU (wgpu)"]
     RON -->|"positions + colliders"| P["physique (rapier3d)"]
     M --> R["rendu"]
@@ -185,6 +187,9 @@ Détails pratiques :
 - Les interlocuteurs acceptent des `etapes` optionnelles dans le RON pour
   enchaîner dialogues, déplacements et capture (M4a). Les positions et
   rotations sont synchronisées avec la scène visuelle et Rapier.
+- Après la capture, `game::transition` déroule le fondu et charge
+  `prairie.ron` lorsque l'écran est noir ; la simulation est figée pendant
+  la transition.
 - Workflow asset : licence consignée → bounds calculés → référence dans le
   RON → **vérification visuelle** (itératif : script → visuel → ajustement).
 

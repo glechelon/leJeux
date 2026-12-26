@@ -604,3 +604,17 @@ incrémentaux était l'édition de liens.
   visuelle sont synchronisés ; la capture fige la simulation.
 - Le fondu et le changement de localisation restent à implémenter : M4a
   n'est pas encore clôturé.
+
+## 2026-12-26 — M4a : fondu et prairie minimale
+
+- Après la capture, `game::transition` pilote un fondu sortant de 0,8 s, un
+  passage au noir de 0,2 s puis un fondu entrant de 0,8 s. Le changement de
+  scène a lieu à l'opacité maximale et la simulation est figée pendant la
+  transition.
+- `assets/scenes/prairie.ron` est une seconde localisation minimale : sol vert,
+  aucun décor visible et collisions invisibles aux bords. M4b enrichira le
+  solarpunk.
+- Le fondu est un overlay egui au premier plan. Le chargement RON et la
+  reconstruction visuelle/physique restent à la frontière du rendu.
+- Transition validée visuellement par l'utilisateur ; tests unitaires,
+  Cucumber et rendus offscreen verts.
