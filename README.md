@@ -182,6 +182,9 @@ Détails pratiques :
 - Depuis M3i, les personnages font **1,2 m** et sont répartis en nœuds
   rigides (`torse`, `tete`, `bras_*`, `jambe_*`) avec leurs pivots pour M3j.
   Les dimensions des colliders sont partagées dans `game::simulation`.
+- Les interlocuteurs acceptent des `etapes` optionnelles dans le RON pour
+  enchaîner dialogues, déplacements et capture (M4a). Les positions et
+  rotations sont synchronisées avec la scène visuelle et Rapier.
 - Workflow asset : licence consignée → bounds calculés → référence dans le
   RON → **vérification visuelle** (itératif : script → visuel → ajustement).
 

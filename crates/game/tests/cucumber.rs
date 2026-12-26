@@ -8,6 +8,7 @@ const DT: f32 = 1.0 / 60.0;
 pub struct MondeJeu {
     monde: Option<Monde>,
     position_avant_relache: Option<glam::Vec3>,
+    position_rebelle_reference: Option<glam::Vec3>,
 }
 
 impl std::fmt::Debug for MondeJeu {
@@ -41,7 +42,8 @@ impl MondeJeu {
 
 #[given("un personnage au point de départ")]
 fn personnage_au_depart(monde_jeu: &mut MondeJeu) {
-    monde_jeu.monde();
+    let position_rebelle = monde_jeu.monde().position_interlocuteur("Rebelle");
+    monde_jeu.position_rebelle_reference = position_rebelle;
 }
 
 #[when(regex = r"il maintient la touche avancer pendant (\d+(?:\.\d+)?) secondes?")]
@@ -148,6 +150,37 @@ fn rebelle_plus_a_portee(monde_jeu: &mut MondeJeu) {
         monde_jeu.monde().interactif_a_portee(),
         Some("Rebelle"),
         "le rebelle ne devrait plus être à portée"
+    );
+}
+
+fn verifier_deplacement_rebelle(monde_jeu: &mut MondeJeu) {
+    let position = monde_jeu
+        .monde()
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle présent");
+    let reference = monde_jeu.position_rebelle_reference.replace(position);
+    assert_ne!(
+        reference,
+        Some(position),
+        "le rebelle devrait avoir changé de position"
+    );
+}
+
+#[then("le rebelle s'est déplacé")]
+fn rebelle_s_est_deplace(monde_jeu: &mut MondeJeu) {
+    verifier_deplacement_rebelle(monde_jeu);
+}
+
+#[then("le rebelle s'est encore déplacé")]
+fn rebelle_s_est_encore_deplace(monde_jeu: &mut MondeJeu) {
+    verifier_deplacement_rebelle(monde_jeu);
+}
+
+#[then("le joueur est capturé")]
+fn capture_du_joueur(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().capture_demandee(),
+        "la capture devrait être déclenchée"
     );
 }
 

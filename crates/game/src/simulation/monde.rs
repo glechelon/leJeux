@@ -1,5 +1,6 @@
 use glam::Vec3;
 use rapier3d::control::KinematicCharacterController;
+use rapier3d::dynamics::RigidBodyHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 use super::joueur;
@@ -9,15 +10,28 @@ use super::DEMI_HAUTEUR_PERSONNAGE;
 pub const GRAVITE: f32 = 20.0;
 pub const PORTEE_INTERACTION: f32 = 2.0;
 
+pub struct EtapeInterlocuteur {
+    pub position: Vec3,
+    pub rotation_y: f32,
+    pub repliques: Vec<String>,
+    pub capture: bool,
+}
+
 pub struct Interlocuteur {
     pub nom: String,
     pub position: Vec3,
+    pub rotation_y: f32,
     pub repliques: Vec<String>,
+    pub etapes: Vec<EtapeInterlocuteur>,
+    pub etape_courante: Option<usize>,
+    a_modele: bool,
 }
 
+#[derive(Clone, Copy)]
 struct Dialogue {
     interlocuteur: usize,
     index: usize,
+    etape: Option<usize>,
 }
 
 #[derive(Default)]
@@ -33,7 +47,9 @@ pub struct Monde {
     controleur: KinematicCharacterController,
     joueur: joueur::Joueur,
     interlocuteurs: Vec<Interlocuteur>,
+    corps_interlocuteurs: Vec<RigidBodyHandle>,
     dialogue: Option<Dialogue>,
+    capture_demandee: bool,
     pub azimut_camera: f32,
 }
 
@@ -41,7 +57,7 @@ impl Monde {
     pub fn nouveau(scene: &schema::SceneDonnees) -> Self {
         let mut physique = MondePhysique::new();
 
-        schema::installer_scene(scene, &mut physique);
+        let corps_interlocuteurs = schema::installer_scene(scene, &mut physique);
         let joueur =
             joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
 
@@ -51,7 +67,20 @@ impl Monde {
             .map(|i| Interlocuteur {
                 nom: i.nom.clone(),
                 position: i.position,
+                rotation_y: i.rotation_y,
                 repliques: i.repliques.clone(),
+                etapes: i
+                    .etapes
+                    .iter()
+                    .map(|e| EtapeInterlocuteur {
+                        position: e.position,
+                        rotation_y: e.rotation_y,
+                        repliques: e.repliques.clone(),
+                        capture: e.capture,
+                    })
+                    .collect(),
+                etape_courante: None,
+                a_modele: i.modele.is_some(),
             })
             .collect();
 
@@ -60,12 +89,17 @@ impl Monde {
             controleur: KinematicCharacterController::default(),
             joueur,
             interlocuteurs,
+            corps_interlocuteurs,
             dialogue: None,
+            capture_demandee: false,
             azimut_camera: 0.0,
         }
     }
 
     pub fn mettre_a_jour(&mut self, dt: f32, entrees: &Entrees) {
+        if self.capture_demandee {
+            return;
+        }
         self.joueur.deplacer(
             &mut self.physique,
             &self.controleur,
@@ -95,7 +129,23 @@ impl Monde {
     }
 
     pub fn vitesse_horizontale_joueur(&self) -> Vec3 {
-        self.joueur.vitesse_horizontale()
+        if self.capture_demandee {
+            Vec3::ZERO
+        } else {
+            self.joueur.vitesse_horizontale()
+        }
+    }
+
+    pub fn capture_demandee(&self) -> bool {
+        self.capture_demandee
+    }
+
+    pub fn etats_interlocuteurs(&self) -> Vec<(Vec3, f32)> {
+        self.interlocuteurs
+            .iter()
+            .filter(|i| i.a_modele)
+            .map(|i| (i.position, i.rotation_y))
+            .collect()
     }
 
     pub fn teleporter_joueur(&mut self, position: Vec3) {
@@ -124,42 +174,103 @@ impl Monde {
     }
 
     pub fn interagir(&mut self) {
+        if self.capture_demandee {
+            return;
+        }
         if self.dialogue.is_some() {
             self.avancer_dialogue();
         } else if let Some(indice) = self.indice_interactif_a_portee() {
             self.dialogue = Some(Dialogue {
                 interlocuteur: indice,
                 index: 0,
+                etape: self.interlocuteurs[indice].etape_courante,
             });
         }
     }
 
     fn avancer_dialogue(&mut self) {
-        let Some(dialogue) = &mut self.dialogue else {
+        let Some(dialogue) = self.dialogue.take() else {
             return;
         };
-        dialogue.index += 1;
-        let termine = self
-            .interlocuteurs
-            .get(dialogue.interlocuteur)
-            .map(|i| dialogue.index >= i.repliques.len())
-            .unwrap_or(true);
-        if termine {
-            self.dialogue = None;
+        let prochain_index = dialogue.index + 1;
+        if prochain_index < self.repliques_pour(&dialogue).len() {
+            self.dialogue = Some(Dialogue {
+                index: prochain_index,
+                ..dialogue
+            });
+        } else {
+            self.terminer_dialogue(dialogue);
+        }
+    }
+
+    fn repliques_pour<'a>(&'a self, dialogue: &Dialogue) -> &'a [String] {
+        let Some(interlocuteur) = self.interlocuteurs.get(dialogue.interlocuteur) else {
+            return &[];
+        };
+        match dialogue.etape {
+            Some(indice) => interlocuteur
+                .etapes
+                .get(indice)
+                .map(|etape| etape.repliques.as_slice())
+                .unwrap_or(&[]),
+            None => &interlocuteur.repliques,
+        }
+    }
+
+    fn terminer_dialogue(&mut self, dialogue: Dialogue) {
+        let mut destination = None;
+        let mut capture = false;
+        {
+            let interlocuteur = &mut self.interlocuteurs[dialogue.interlocuteur];
+            match dialogue.etape {
+                None => {
+                    if !interlocuteur.etapes.is_empty() {
+                        interlocuteur.etape_courante = Some(0);
+                        let etape = &interlocuteur.etapes[0];
+                        destination = Some((etape.position, etape.rotation_y));
+                    }
+                }
+                Some(indice) => {
+                    if interlocuteur.etapes[indice].capture {
+                        capture = true;
+                    } else if indice + 1 < interlocuteur.etapes.len() {
+                        interlocuteur.etape_courante = Some(indice + 1);
+                        let etape = &interlocuteur.etapes[indice + 1];
+                        destination = Some((etape.position, etape.rotation_y));
+                    }
+                }
+            }
+        }
+
+        if capture {
+            self.capture_demandee = true;
+        }
+        if let Some((position, rotation_y)) = destination {
+            self.deplacer_interlocuteur(dialogue.interlocuteur, position, rotation_y);
+        }
+    }
+
+    fn deplacer_interlocuteur(&mut self, indice: usize, position: Vec3, rotation_y: f32) {
+        {
+            let interlocuteur = &mut self.interlocuteurs[indice];
+            interlocuteur.position = position;
+            interlocuteur.rotation_y = rotation_y;
+        }
+        if let Some(corps) = self.corps_interlocuteurs.get(indice).copied() {
+            self.physique.bodies[corps]
+                .set_translation(position + Vec3::Y * DEMI_HAUTEUR_PERSONNAGE, true);
         }
     }
 
     pub fn replique_courante(&self) -> Option<&str> {
-        let dialogue = self.dialogue.as_ref()?;
-        self.interlocuteurs
-            .get(dialogue.interlocuteur)?
-            .repliques
+        let dialogue = self.dialogue?;
+        self.repliques_pour(&dialogue)
             .get(dialogue.index)
             .map(String::as_str)
     }
 
     pub fn interlocuteur_courant(&self) -> Option<&str> {
-        let dialogue = self.dialogue.as_ref()?;
+        let dialogue = self.dialogue?;
         Some(
             self.interlocuteurs
                 .get(dialogue.interlocuteur)?

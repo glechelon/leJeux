@@ -201,6 +201,11 @@ S'appuie sur l'existant (dialogue M3e, scènes chargées depuis le RON) ;
 il manque le fondu et le changement de scène.
 **Critère :** enchaînement dialogue → capture → fondu → nouvelle scène
 visible en jeu.
+**Progression validée :** trois dialogues dans la ruelle avec deux
+déplacements du rebelle, synchronisation visuelle/physique et capture.
+Suite : 15 TU engine, 28 TU game, 11 scénarios cucumber et 7 rendus
+offscreen — tous verts. Reste à implémenter le fondu et le changement de
+localisation ; M4a n'est pas encore clôturé.
 
 ### M4b — Scène solarpunk + démo de bout en bout ⬜
 Petit environnement solarpunk explorable, cohérent avec l'arc

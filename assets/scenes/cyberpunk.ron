@@ -94,6 +94,25 @@ Scene(
                 "Les patrouilles des néons font le tour au sud.",
                 "Ne dis rien à personne. Compris ?",
             ],
+            etapes: [
+                EtapeInterlocuteur(
+                    position: (2.5, 0.0, -6.5),
+                    rotation_y_degres: -45.0,
+                    repliques: [
+                        "Tu me suis ? Bien, ça fait deux.",
+                        "Les néons ne verront rien.",
+                    ],
+                ),
+                EtapeInterlocuteur(
+                    position: (-2.5, 0.0, 5.5),
+                    rotation_y_degres: 120.0,
+                    repliques: [
+                        "C'est fini, tu ne sors plus d'ici.",
+                        "Tu es capturé !",
+                    ],
+                    capture: true,
+                ),
+            ],
         ),
     ],
 )

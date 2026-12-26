@@ -593,3 +593,14 @@ incrémentaux était l'édition de liens.
 - Les rotations sont appliquées aux transformations locales (`locale ×
   rotation`) puis composées avec les parents. Aucun shader dédié, skinning
   ou nouvelle dépendance.
+
+## 2026-12-26 — M4a : séquence de poursuite en trois dialogues
+
+- `Interlocuteur` accepte des `etapes` optionnelles dans le RON : position,
+  rotation, répliques et drapeau `capture`. Le dialogue initial et les PNJ
+  sans séquence restent compatibles.
+- À la fin d'un dialogue, la simulation passe à l'étape suivante ou
+  déclenche la capture. Position, rotation, collider Rapier et matrice
+  visuelle sont synchronisés ; la capture fige la simulation.
+- Le fondu et le changement de localisation restent à implémenter : M4a
+  n'est pas encore clôturé.

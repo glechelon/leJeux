@@ -21,6 +21,19 @@ fn avancer_pendant(monde: &mut Monde, secondes: f32) {
     }
 }
 
+fn dialoguer_rebelle(monde: &mut Monde, nombre_repliques: usize) {
+    let position = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle présent");
+    monde.teleporter_joueur(position + Vec3::new(1.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
+    for _ in 0..5 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    for _ in 0..=nombre_repliques {
+        monde.interagir();
+    }
+}
+
 #[test]
 fn le_personnage_avance_vers_le_nord() {
     let mut monde = monde_neuf();
@@ -210,6 +223,56 @@ fn le_rebelle_dialogue_aussi() {
         Some("Tu veux du travail ? Reste à ma portée.")
     );
     assert_eq!(monde.interlocuteur_courant(), Some("Rebelle"));
+}
+
+#[test]
+fn la_sequence_du_rebelle_fait_trois_dialogues_puis_capture() {
+    let mut monde = monde_neuf();
+    let position_initiale = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle initial");
+
+    dialoguer_rebelle(&mut monde, 3);
+    let position_etape_1 = monde
+        .position_interlocuteur("Rebelle")
+        .expect("première étape");
+    assert_ne!(position_etape_1, position_initiale);
+    assert!(!monde.capture_demandee());
+
+    dialoguer_rebelle(&mut monde, 2);
+    let position_etape_2 = monde
+        .position_interlocuteur("Rebelle")
+        .expect("deuxième étape");
+    assert_ne!(position_etape_2, position_etape_1);
+    assert!(!monde.capture_demandee());
+
+    dialoguer_rebelle(&mut monde, 2);
+    assert!(monde.capture_demandee());
+}
+
+#[test]
+fn le_collider_du_rebelle_suit_sa_sequence() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    let position_rebelle = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle après son premier déplacement");
+    monde.teleporter_joueur(position_rebelle + Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 1.0));
+    monde.azimut_camera = 0.0;
+    let entrees = Entrees {
+        avancer: true,
+        ..Default::default()
+    };
+    for _ in 0..90 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+
+    let ecart = monde.position_joueur() - position_rebelle;
+    let distance_horizontale = Vec3::new(ecart.x, 0.0, ecart.z).length();
+    assert!(
+        distance_horizontale > 0.5,
+        "le collider doit bloquer le joueur à la nouvelle position: {distance_horizontale}"
+    );
 }
 
 #[test]

@@ -38,7 +38,9 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 Les dimensions communes du personnage (1,2 m, rayon 0,3 m) sont définies
 dans `game::simulation` pour aligner le modèle, les colliders et la caméra.
 L'animation procédurale vit dans `game::animation`, module pur ; `game::scene`
-compose les rotations locales des nœuds à la frontière visuelle.
+compose les rotations locales des nœuds à la frontière visuelle. Les séquences
+de dialogue peuvent déplacer les interlocuteurs : la simulation expose leurs
+positions et rotations, synchronisées avec la scène et les colliders (M4a).
 
 ## Modules actuels
 
