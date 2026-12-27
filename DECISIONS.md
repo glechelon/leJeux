@@ -676,3 +676,13 @@ incrémentaux était l'édition de liens.
   ajouterait des assets et un chargement sans supprimer les algorithmes de
   géométrie. Les positions, dimensions et couleurs ne sont plus des magic
   numbers dans le Rust.
+
+## 2026-12-27 — Rétro M4b1 : processus pour les décors et le visuel
+
+- Anticiper la séparation disposition, géométrie pure et GPU pour les décors
+  procéduraux. Un RON dédié convient sans physique ; Python/GLB attend un besoin
+  complexe ou réutilisable concret.
+- Demander un screen dès les premiers retours visuels ambigus et tester les
+  pivots ainsi que l'ordre des transformations des pièces animées.
+- Un effet alpha nécessite un pipeline transparent et une assertion de pixels
+  offscreen, pas seulement une compilation valide du shader.

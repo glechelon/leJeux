@@ -53,6 +53,11 @@ Un script exécute la checklist complète et rend un verdict :
   caméras/tests offscreen et les tests de collision associés.
 - Pour une conversion visuelle complète, proposer un jalon intermédiaire dédié
   plutôt que d'étendre le jalon en cours sans validation intermédiaire.
+- Pour un décor procédural ou un menu, séparer dès le départ la disposition
+  (RON dédié si elle n'a pas de physique), la géométrie pure et l'assemblage
+  GPU ; éviter les magic numbers dans un module unique.
+- Demander un screen à l'utilisateur dès les premiers retours visuels ambigus,
+  au lieu de deviner les corrections.
 
 ## Séquences de dialogue et téléportation
 
@@ -79,6 +84,9 @@ Un script exécute la checklist complète et rend un verdict :
   cible finale distincte. Adapter le harnais offscreen en conséquence.
 - Vérifier les pixels des paliers et des contours, pas seulement la compilation
   des shaders.
+- Un alpha de sommet ou de texture ne suffit pas : utiliser un pipeline
+  transparent avec blending, tri arrière vers avant et profondeur en lecture
+  seule, puis vérifier le mélange par un rendu offscreen.
 
 ## Assets externes (modèles, textures)
 
@@ -104,6 +112,8 @@ Un script exécute la checklist complète et rend un verdict :
   conserver un état d'animation par personnage dans la scène.
 - Ajouter un test headless de poussée contre un obstacle : la vitesse
   horizontale doit être quasi nulle.
+- Pour un rotor ou une pièce animée, tester les pivots et l'ordre des
+  transformations, pas seulement le mouvement global du maillage.
 
 ## Workflow PR (depuis M3f)
 
