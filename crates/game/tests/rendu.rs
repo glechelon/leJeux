@@ -1,8 +1,21 @@
 use engine::camera::CameraOrbitale;
 use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf, RotationsLocales, Sommet};
+use game::menu::MenuDonnees;
+use game::palette::Palette;
 use game::scene::Scene;
+use game::simulation::schema::SceneDonnees;
 use game::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use glam::{Mat4, Vec3};
+
+fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
+    let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
+    SceneDonnees::analyser(texte, &palette)
+}
+
+fn analyser_menu(texte: &str) -> anyhow::Result<MenuDonnees> {
+    let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
+    MenuDonnees::analyser(texte, &palette)
+}
 
 // L'instance est rendue par la valeur de retour : si elle est droppée
 // pendant que le device vit, le loader Vulkan décharge les pilotes. Le
@@ -42,8 +55,7 @@ fn scene_de_test(
     queue: &wgpu::Queue,
     dispositions: &engine::graphique::Dispositions,
 ) -> Scene {
-    use game::simulation::schema::SceneDonnees;
-    let donnees = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let donnees = analyser_scene(SceneDonnees::embarquee()).expect("scène embarquée");
     Scene::construire(&donnees, device, queue, dispositions).expect("construction de la scène")
 }
 
@@ -118,7 +130,7 @@ fn le_rebelle_change_de_position_visuellement() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
     let mut scene = scene_de_test(&device, &queue, harnais.dispositions());
-    let donnees = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let donnees = analyser_scene(SceneDonnees::embarquee()).expect("scène embarquée");
     let etats_initiaux: Vec<(Vec3, f32)> = donnees
         .interlocuteurs
         .iter()
@@ -361,8 +373,7 @@ fn la_prairie_est_rendue() {
 
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
-    let donnees =
-        SceneDonnees::analyser(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
+    let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
     let scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
         .expect("construction de la prairie");
     let position = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
@@ -479,8 +490,8 @@ fn la_transparence_melange_les_couleurs() {
 fn le_menu_est_anime_et_rendu() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
-    let donnees = game::menu::MenuDonnees::analyser(game::menu::MenuDonnees::embarquee())
-        .expect("données du menu embarquées");
+    let donnees =
+        analyser_menu(game::menu::MenuDonnees::embarquee()).expect("données du menu embarquées");
     let mut menu = game::menu::Menu::nouveau(&donnees, &device, &queue, harnais.dispositions());
     let camera = CameraOrbitale::nouvelle(menu.cible(), menu.distance_camera());
     let image_avant =

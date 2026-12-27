@@ -46,6 +46,8 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 `main` affiche d'abord `game::menu`, puis le clic **Jouer** initialise la ruelle.
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
+`assets/palette.ron` est chargé une fois par `game::palette` ; les schémas résolvent
+les couleurs nommées ou inline avant de produire les données pures partagées.
 Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
 vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 
@@ -64,6 +66,7 @@ vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
 | `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation explicite pour le joueur, testable headless |
+| `game::palette` | Chargement de `assets/palette.ron` et résolution des couleurs RGB/RGBA nommées ou inline |
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |

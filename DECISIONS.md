@@ -686,3 +686,15 @@ incrémentaux était l'édition de liens.
   pivots ainsi que l'ordre des transformations des pièces animées.
 - Un effet alpha nécessite un pipeline transparent et une assertion de pixels
   offscreen, pas seulement une compilation valide du shader.
+
+## 2026-12-27 — Palette RON partagée
+
+- `assets/palette.ron` devient la source unique des 44 couleurs nommées utilisées
+  par la ruelle, la prairie et le menu. Les valeurs RGB et RGBA inline restent
+  acceptées pour préserver la compatibilité des scenes.
+- `game::palette` charge la palette une fois au démarrage. Les schémas de scenes
+  et de menu résolvent les noms avant de produire les données pures consommées
+  par la géométrie, sans dépendance au GPU.
+- La migration couvre les ambiances, les astres, les matériaux et les armatures.
+  Les noms inconnus et les doublons sont des erreurs explicites, couverts par les
+  tests unitaires.

@@ -1,10 +1,16 @@
 //! Tests du schéma de scène embarquée.
 
 use super::*;
+use crate::palette::Palette;
+
+fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
+    let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
+    SceneDonnees::analyser(texte, &palette)
+}
 
 #[test]
 fn la_scene_embarquee_est_valide() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(scene.boites.len() >= 8, "ruelle peuplée");
     assert!(!scene.modeles.is_empty(), "au moins un modèle glTF placé");
     assert!(
@@ -15,7 +21,7 @@ fn la_scene_embarquee_est_valide() {
 
 #[test]
 fn la_nuit_et_les_devantures_sont_declarees() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(!scene.ambiance.jour, "la ruelle reste nocturne");
     assert!(scene.ambiance.ambiant.x < 0.2, "ambiance nocturne sombre");
     assert!(scene.devantures.len() >= 3, "trois devantures au minimum");
@@ -33,7 +39,7 @@ fn la_nuit_et_les_devantures_sont_declarees() {
 
 #[test]
 fn la_ruelle_texturee_a_ses_limites_invisibles() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(scene.sol.texture.is_some(), "sol asphalté");
     assert!(
         scene.boites.iter().filter(|b| b.texture.is_some()).count() >= 9,
@@ -69,7 +75,7 @@ fn la_ruelle_texturee_a_ses_limites_invisibles() {
 
 #[test]
 fn la_sequence_du_rebelle_est_declaree() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     let rebelle = scene
         .interlocuteurs
         .iter()
@@ -96,7 +102,7 @@ fn la_sequence_du_rebelle_est_declaree() {
 
 #[test]
 fn la_prairie_est_minimale_et_bornee() {
-    let scene = SceneDonnees::analyser(SceneDonnees::prairie_embarquee()).expect("prairie");
+    let scene = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie");
     assert!(scene.ambiance.jour, "la prairie est en pleine journée");
     assert!(scene.sol.texture.is_none(), "prairie sans texture");
     assert!(scene.sol.couleur[1] > scene.sol.couleur[0], "sol vert");
@@ -120,7 +126,7 @@ fn la_prairie_est_minimale_et_bornee() {
 
 #[test]
 fn la_ruelle_varie_ses_textures_et_ses_modeles() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     for texture in [
         "textures/facade_a.png",
         "textures/facade_b.png",
@@ -148,11 +154,19 @@ fn la_ruelle_varie_ses_textures_et_ses_modeles() {
 }
 
 #[test]
+fn les_couleurs_inline_restent_acceptes() {
+    let texte = SceneDonnees::embarquee()
+        .replace("couleur: \"asphalte\"", "couleur: (0.42, 0.45, 0.52, 1.0)");
+    let scene = analyser_scene(&texte).expect("couleur inline dans la scène");
+    assert_eq!(scene.sol.couleur, [0.42, 0.45, 0.52, 1.0]);
+}
+
+#[test]
 fn les_anciens_noms_d_astre_sont_acceptes() {
     let texte = SceneDonnees::embarquee()
         .replace("astre_direction", "lune_direction")
         .replace("astre_couleur", "lune_couleur");
-    let scene = SceneDonnees::analyser(&texte).expect("anciens noms RON");
+    let scene = analyser_scene(&texte).expect("anciens noms RON");
     assert_eq!(scene.ambiance.astre_direction, Vec3::new(0.5, 1.0, 0.3));
     assert_eq!(scene.ambiance.astre_couleur, Vec3::new(0.35, 0.4, 0.6));
 }

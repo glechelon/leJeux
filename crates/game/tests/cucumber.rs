@@ -29,7 +29,10 @@ impl MondeJeu {
     fn monde(&mut self) -> &mut Monde {
         self.monde.get_or_insert_with(|| {
             use game::simulation::schema::SceneDonnees;
-            let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+            let palette = game::palette::Palette::analyser(game::palette::Palette::embarquee())
+                .expect("palette embarquée");
+            let scene = SceneDonnees::analyser(SceneDonnees::embarquee(), &palette)
+                .expect("scène embarquée");
             Monde::nouveau(&scene)
         })
     }

@@ -225,6 +225,16 @@ visuelle, recentrage caméra avec orbite/zoom souris et limites monde validés
 par l'utilisateur. Suite : 18 TU engine, 36 TU game, 11 scénarios cucumber
 (51 steps) et 8 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 
+## Refactor transversal — Palette RON ✅ *(terminé 2026-12-27)*
+
+Centraliser les couleurs des scenes et du menu dans `assets/palette.ron`, avec un
+chargeur et un résolveur partagés. Les valeurs RGB/RGBA inline restent acceptées.
+**Critère :** les 44 couleurs sont nommées, les références sont résolues sans
+erreur, les tests et la vérification visuelle ne montrent aucune régression.
+**Vérifié en conditions réelles :** menu, ruelle cyberpunk et prairie validés
+visuellement par l'utilisateur. Suite : 18 TU engine, 44 TU game, 13 scénarios
+Cucumber et 10 rendus offscreen — tous verts, clippy/fmt sans avertissement.
+
 ### M4b — Démo solarpunk de bout en bout ⬜
 Jalon global regroupant quatre sous-jalons incrémentaux, cohérents avec
 l'arc cyberpunk → solarpunk de VISION.md.

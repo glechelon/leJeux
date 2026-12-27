@@ -28,6 +28,7 @@ flowchart LR
 - **La scène RON est la source de vérité** du visuel ET de la physique
   (positions, collisions, modèles, répliques des PNJ).
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
+- `assets/palette.ron` est la source unique des couleurs nommées ; les scenes acceptent aussi les valeurs RGB/RGBA inline.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -177,6 +178,8 @@ La scène tient en **deux types de fichiers qui se répondent** :
 - **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
   prairie verte vide en pleine journée avec soleil procédural, et collisions
   invisibles aux bords. M4b l'enrichira.
+- **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
+  fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,
   primitives, rotor et dôme. Ce fichier est distinct des scènes physiques.
 - **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au

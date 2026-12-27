@@ -5,54 +5,54 @@ Scene(
     joueur_modele: "modeles/punk.glb",
     sol: Sol(
         demi_dimensions: (12.0, 0.5, 12.0),
-        couleur: (0.42, 0.45, 0.52, 1.0),
+        couleur: "asphalte",
         texture: Some("textures/asphalte.png"),
     ),
     boites: [
         // Rangée ouest : hauteurs et largeurs contrastées.
-        Boite(centre: (-6.0, 2.5, -7.5), demi_dimensions: (2.0, 2.5, 2.5), couleur: (0.62, 0.68, 0.78, 1.0), texture: Some("textures/facade_a.png")),
-        Boite(centre: (-7.5, 3.5, -2.5), demi_dimensions: (2.5, 3.5, 2.5), couleur: (0.72, 0.65, 0.58, 1.0), texture: Some("textures/facade_c.png")),
-        Boite(centre: (-6.5, 2.0, 2.5), demi_dimensions: (2.0, 2.0, 2.5), couleur: (0.55, 0.65, 0.72, 1.0), texture: Some("textures/facade_b.png")),
-        Boite(centre: (-8.0, 4.0, 7.5), demi_dimensions: (2.5, 4.0, 2.5), couleur: (0.68, 0.72, 0.82, 1.0), texture: Some("textures/facade_d.png")),
+        Boite(centre: (-6.0, 2.5, -7.5), demi_dimensions: (2.0, 2.5, 2.5), couleur: "facade_ouest_nord", texture: Some("textures/facade_a.png")),
+        Boite(centre: (-7.5, 3.5, -2.5), demi_dimensions: (2.5, 3.5, 2.5), couleur: "facade_ouest_centre", texture: Some("textures/facade_c.png")),
+        Boite(centre: (-6.5, 2.0, 2.5), demi_dimensions: (2.0, 2.0, 2.5), couleur: "facade_ouest_sud", texture: Some("textures/facade_b.png")),
+        Boite(centre: (-8.0, 4.0, 7.5), demi_dimensions: (2.5, 4.0, 2.5), couleur: "facade_ouest_loin", texture: Some("textures/facade_d.png")),
         // Rangée est
-        Boite(centre: (6.5, 3.0, -6.5), demi_dimensions: (2.5, 3.0, 3.0), couleur: (0.72, 0.62, 0.58, 1.0), texture: Some("textures/facade_d.png")),
-        Boite(centre: (7.5, 2.5, -1.0), demi_dimensions: (2.5, 2.5, 2.0), couleur: (0.58, 0.68, 0.78, 1.0), texture: Some("textures/facade_a.png")),
-        Boite(centre: (6.0, 3.5, 3.5), demi_dimensions: (2.0, 3.5, 2.0), couleur: (0.75, 0.70, 0.62, 1.0), texture: Some("textures/facade_c.png")),
-        Boite(centre: (7.0, 4.5, 8.0), demi_dimensions: (2.5, 4.5, 2.5), couleur: (0.62, 0.66, 0.75, 1.0), texture: Some("textures/facade_a.png")),
+        Boite(centre: (6.5, 3.0, -6.5), demi_dimensions: (2.5, 3.0, 3.0), couleur: "facade_est_nord", texture: Some("textures/facade_d.png")),
+        Boite(centre: (7.5, 2.5, -1.0), demi_dimensions: (2.5, 2.5, 2.0), couleur: "facade_est_centre", texture: Some("textures/facade_a.png")),
+        Boite(centre: (6.0, 3.5, 3.5), demi_dimensions: (2.0, 3.5, 2.0), couleur: "facade_est_sud", texture: Some("textures/facade_c.png")),
+        Boite(centre: (7.0, 4.5, 8.0), demi_dimensions: (2.5, 4.5, 2.5), couleur: "facade_est_loin", texture: Some("textures/facade_a.png")),
         // Gratte-cieux futuristes en arrière-plan, sans collision.
-        Boite(centre: (-10.0, 8.0, -7.0), demi_dimensions: (3.0, 8.0, 3.0), couleur: (0.35, 0.45, 0.65, 1.0), texture: Some("textures/facade_c.png"), collision: false),
-        Boite(centre: (10.0, 10.0, -4.0), demi_dimensions: (3.0, 10.0, 3.0), couleur: (0.45, 0.35, 0.65, 1.0), texture: Some("textures/facade_d.png"), collision: false),
-        Boite(centre: (-11.0, 9.0, 8.0), demi_dimensions: (3.0, 9.0, 3.0), couleur: (0.30, 0.55, 0.65, 1.0), texture: Some("textures/facade_c.png"), collision: false),
-        Boite(centre: (11.0, 12.0, 9.0), demi_dimensions: (3.0, 12.0, 3.0), couleur: (0.55, 0.35, 0.60, 1.0), texture: Some("textures/facade_d.png"), collision: false),
+        Boite(centre: (-10.0, 8.0, -7.0), demi_dimensions: (3.0, 8.0, 3.0), couleur: "gratte_cible_ouest_nord", texture: Some("textures/facade_c.png"), collision: false),
+        Boite(centre: (10.0, 10.0, -4.0), demi_dimensions: (3.0, 10.0, 3.0), couleur: "gratte_cible_est_nord", texture: Some("textures/facade_d.png"), collision: false),
+        Boite(centre: (-11.0, 9.0, 8.0), demi_dimensions: (3.0, 9.0, 3.0), couleur: "gratte_cible_ouest_sud", texture: Some("textures/facade_c.png"), collision: false),
+        Boite(centre: (11.0, 12.0, 9.0), demi_dimensions: (3.0, 12.0, 3.0), couleur: "gratte_cible_est_sud", texture: Some("textures/facade_d.png"), collision: false),
         // Trottoir visuel, légèrement surélevé et sans collider.
-        Boite(centre: (3.6, 0.04, 3.5), demi_dimensions: (0.4, 0.04, 2.0), couleur: (0.75, 0.75, 0.78, 1.0), texture: Some("textures/trottoir.png"), collision: false),
+        Boite(centre: (3.6, 0.04, 3.5), demi_dimensions: (0.4, 0.04, 2.0), couleur: "trottoir", texture: Some("textures/trottoir.png"), collision: false),
         // Collisions invisibles des quatre matte paintings.
-        Boite(centre: (0.0, 6.0, -10.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
-        Boite(centre: (0.0, 6.0, 10.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
-        Boite(centre: (-11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
-        Boite(centre: (11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: (0.0, 0.0, 0.0, 0.0), visuel: false),
+        Boite(centre: (0.0, 6.0, -10.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: "invisible", visuel: false),
+        Boite(centre: (0.0, 6.0, 10.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: "invisible", visuel: false),
+        Boite(centre: (-11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: "invisible", visuel: false),
+        Boite(centre: (11.8, 6.0, 0.0), demi_dimensions: (0.2, 6.0, 12.0), couleur: "invisible", visuel: false),
     ],
     // Nuit cyberpunk : ambiant sombre bleuté, astre discret.
     // Les néons ci-dessous fournissent les lumières ponctuelles colorées.
     ambiance: Ambiance(
-        ambiant: (0.08, 0.09, 0.16),
+        ambiant: "nuit_ambiante",
         astre_direction: (0.5, 1.0, 0.3),
-        astre_couleur: (0.35, 0.4, 0.6),
+        astre_couleur: "astre_nuit",
     ),
     // Quads texturés : devantures émissives et vues peintes de bout de rue.
     devantures: [
         // Façade est du premier immeuble ouest, orientation +X
-        Devanture(centre: (-3.95, 1.5, -7.5), largeur: 3.0, hauteur: 2.4, rotation_y_degres: 90.0, texture: "textures/devanture_bar.png", couleur: (1.0, 0.35, 0.1), lumiere: Some(LumiereNeon(portee: 6.0, intensite: 1.0))),
+        Devanture(centre: (-3.95, 1.5, -7.5), largeur: 3.0, hauteur: 2.4, rotation_y_degres: 90.0, texture: "textures/devanture_bar.png", couleur: "neon_bar", lumiere: Some(LumiereNeon(portee: 6.0, intensite: 1.0))),
         // Face est de l'immeuble ouest (x = -5.0), orientation +X
-        Devanture(centre: (-4.95, 1.5, -2.5), largeur: 2.5, hauteur: 2.6, rotation_y_degres: 90.0, texture: "textures/devanture_magasin.png", couleur: (1.0, 0.15, 0.6), lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
+        Devanture(centre: (-4.95, 1.5, -2.5), largeur: 2.5, hauteur: 2.6, rotation_y_degres: 90.0, texture: "textures/devanture_magasin.png", couleur: "neon_magasin", lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
         // Face ouest de l'immeuble est (x = 5.0), orientation -X
-        Devanture(centre: (4.95, 1.6, -1.0), largeur: 2.5, hauteur: 2.8, rotation_y_degres: -90.0, texture: "textures/devanture_police.png", couleur: (0.1, 0.8, 1.0), lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
+        Devanture(centre: (4.95, 1.6, -1.0), largeur: 2.5, hauteur: 2.8, rotation_y_degres: -90.0, texture: "textures/devanture_police.png", couleur: "neon_police", lumiere: Some(LumiereNeon(portee: 7.0, intensite: 1.2))),
         // Vues peintes au-delà des collisions invisibles.
-        Devanture(centre: (0.0, 6.0, -11.8), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 0.0, texture: "textures/ville_nord.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
-        Devanture(centre: (0.0, 6.0, 11.8), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 180.0, texture: "textures/ville_sud.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
+        Devanture(centre: (0.0, 6.0, -11.8), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 0.0, texture: "textures/ville_nord.png", couleur: "blanc", emissif: true, lumiere: None),
+        Devanture(centre: (0.0, 6.0, 11.8), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 180.0, texture: "textures/ville_sud.png", couleur: "blanc", emissif: true, lumiere: None),
         // Matte paintings latéraux derrière les immeubles de la ruelle.
-        Devanture(centre: (-12.0, 6.0, 0.0), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 90.0, texture: "textures/ville_cote.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
-        Devanture(centre: (12.0, 6.0, 0.0), largeur: 24.0, hauteur: 12.0, rotation_y_degres: -90.0, texture: "textures/ville_cote.png", couleur: (1.0, 1.0, 1.0), emissif: true, lumiere: None),
+        Devanture(centre: (-12.0, 6.0, 0.0), largeur: 24.0, hauteur: 12.0, rotation_y_degres: 90.0, texture: "textures/ville_cote.png", couleur: "blanc", emissif: true, lumiere: None),
+        Devanture(centre: (12.0, 6.0, 0.0), largeur: 24.0, hauteur: 12.0, rotation_y_degres: -90.0, texture: "textures/ville_cote.png", couleur: "blanc", emissif: true, lumiere: None),
     ],
     modeles: [
         // Voiture futuriste originale, générée par outillage/generer_voiture.py.
