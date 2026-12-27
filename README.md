@@ -238,6 +238,7 @@ build Cargo.
 | `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets low-poly, en Python pur. |
 | `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles low-poly en catennaire cyan, magenta et sombres, en Python pur. |
 | `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
+| `verifier_palette.py` | Vérifie les références RON, les doublons, les plages RGB/RGBA et signale les couleurs inutilisées ou les valeurs dupliquées. |
 
 Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
 sert de teinte, et `lumiere` crée la lumière ponctuelle associée. Après avoir
@@ -253,12 +254,13 @@ python3 outillage/generer_voiture.py
 python3 outillage/generer_poubelle.py
 python3 outillage/generer_cables.py
 python3 outillage/bounds_modele.py assets/modeles/punk.glb
+python3 outillage/verifier_palette.py
 ```
 
 ## Cycle de développement
 
 ```bash
-./outillage/verifier.sh          # fmt + clippy (0 warning) + tests
+./outillage/verifier.sh          # palette + fmt + clippy (0 warning) + tests
 cargo run                        # lance sous WSL (plafond FPS WSLg ~9)
 ./outillage/build_windows.sh     # build Windows incrémental
 ./outillage/deployer_windows.sh  # exe + assets vers C:\Users\guich\lejeux

@@ -26,7 +26,7 @@ pour combler un écart.
 Un script exécute la checklist complète et rend un verdict :
 
 ```
-./outillage/verifier.sh     # fmt + clippy (0 avertissement exigé) + cargo test
+./outillage/verifier.sh     # palette + fmt + clippy (0 avertissement exigé) + cargo test
 ./outillage/commit.sh       # commit au format imposé (titre + corps optionnel)
 ```
 

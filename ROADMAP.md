@@ -234,6 +234,7 @@ erreur, les tests et la vérification visuelle ne montrent aucune régression.
 **Vérifié en conditions réelles :** menu, ruelle cyberpunk et prairie validés
 visuellement par l'utilisateur. Suite : 18 TU engine, 44 TU game, 13 scénarios
 Cucumber et 10 rendus offscreen — tous verts, clippy/fmt sans avertissement.
+Le contrôle statique `outillage/verifier_palette.py` est intégré à la checklist.
 
 ### M4b — Démo solarpunk de bout en bout ⬜
 Jalon global regroupant quatre sous-jalons incrémentaux, cohérents avec

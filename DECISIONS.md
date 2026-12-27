@@ -698,3 +698,12 @@ incrémentaux était l'édition de liens.
 - La migration couvre les ambiances, les astres, les matériaux et les armatures.
   Les noms inconnus et les doublons sont des erreurs explicites, couverts par les
   tests unitaires.
+
+## 2026-12-27 — Contrôle statique de la palette
+
+- `outillage/verifier_palette.py` vérifie les références RON, les doublons, les
+  plages de composantes et signale les couleurs inutilisées ou les valeurs
+  dupliquées. Il est appelé par `outillage/verifier.sh`, sans dépendance Python
+  externe.
+- L'harmonie artistique reste une revue manuelle ou un usage d'un outil externe
+  dédié ; le script ne prétend pas juger automatiquement les goûts.
