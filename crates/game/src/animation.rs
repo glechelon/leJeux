@@ -36,13 +36,26 @@ impl AnimationPersonnage {
     }
 
     pub fn mettre_a_jour(&mut self, dt: f32, vitesse: Vec3, au_sol: bool) {
+        let direction = Vec3::new(vitesse.x, 0.0, vitesse.z);
+        let orientation = if direction.length() > VITESSE_MIN_MARCHE {
+            direction.x.atan2(direction.z)
+        } else {
+            self.orientation
+        };
+        self.mettre_a_jour_avec_orientation(dt, vitesse, au_sol, orientation);
+    }
+
+    pub fn mettre_a_jour_avec_orientation(
+        &mut self,
+        dt: f32,
+        vitesse: Vec3,
+        au_sol: bool,
+        orientation: f32,
+    ) {
+        self.orientation = orientation;
         let dt = dt.max(0.0);
         let direction = Vec3::new(vitesse.x, 0.0, vitesse.z);
         let vitesse_horizontale = direction.length();
-        if vitesse_horizontale > VITESSE_MIN_MARCHE {
-            self.orientation = direction.x.atan2(direction.z);
-        }
-
         self.en_marche = au_sol && vitesse_horizontale > VITESSE_MIN_MARCHE;
         if self.en_marche {
             self.phase_marche =
@@ -120,5 +133,14 @@ mod tests {
         let angles = animation.angles();
         assert_eq!(angles.jambe_gauche, 0.0);
         assert_eq!(angles.jambe_droit, 0.0);
+    }
+
+    #[test]
+    fn l_orientation_explicite_fait_tourner_le_personnage_a_l_arret() {
+        let mut animation = AnimationPersonnage::nouvelle(0.0);
+
+        animation.mettre_a_jour_avec_orientation(DT, Vec3::ZERO, true, PI / 2.0);
+
+        assert!((animation.orientation() - PI / 2.0).abs() < 1e-6);
     }
 }

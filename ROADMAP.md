@@ -208,7 +208,7 @@ bords ; M4b enrichira le solarpunk. Suite : 15 TU engine, 32 TU game, 11
 scénarios cucumber et 8 rendus offscreen — tous verts, clippy/fmt sans
 avertissement.
 
-### M4a-bis — Contrôles tank/strafe et caméra ⬜
+### M4a-bis — Contrôles tank/strafe et caméra ✅ *(terminé 2026-12-27)*
 Après M4a, avant M4b :
 - Z/S avancent ou reculent relativement au personnage ; A/D tournent en tank
   à l'appui simple.
@@ -220,6 +220,10 @@ Après M4a, avant M4b :
   un jalon visuel dédié.
 **Critère :** contrôles et caméra validés visuellement, tests unitaires,
 Cucumber et offscreen verts.
+**Vérifié en conditions réelles :** contrôles tank/latéral, orientation
+visuelle, recentrage caméra avec orbite/zoom souris et limites monde validés
+par l'utilisateur. Suite : 18 TU engine, 36 TU game, 11 scénarios cucumber
+(51 steps) et 8 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 
 ### M4b — Scène solarpunk + démo de bout en bout ⬜
 Petit environnement solarpunk explorable, cohérent avec l'arc

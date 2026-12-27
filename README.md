@@ -49,6 +49,16 @@ sequenceDiagram
 La simulation avance à **pas fixe** : la vélocité du personnage ne dépend
 pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 
+## Contrôles et caméra (M4a-bis)
+
+- **Z/S** avancent ou reculent selon l'orientation du personnage.
+- **A/D** tournent en tank ; un **double appui** dans 300 ms active le
+  déplacement latéral tant que la touche est maintenue.
+- La caméra se recentre progressivement derrière le personnage. La souris
+  reste prioritaire pendant 1 seconde après une orbite manuelle, et le zoom
+  reste manuel.
+- Les positions de caméra sont bornées depuis les dimensions du sol RON.
+
 ## Pipeline de rendu
 
 Le rendu wgpu transforme la scène RON et les modèles glTF en maillages GPU,
@@ -86,8 +96,8 @@ maillages sont illuminés par l'ambiance et les néons.
 ## Animation procédurale (M3j)
 
 `game::animation` est un module pur et testable headless : le joueur a une
-marche proportionnée à sa vitesse réelle, un idle et s'oriente vers son
-déplacement ; le PNJ et le rebelle ont le même idle. `ModeleGltf` conserve
+marche proportionnée à sa vitesse réelle, un idle et une orientation fournie
+par la simulation ; le PNJ et le rebelle ont le même idle. `ModeleGltf` conserve
 l'arborescence des nœuds et applique des rotations locales, sans skinning,
 shader dédié ou nouvelle dépendance.
 
