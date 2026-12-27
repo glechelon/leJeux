@@ -4,6 +4,7 @@ use engine::application::EntreesClavier;
 use engine::camera::CameraOrbitale;
 use engine::graphique::ContexteGraphique;
 use engine::pas_fixe::PasFixe;
+use game::menu::Menu;
 use game::scene::Scene;
 use game::simulation::schema::SceneDonnees;
 use game::simulation::{Entrees, Monde, DEMI_HAUTEUR_PERSONNAGE};
@@ -19,14 +20,45 @@ fn main() {
 
     let mut scene: Option<Scene> = None;
     let mut monde: Option<Monde> = None;
+    let mut menu: Option<Menu> = None;
+    let mut menu_actif = true;
+    let mut jouer_demande = false;
     let mut transition = Transition::nouvelle();
     let mut pas_fixe = PasFixe::nouveau(DT);
     let mut donnees_scene = SceneDonnees::charger().expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
-        "Le Jeux — M4a-bis",
+        "Le Jeux — M4b1",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
+            if menu_actif {
+                if menu.is_none() {
+                    let construit =
+                        Menu::nouveau(&contexte.device, &contexte.queue, contexte.dispositions());
+                    contexte.definir_ambiance(construit.ambiance());
+                    *camera = CameraOrbitale::nouvelle(construit.cible(), 15.0);
+                    menu = Some(construit);
+                }
+                let menu = menu.as_mut().expect("menu initialisé");
+                menu.mettre_a_jour(dt as f32);
+                camera.definir_cible(menu.cible());
+                let maillages = menu.maillages();
+                contexte.rendre(
+                    camera,
+                    &maillages,
+                    Some(|ctx: &egui::Context| {
+                        afficher_menu(ctx, &mut jouer_demande);
+                    }),
+                );
+                if jouer_demande {
+                    menu_actif = false;
+                    scene = Some(construire_scene(&donnees_scene, contexte));
+                    monde = Some(Monde::nouveau(&donnees_scene));
+                    *camera = CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0);
+                }
+                return;
+            }
+
             if scene.is_none() {
                 scene = Some(construire_scene(&donnees_scene, contexte));
             }
@@ -184,6 +216,45 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     } else {
         COULEUR_REBELLE_UI
     }
+}
+
+fn afficher_menu(ctx: &egui::Context, jouer_demande: &mut bool) {
+    egui::Area::new(egui::Id::new("menu_principal"))
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.label(
+                    egui::RichText::new("LE JEUX")
+                        .color(egui::Color32::WHITE)
+                        .strong()
+                        .size(34.0),
+                );
+                ui.label(
+                    egui::RichText::new("Une démo cyberpunk → solarpunk")
+                        .color(egui::Color32::LIGHT_GRAY)
+                        .size(16.0),
+                );
+                ui.add_space(18.0);
+                let bouton = ui.add_sized(
+                    [190.0, 52.0],
+                    egui::Button::new(
+                        egui::RichText::new("Jouer")
+                            .color(egui::Color32::WHITE)
+                            .strong()
+                            .size(24.0),
+                    )
+                    .fill(egui::Color32::from_rgb(0x24, 0x65, 0x46))
+                    .stroke(egui::Stroke::new(
+                        2.0_f32,
+                        egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                    ))
+                    .corner_radius(10.0),
+                );
+                if bouton.clicked() {
+                    *jouer_demande = true;
+                }
+            });
+        });
 }
 
 fn afficher_capture(ctx: &egui::Context) {

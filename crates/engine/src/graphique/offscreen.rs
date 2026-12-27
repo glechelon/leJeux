@@ -3,7 +3,7 @@ use glam::Mat4;
 use super::ciel::Ciel;
 use super::contours::{fond_normales, Contours};
 use super::lumiere::Ambiance;
-use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
+use super::pipeline::{dessiner_lots_maillages, Dispositions, RessourcesPipeline, UniformesCamera};
 use super::Maillage;
 use crate::camera::CameraOrbitale;
 
@@ -136,19 +136,15 @@ impl HarnaisOffscreen {
             if avec_ciel {
                 self.ciel.dessiner(&mut passe);
             }
-            passe.set_pipeline(&self.ressources.pipeline);
             passe.set_bind_group(0, &self.ressources.groupe, &[]);
             passe.set_bind_group(3, &self.ressources.groupe_lumiere, &[]);
-            for (maillage, _) in maillages {
-                passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
-                passe.set_index_buffer(
-                    maillage.tampon_indices().slice(..),
-                    maillage.format_indices(),
-                );
-                passe.set_bind_group(1, maillage.groupe_modele(), &[]);
-                passe.set_bind_group(2, maillage.groupe_texture(), &[]);
-                passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
-            }
+            dessiner_lots_maillages(
+                &mut passe,
+                &self.ressources.pipeline,
+                &self.ressources.pipeline_transparent,
+                maillages,
+                camera.position(),
+            );
         }
         self.contours.dessiner(&mut encodeur, &self.vue_couleur);
 

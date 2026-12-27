@@ -229,13 +229,18 @@ par l'utilisateur. Suite : 18 TU engine, 36 TU game, 11 scénarios cucumber
 Jalon global regroupant quatre sous-jalons incrémentaux, cohérents avec
 l'arc cyberpunk → solarpunk de VISION.md.
 
-#### M4b1 — Menu de jeu ⬜
+#### M4b1 — Menu de jeu ✅ *(terminé 2026-12-27)*
 Créer le point d'entrée du jeu : scène 3D animée avec un bouton **Jouer** en
 relief au centre. Diorama d'une maison dans une prairie avec champ, éolienne
 et panneaux solaires, le tout dans une bulle de verre avec un décor
 environnant. Le bouton lance la scène cyberpunk existante.
 **Critère :** le diorama est animé, le bouton lance le jeu et le rendu est
 validé visuellement.
+**Vérifié en conditions réelles :** menu initial avec prairie ronde, dôme
+transparent à armatures bleues, désert environnant, éolienne animée et bouton
+**Jouer** lançant la ruelle, validés par l'utilisateur. Suite : 18 TU engine,
+38 TU game, 13 scénarios Cucumber et 10 rendus offscreen — tous verts,
+clippy/fmt sans avertissement.
 
 #### M4b2 — Quête de poursuite du rebelle ⬜
 Le PNJ confie au joueur la quête de poursuite du rebelle. Ajouter au-dessus

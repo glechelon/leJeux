@@ -650,3 +650,17 @@ incrémentaux était l'édition de liens.
   dérivées du sol RON avec une marge de 0,5 m et son planché minimal est 0,3 m.
 - Aucune dépendance nouvelle ; les comportements sont couverts par des tests
   unitaires et la checklist existante reste verte.
+
+## 2026-12-27 — M4b1 : menu et transparence alpha
+
+- `main` commence sur `game::menu` ; le clic **Jouer** initialise la scène
+  cyberpunk existante. Le diorama est procédural, sans asset externe ni
+  dépendance nouvelle, et son animation reste calculable hors GPU.
+- Un maillage est transparent si sa couleur de sommet ou sa texture contient
+  un alpha. Le moteur dessine d'abord les opaques, puis les transparents triés
+  de l'arrière vers l'avant avec `ALPHA_BLENDING` et `depth_write_enabled:
+  false`. La cible de normales des transparents n'est pas écrite pour ne pas
+  perturber les contours des objets opaques.
+- Le dôme et ses armatures sont validés visuellement avec la prairie ronde et
+  le désert environnant. Les tests offscreen vérifient le mélange alpha et
+  l'animation du menu, en complément du `cargo run` validé par l'utilisateur.
