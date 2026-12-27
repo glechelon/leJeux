@@ -727,3 +727,13 @@ incrémentaux était l'édition de liens.
   existantes pendant la migration.
 - `verifier_palette.py` contrôle les cibles des rôles et les références, en plus
   des contrôles techniques déjà en place.
+
+## 2026-12-27 — Palette RON : normalisation couleurs/rôles
+
+- `couleurs` ne contient plus que 44 teintes de base ; les 47 usages
+  sémantiques sont déclarés dans `roles` et pointent vers ces teintes.
+- Les anciens noms restent des alias, les valeurs RGB/RGBA inline et les
+  références des scenes sont compatibles ; aucune valeur visuelle n'est changée.
+- Vérification complète verte : 18 TU engine, 46 TU game, 13 scénarios
+  Cucumber et 10 rendus offscreen. Menu, ruelle cyberpunk et prairie validés
+  visuellement par l'utilisateur.

@@ -229,10 +229,11 @@ par l'utilisateur. Suite : 18 TU engine, 36 TU game, 11 scénarios cucumber
 
 Centraliser les couleurs des scenes et du menu dans `assets/palette.ron`, avec un
 chargeur et un résolveur partagés. Les valeurs RGB/RGBA inline restent acceptées.
-**Critère :** les 44 couleurs sont nommées, les références sont résolues sans
-erreur, les tests et la vérification visuelle ne montrent aucune régression.
+**Critère :** les 44 couleurs de base et 47 rôles sont nommés, les références
+sont résolues sans erreur, les tests et la vérification visuelle ne montrent
+aucune régression.
 **Vérifié en conditions réelles :** menu, ruelle cyberpunk et prairie validés
-visuellement par l'utilisateur. Suite : 18 TU engine, 44 TU game, 13 scénarios
+visuellement par l'utilisateur. Suite : 18 TU engine, 46 TU game, 13 scénarios
 Cucumber et 10 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 Le contrôle statique `outillage/verifier_palette.py` est intégré à la checklist.
 
@@ -244,6 +245,10 @@ Le contrôle statique `outillage/verifier_palette.py` est intégré à la checkl
   compatibilité des références et vérification à deux niveaux. Rendu validé
   visuellement. Suite : 18 TU engine, 46 TU game, 13 scénarios Cucumber et 10
   rendus offscreen — tous verts.
+- **Temps 3 ✅** : normaliser les noms en 44 couleurs de base et 47 rôles,
+  en conservant les anciennes références comme alias et les valeurs visuelles.
+  Menu, ruelle et prairie validés visuellement. Suite : 18 TU engine, 46 TU
+  game, 13 scénarios Cucumber et 10 rendus offscreen — tous verts.
 
 ### M4b — Démo solarpunk de bout en bout ⬜
 Jalon global regroupant quatre sous-jalons incrémentaux, cohérents avec

@@ -46,9 +46,9 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 `main` affiche d'abord `game::menu`, puis le clic **Jouer** initialise la ruelle.
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
-`assets/palette.ron` est chargé une fois par `game::palette` ; les schémas résolvent
-les couleurs nommées, les rôles/alias ou les valeurs inline avant de produire les
-données pures partagées.
+`assets/palette.ron` est chargé une fois par `game::palette` ; les schémas
+résolvent les 44 couleurs de base, les 47 rôles/alias ou les valeurs inline
+avant de produire les données pures partagées.
 Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
 vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 
