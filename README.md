@@ -11,7 +11,7 @@ Deux crates, dépendance unidirectionnelle `game` → `engine` :
 ```mermaid
 flowchart LR
     E["Entrées (clavier, souris)"] --> A["application (engine)<br/>boucle winit"]
-    A --> M["menu (game)<br/>diorama + bouton Jouer"]
+    A --> M["menu (game)<br/>menu.ron + diorama + Jouer"]
     M --> G["graphique (engine)<br/>wgpu : pipeline, textures, glTF"]
     A --> S["simulation (game)<br/>pas fixe + rapier3d<br/>headless, pure, testable"]
     S --> V["scene (game)<br/>maillages visuels"]
@@ -27,7 +27,7 @@ flowchart LR
   pas wgpu/winit directement.
 - **La scène RON est la source de vérité** du visuel ET de la physique
   (positions, collisions, modèles, répliques des PNJ).
-- Le menu M4b1 est un diorama procédural distinct ; **Jouer** charge la ruelle RON.
+- Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -177,6 +177,8 @@ La scène tient en **deux types de fichiers qui se répondent** :
 - **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
   prairie verte vide en pleine journée avec soleil procédural, et collisions
   invisibles aux bords. M4b l'enrichira.
+- **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,
+  primitives, rotor et dôme. Ce fichier est distinct des scènes physiques.
 - **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au
   chargement, le moteur (`gltf`) compose la hiérarchie de nœuds
   (transformations), lit les matériaux (couleurs plates ou textures image)

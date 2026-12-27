@@ -479,8 +479,10 @@ fn la_transparence_melange_les_couleurs() {
 fn le_menu_est_anime_et_rendu() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
-    let mut menu = game::menu::Menu::nouveau(&device, &queue, harnais.dispositions());
-    let camera = CameraOrbitale::nouvelle(menu.cible(), 15.0);
+    let donnees = game::menu::MenuDonnees::analyser(game::menu::MenuDonnees::embarquee())
+        .expect("données du menu embarquées");
+    let mut menu = game::menu::Menu::nouveau(&donnees, &device, &queue, harnais.dispositions());
+    let camera = CameraOrbitale::nouvelle(menu.cible(), menu.distance_camera());
     let image_avant =
         harnais.rendre_avec_ciel(&device, &queue, &camera, &menu.maillages(), menu.ambiance());
     menu.mettre_a_jour(0.5);

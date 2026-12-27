@@ -664,3 +664,15 @@ incrémentaux était l'édition de liens.
 - Le dôme et ses armatures sont validés visuellement avec la prairie ronde et
   le désert environnant. Les tests offscreen vérifient le mélange alpha et
   l'animation du menu, en complément du `cargo run` validé par l'utilisateur.
+
+## 2026-12-27 — M4b1 : disposition du menu en RON
+
+- `menu.rs` ne contient plus que l'API du menu et l'assemblage GPU.
+  `menu::geometrie` construit les données pures du décor, du rotor et du dôme.
+- `assets/scenes/menu.ron` et `menu::schema` déclarent la caméra, l'ambiance,
+  les primitives, le rotor et le dôme. Ce schéma est distinct de `SceneDonnees`,
+  qui reste lié au joueur et à la physique.
+- La génération Python/GLB n'est pas retenue pour ce diorama simple : elle
+  ajouterait des assets et un chargement sans supprimer les algorithmes de
+  géométrie. Les positions, dimensions et couleurs ne sont plus des magic
+  numbers dans le Rust.

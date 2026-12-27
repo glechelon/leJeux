@@ -4,7 +4,7 @@ use engine::application::EntreesClavier;
 use engine::camera::CameraOrbitale;
 use engine::graphique::ContexteGraphique;
 use engine::pas_fixe::PasFixe;
-use game::menu::Menu;
+use game::menu::{Menu, MenuDonnees};
 use game::scene::Scene;
 use game::simulation::schema::SceneDonnees;
 use game::simulation::{Entrees, Monde, DEMI_HAUTEUR_PERSONNAGE};
@@ -26,6 +26,7 @@ fn main() {
     let mut transition = Transition::nouvelle();
     let mut pas_fixe = PasFixe::nouveau(DT);
     let mut donnees_scene = SceneDonnees::charger().expect("chargement de la scène cyberpunk");
+    let donnees_menu = MenuDonnees::charger().expect("chargement du menu");
 
     engine::application::demarrer(
         "Le Jeux — M4b1",
@@ -33,10 +34,15 @@ fn main() {
         Box::new(move |contexte, camera, entrees, dt| {
             if menu_actif {
                 if menu.is_none() {
-                    let construit =
-                        Menu::nouveau(&contexte.device, &contexte.queue, contexte.dispositions());
+                    let construit = Menu::nouveau(
+                        &donnees_menu,
+                        &contexte.device,
+                        &contexte.queue,
+                        contexte.dispositions(),
+                    );
                     contexte.definir_ambiance(construit.ambiance());
-                    *camera = CameraOrbitale::nouvelle(construit.cible(), 15.0);
+                    *camera =
+                        CameraOrbitale::nouvelle(construit.cible(), construit.distance_camera());
                     menu = Some(construit);
                 }
                 let menu = menu.as_mut().expect("menu initialisé");
