@@ -26,6 +26,14 @@ if grep -q 'FAILED' <<<"$sortie_test"; then
     echec=1
 fi
 
+echo "— cargo test --test rendu"
+sortie_rendu=$(cargo test --test rendu 2>&1) || echec=1
+echo "$sortie_rendu" | grep -E 'rendu:|test result:|FAILED' | sed 's/^/  /'
+if grep -q 'FAILED' <<<"$sortie_rendu"; then
+    echo "  rendu: ÉCHECS"
+    echec=1
+fi
+
 if [ "$echec" -eq 0 ]; then
     echo "VERDICT: tout est vert"
 else

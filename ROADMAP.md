@@ -225,11 +225,43 @@ visuelle, recentrage caméra avec orbite/zoom souris et limites monde validés
 par l'utilisateur. Suite : 18 TU engine, 36 TU game, 11 scénarios cucumber
 (51 steps) et 8 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 
-### M4b — Scène solarpunk + démo de bout en bout ⬜
-Petit environnement solarpunk explorable, cohérent avec l'arc
-cyberpunk → solarpunk de VISION.md.
-**Critère :** la démo complète de 5-10 minutes est parcourable de bout en
-bout.
+### M4b — Démo solarpunk de bout en bout ⬜
+Jalon global regroupant quatre sous-jalons incrémentaux, cohérents avec
+l'arc cyberpunk → solarpunk de VISION.md.
+
+#### M4b1 — Menu de jeu ⬜
+Créer le point d'entrée du jeu : scène 3D animée avec un bouton **Jouer** en
+relief au centre. Diorama d'une maison dans une prairie avec champ, éolienne
+et panneaux solaires, le tout dans une bulle de verre avec un décor
+environnant. Le bouton lance la scène cyberpunk existante.
+**Critère :** le diorama est animé, le bouton lance le jeu et le rendu est
+validé visuellement.
+
+#### M4b2 — Quête de poursuite du rebelle ⬜
+Le PNJ confie au joueur la quête de poursuite du rebelle. Ajouter au-dessus
+de lui un indicateur de quête disponible (point d'exclamation en néon).
+**Critère :** le PNJ donne la quête, le néon est visible au-dessus de lui et
+le dialogue de poursuite reste cohérent avec M4a.
+
+#### M4b3 — Prairie solarpunk enrichie ⬜
+Enrichir la prairie issue de M4a en environnement solarpunk explorable :
+herbes 3D avec gestion des collisions et animation idle avec un effet de vent
+doux.
+**Critère :** la prairie est explorable, les collisions des herbes sont
+crédibles et l'animation au vent est visible.
+
+#### M4b4 — Quête de l'assistant et fin de démo ⬜
+Ajouter dans la prairie un PNJ qui demande de ramasser 10 objets pour
+reconstituer l'« assistant autonome basique ». Implémenter la collecte, la
+validation auprès du PNJ, la fin de la démo et le retour au menu.
+**Critère :** les 10 objets sont ramassables, la quête se valide auprès du
+PNJ et la démo se termine par un retour au menu.
+
+**Critère global M4b :** la démo complète de 5-10 minutes est jouable de bout
+en bout : menu → quête du rebelle → capture → prairie enrichie → quête des
+10 objets → validation du PNJ → retour au menu. Contrôles, quêtes, collisions
+et rendu validés visuellement ; tests unitaires, Cucumber et offscreen verts
+pour chaque sous-jalon.
 
 ## Directions graphique pour la suite
 

@@ -61,6 +61,9 @@ Un script exécute la checklist complète et rend un verdict :
   offscreen après déplacement ; ne pas valider sur le seul texte affiché.
 - Traiter le fondu au noir et le changement de localisation comme une étape
   distincte, avec validation avant implémentation.
+- Pour une transition de scène, tester l'opacité, le changement à l'écran
+  noir et le rendu de la scène suivante ; vérifier aussi le jour/la nuit et
+  la position des astres avec la caméra réelle.
 
 ## Post-traitement et cibles multiples
 
