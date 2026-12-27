@@ -236,12 +236,14 @@ visuellement par l'utilisateur. Suite : 18 TU engine, 44 TU game, 13 scénarios
 Cucumber et 10 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 Le contrôle statique `outillage/verifier_palette.py` est intégré à la checklist.
 
-## Refactor transversal — Organisation de la palette ⬜
+## Refactor transversal — Organisation de la palette ✅ *(terminé 2026-12-27)*
 
 - **Temps 1 ✅** : ranger les entrées par biome/type et associer rôle et teinte
   dans leur nom, sans changer la résolution. Rendu validé visuellement.
-- **Temps 2** : ajouter des rôles/alias vers des couleurs de base, avec
-  compatibilité des références et vérification à deux niveaux.
+- **Temps 2 ✅** : ajouter des rôles/alias vers des couleurs de base, avec
+  compatibilité des références et vérification à deux niveaux. Rendu validé
+  visuellement. Suite : 18 TU engine, 46 TU game, 13 scénarios Cucumber et 10
+  rendus offscreen — tous verts.
 
 ### M4b — Démo solarpunk de bout en bout ⬜
 Jalon global regroupant quatre sous-jalons incrémentaux, cohérents avec

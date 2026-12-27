@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vérifie la cohérence technique de la palette et des références RON."""
+"""Vérifie la cohérence technique de la palette, des rôles et des références RON."""
 
 import re
 import sys
@@ -11,6 +11,10 @@ CHAMP_COULEUR = re.compile(
 )
 ENTREE_PALETTE = re.compile(
     r'Couleur\(\s*nom:\s*"([^"]+)"\s*,\s*valeur:\s*\(([^)]*)\)\s*\)',
+    re.DOTALL,
+)
+ENTREE_ROLE = re.compile(
+    r'Role\(\s*nom:\s*"([^"]+)"\s*,\s*couleur:\s*"([^"]+)"\s*\)',
     re.DOTALL,
 )
 
@@ -33,6 +37,7 @@ def verifier():
     palette_path = RACINE / 'assets' / 'palette.ron'
     palette_texte = sans_commentaires(palette_path.read_text())
     couleurs = {}
+    roles = {}
     valeurs = {}
 
     for match in ENTREE_PALETTE.finditer(palette_texte):
@@ -56,7 +61,21 @@ def verifier():
         valeurs.setdefault(tuple(rgba), []).append(nom)
 
     if len(ENTREE_PALETTE.findall(palette_texte)) != palette_texte.count('Couleur('):
-        erreurs.append('palette.ron: une ou plusieurs entrées sont illisibles')
+        erreurs.append('palette.ron: une ou plusieurs couleurs sont illisibles')
+
+    for match in ENTREE_ROLE.finditer(palette_texte):
+        nom, cible = match.groups()
+        position = f'palette.ron:{ligne(palette_texte, match.start())}'
+        if nom in couleurs or nom in roles:
+            erreurs.append(f'{position}: doublon de rôle ou de couleur {nom}')
+            continue
+        if cible not in couleurs:
+            erreurs.append(f'{position}: rôle {nom} vers une couleur inconnue {cible}')
+            continue
+        roles[nom] = cible
+
+    if len(ENTREE_ROLE.findall(palette_texte)) != palette_texte.count('Role('):
+        erreurs.append('palette.ron: un ou plusieurs rôles sont illisibles')
 
     references = set()
     nombre_references = 0
@@ -69,8 +88,8 @@ def verifier():
                 nom = raw_valeur[1:-1]
                 references.add(nom)
                 nombre_references += 1
-                if nom not in couleurs:
-                    erreurs.append(f'{position}: couleur inconnue {nom} ({champ})')
+                if nom not in couleurs and nom not in roles:
+                    erreurs.append(f'{position}: couleur ou rôle inconnu {nom} ({champ})')
                 continue
             try:
                 composantes = nombres(raw_valeur.strip('()'))
@@ -83,13 +102,17 @@ def verifier():
             if any(not 0.0 <= composante <= 1.0 for composante in composantes):
                 erreurs.append(f'{position}: {champ} hors de [0, 1]')
 
-    for nom in sorted(set(couleurs) - references):
+    couleurs_utilisees = set(references)
+    for nom in references:
+        if nom in roles:
+            couleurs_utilisees.add(roles[nom])
+    for nom in sorted(set(couleurs) - couleurs_utilisees):
         avertissements.append(f'couleur inutilisée: {nom}')
     for noms in valeurs.values():
         if len(noms) > 1:
             avertissements.append(f'valeurs identiques partagées par: {", ".join(sorted(noms))}')
 
-    print(f'Palette: {len(couleurs)} couleurs, {nombre_references} références RON')
+    print(f'Palette: {len(couleurs)} couleurs, {len(roles)} rôles, {nombre_references} références RON')
     for avertissement in avertissements:
         print(f'Avertissement: {avertissement}')
     for erreur in erreurs:

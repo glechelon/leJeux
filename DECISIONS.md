@@ -716,3 +716,14 @@ incrémentaux était l'édition de liens.
 - Cette première étape ne change ni les valeurs ni la résolution à un niveau.
   Les rôles/alias vers des couleurs de base seront introduits dans une seconde
   étape avec compatibilité des références.
+
+## 2026-12-27 — Palette RON : rôles et couleurs de base
+
+- La palette distingue les couleurs de base (`couleurs`) des rôles/alias
+  (`roles`). Un rôle pointe vers une couleur de base existante ; le résolveur
+  accepte aussi directement une couleur ou une valeur inline.
+- Les premiers rôles couvrent le feuillage, l’écorce, le métal, la tuile et le
+  rocher. Les anciens noms restent des alias pour ne pas casser les scenes
+  existantes pendant la migration.
+- `verifier_palette.py` contrôle les cibles des rôles et les références, en plus
+  des contrôles techniques déjà en place.

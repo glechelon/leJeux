@@ -21,6 +21,15 @@ pub enum CouleurRgba {
 #[serde(rename = "Palette", deny_unknown_fields)]
 struct DonneesPalette {
     couleurs: Vec<DonneesCouleur>,
+    #[serde(default)]
+    roles: Vec<DonneesRole>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Role", deny_unknown_fields)]
+struct DonneesRole {
+    nom: String,
+    couleur: String,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +41,7 @@ struct DonneesCouleur {
 
 pub struct Palette {
     couleurs: HashMap<String, [f32; 4]>,
+    roles: HashMap<String, String>,
 }
 
 impl Palette {
@@ -42,14 +52,32 @@ impl Palette {
     pub fn analyser(texte: &str) -> anyhow::Result<Self> {
         let donnees: DonneesPalette =
             ron::from_str(texte).map_err(|e| anyhow::anyhow!("palette illisible: {e}"))?;
+        let DonneesPalette {
+            couleurs: entrees_couleurs,
+            roles: entrees_roles,
+        } = donnees;
         let mut couleurs = HashMap::new();
-        for entree in donnees.couleurs {
+        for entree in entrees_couleurs {
             let nom = entree.nom;
             if couleurs.insert(nom.clone(), entree.valeur).is_some() {
                 anyhow::bail!("couleur dupliquée dans la palette: {nom}");
             }
         }
-        Ok(Self { couleurs })
+        let mut roles = HashMap::new();
+        for role in entrees_roles {
+            let nom = role.nom;
+            if couleurs.contains_key(&nom) || roles.contains_key(&nom) {
+                anyhow::bail!("nom dupliqué dans la palette: {nom}");
+            }
+            if !couleurs.contains_key(&role.couleur) {
+                anyhow::bail!(
+                    "le role {nom} pointe vers une couleur inconnue: {}",
+                    role.couleur
+                );
+            }
+            roles.insert(nom, role.couleur);
+        }
+        Ok(Self { couleurs, roles })
     }
 
     pub fn charger() -> anyhow::Result<Self> {
@@ -77,10 +105,17 @@ impl Palette {
     }
 
     fn valeur(&self, nom: &str) -> anyhow::Result<[f32; 4]> {
-        self.couleurs
-            .get(nom)
-            .copied()
-            .with_context(|| format!("couleur inconnue dans la palette: {nom}"))
+        if let Some(valeur) = self.couleurs.get(nom) {
+            return Ok(*valeur);
+        }
+        if let Some(cible) = self.roles.get(nom) {
+            return self
+                .couleurs
+                .get(cible)
+                .copied()
+                .with_context(|| format!("couleur de role inconnue pour {nom}: {cible}"));
+        }
+        anyhow::bail!("couleur ou role inconnu dans la palette: {nom}")
     }
 }
 
@@ -107,6 +142,27 @@ mod tests {
                 .expect("couleur inline"),
             [0.1, 0.2, 0.3]
         );
+    }
+
+    #[test]
+    fn les_roles_et_les_anciens_alias_sont_resolus() {
+        let palette = palette_de_test();
+        let attendue = [0.2, 0.55, 0.25, 1.0];
+        for nom in ["vert_clair", "feuillage_clair", "feuillage_vert_clair"] {
+            assert_eq!(
+                palette
+                    .rgba(&CouleurRgba::Nom(nom.to_owned()))
+                    .expect("couleur ou role résolu"),
+                attendue
+            );
+        }
+    }
+
+    #[test]
+    fn un_role_vers_une_couleur_inconnue_est_refuse() {
+        let texte =
+            Palette::embarquee().replace("couleur: \"vert_clair\"", "couleur: \"couleur_absente\"");
+        assert!(Palette::analyser(&texte).is_err());
     }
 
     #[test]

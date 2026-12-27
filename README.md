@@ -29,8 +29,8 @@ flowchart LR
   (positions, collisions, modèles, répliques des PNJ).
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - `assets/palette.ron` est la source unique des couleurs nommées, organisée en
-  sections Commun, Cyberpunk, Prairie et Menu solarpunk ; les scenes acceptent
-  aussi les valeurs RGB/RGBA inline.
+  sections Commun, Cyberpunk, Prairie et Menu solarpunk, avec des rôles/alias
+  vers des couleurs de base ; les scenes acceptent aussi les valeurs RGB/RGBA inline.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -240,7 +240,7 @@ build Cargo.
 | `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets low-poly, en Python pur. |
 | `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles low-poly en catennaire cyan, magenta et sombres, en Python pur. |
 | `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
-| `verifier_palette.py` | Vérifie les références RON, les doublons, les plages RGB/RGBA et signale les couleurs inutilisées ou les valeurs dupliquées. |
+| `verifier_palette.py` | Vérifie les références RON et les rôles, les doublons, les plages RGB/RGBA et signale les couleurs inutilisées ou les valeurs dupliquées. |
 
 Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
 sert de teinte, et `lumiere` crée la lumière ponctuelle associée. Après avoir
