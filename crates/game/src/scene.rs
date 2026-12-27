@@ -1,6 +1,6 @@
 //! Scène visuelle : dérive ses maillages des données de simulation.
 
-mod geometrie;
+pub(crate) mod geometrie;
 
 use anyhow::Context;
 use glam::{Mat4, Vec3};

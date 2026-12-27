@@ -1,5 +1,5 @@
 use engine::camera::CameraOrbitale;
-use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf, RotationsLocales};
+use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf, RotationsLocales, Sommet};
 use game::scene::Scene;
 use game::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use glam::{Mat4, Vec3};
@@ -416,6 +416,89 @@ fn la_prairie_est_rendue() {
     );
 }
 
+fn quad_pour_transparence(couleur: [f32; 4], z: f32) -> (Vec<Sommet>, Vec<u16>) {
+    let positions = [
+        [-1.0, -1.0, z],
+        [1.0, -1.0, z],
+        [1.0, 1.0, z],
+        [-1.0, 1.0, z],
+    ];
+    let sommets = positions
+        .into_iter()
+        .map(|position| Sommet::nouveau(position.into(), Vec3::Z, couleur, [0.0, 0.0]))
+        .collect();
+    (sommets, vec![0, 1, 2, 0, 2, 3])
+}
+
+fn la_transparence_melange_les_couleurs() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let (sommets_opaques, indices_opaques) = quad_pour_transparence([1.0, 0.0, 0.0, 1.0], 0.0);
+    let opaque = Maillage::nouveau(
+        &device,
+        &queue,
+        harnais.dispositions(),
+        &sommets_opaques,
+        &indices_opaques,
+        None,
+    );
+    opaque.definir_emission(&queue, true);
+    let (sommets_verre, indices_verre) = quad_pour_transparence([0.0, 0.0, 1.0, 0.5], 0.5);
+    let verre = Maillage::nouveau(
+        &device,
+        &queue,
+        harnais.dispositions(),
+        &sommets_verre,
+        &indices_verre,
+        None,
+    );
+    verre.definir_emission(&queue, true);
+
+    let mut camera = CameraOrbitale::nouvelle(Vec3::ZERO, 3.0);
+    camera.orbiter(-0.8, -0.6);
+    let sans_verre = harnais.rendre(&device, &queue, &camera, &[(&opaque, Mat4::IDENTITY)]);
+    let avec_verre = harnais.rendre(
+        &device,
+        &queue,
+        &camera,
+        &[(&opaque, Mat4::IDENTITY), (&verre, Mat4::IDENTITY)],
+    );
+    let index = (180 * 640 + 320) * 4;
+    assert_ne!(
+        &sans_verre[index..index + 4],
+        &avec_verre[index..index + 4],
+        "la quad transparente doit modifier le pixel de l'objet opaque"
+    );
+    let pixel = &avec_verre[index..index + 4];
+    assert!(
+        pixel[0] > 40 && pixel[2] > 40,
+        "le mélange rouge/bleu doit être visible: {pixel:?}"
+    );
+}
+
+fn le_menu_est_anime_et_rendu() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let donnees = game::menu::MenuDonnees::analyser(game::menu::MenuDonnees::embarquee())
+        .expect("données du menu embarquées");
+    let mut menu = game::menu::Menu::nouveau(&donnees, &device, &queue, harnais.dispositions());
+    let camera = CameraOrbitale::nouvelle(menu.cible(), menu.distance_camera());
+    let image_avant =
+        harnais.rendre_avec_ciel(&device, &queue, &camera, &menu.maillages(), menu.ambiance());
+    menu.mettre_a_jour(0.5);
+    let image_apres =
+        harnais.rendre_avec_ciel(&device, &queue, &camera, &menu.maillages(), menu.ambiance());
+    let visibles = image_avant
+        .chunks_exact(4)
+        .filter(|pixel| pixel[3] > 0)
+        .count();
+    assert!(visibles > 1000, "le diorama doit être visible");
+    assert!(
+        compter_octets_differents(&image_avant, &image_apres) > 20,
+        "le rotor doit modifier le rendu du menu"
+    );
+}
+
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
@@ -433,4 +516,8 @@ fn main() {
     println!("rendu: ciel étoilé et néons — ok");
     la_prairie_est_rendue();
     println!("rendu: prairie et soleil — ok");
+    la_transparence_melange_les_couleurs();
+    println!("rendu: transparence — ok");
+    le_menu_est_anime_et_rendu();
+    println!("rendu: menu animé et bulle — ok");
 }

@@ -11,9 +11,11 @@ Deux crates, dépendance unidirectionnelle `game` → `engine` :
 ```mermaid
 flowchart LR
     E["Entrées (clavier, souris)"] --> A["application (engine)<br/>boucle winit"]
+    A --> M["menu (game)<br/>menu.ron + diorama + Jouer"]
+    M --> G["graphique (engine)<br/>wgpu : pipeline, textures, glTF"]
     A --> S["simulation (game)<br/>pas fixe + rapier3d<br/>headless, pure, testable"]
     S --> V["scene (game)<br/>maillages visuels"]
-    V --> G["graphique (engine)<br/>wgpu : pipeline, textures, glTF"]
+    V --> G
     A --> G
     D["Dialogues (egui)"] --> G
     G --> F[("Fenêtre")]
@@ -25,6 +27,7 @@ flowchart LR
   pas wgpu/winit directement.
 - **La scène RON est la source de vérité** du visuel ET de la physique
   (positions, collisions, modèles, répliques des PNJ).
+- Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -93,6 +96,10 @@ soleil. Les devantures utilisent
 l'émission pour afficher leurs zones lumineuses sans éclairage ; les autres
 maillages sont illuminés par l'ambiance et les néons.
 
+Les maillages avec alpha sont dessinés dans un second lot, triés de l'arrière
+vers l'avant, avec blending alpha et sans écriture de profondeur. Les objets
+opaques conservent le pipeline initial et les contours.
+
 ## Animation procédurale (M3j)
 
 `game::animation` est un module pur et testable headless : le joueur a une
@@ -148,8 +155,8 @@ La passe de contours écrit le résultat dans une texture RGBA8.
 imposé par wgpu), puis la lecture du tampon mappé renvoie les pixels sous
 forme de `Vec<u8>`.
 Les tests de `crates/game/tests/rendu.rs` vérifient ainsi des pixels réels :
-présence du personnage, poses animées, couleurs d'une texture, ciel, étoiles
-et devantures.
+présence du personnage, poses animées, couleurs d'une texture, ciel, étoiles,
+devantures, mélange alpha et animation du menu.
 
 ```bash
 cargo test --test rendu
@@ -170,6 +177,8 @@ La scène tient en **deux types de fichiers qui se répondent** :
 - **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
   prairie verte vide en pleine journée avec soleil procédural, et collisions
   invisibles aux bords. M4b l'enrichira.
+- **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,
+  primitives, rotor et dôme. Ce fichier est distinct des scènes physiques.
 - **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au
   chargement, le moteur (`gltf`) compose la hiérarchie de nœuds
   (transformations), lit les matériaux (couleurs plates ou textures image)

@@ -66,6 +66,7 @@ pub struct Maillage {
     modele: wgpu::Buffer,
     groupe_modele: wgpu::BindGroup,
     groupe_texture: wgpu::BindGroup,
+    transparent: bool,
     pub nombre_indices: u32,
 }
 
@@ -147,8 +148,13 @@ impl Maillage {
             modele,
             groupe_modele,
             groupe_texture,
+            transparent: a_transparence(sommets, image),
             nombre_indices: (indices_bruts.len() / taille_index(format_indices)) as u32,
         }
+    }
+
+    pub fn est_transparent(&self) -> bool {
+        self.transparent
     }
 
     pub fn definir_modele(&self, queue: &wgpu::Queue, modele: Mat4) {
@@ -190,6 +196,11 @@ impl Maillage {
     pub(crate) fn groupe_texture(&self) -> &wgpu::BindGroup {
         &self.groupe_texture
     }
+}
+
+fn a_transparence(sommets: &[Sommet], image: Option<&ImageRgba>) -> bool {
+    sommets.iter().any(|sommet| sommet.couleur[3] < 1.0)
+        || image.is_some_and(|image| image.pixels.chunks_exact(4).any(|pixel| pixel[3] < u8::MAX))
 }
 
 fn taille_index(format: wgpu::IndexFormat) -> usize {

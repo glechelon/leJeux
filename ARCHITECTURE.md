@@ -43,12 +43,17 @@ de dialogue peuvent déplacer les interlocuteurs : la simulation expose leurs
 positions et rotations, synchronisées avec la scène et les colliders (M4a).
 `game::transition` est une machine à états pure pour le fondu et le changement
 de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maximale.
+`main` affiche d'abord `game::menu`, puis le clic **Jouer** initialise la ruelle.
+`assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
+`menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
+Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
+vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 
 ## Modules actuels
 
 | Module | Responsabilité |
 |---|---|
-| `engine::graphique` | Device wgpu, pipeline de rendu, maillages (u16/u32), depth buffer, harnais de rendu offscreen |
+| `engine::graphique` | Device wgpu, pipelines opaque/transparent, maillages (u16/u32), depth buffer, harnais de rendu offscreen |
 | `engine::graphique::contours` | Cibles couleur/normales/profondeur et passe de post-traitement des contours (M3h-bis) |
 | `engine::graphique::ciel` | Ciel de fond : triangle plein écran, dégradé jour/nuit, étoiles et soleil procédural (M3g/M4a) |
 | `engine::graphique::lumiere` | Ambiance lumineuse : ambiant, astre directionnel, lumières ponctuelles (uniformes GPU) |
@@ -59,6 +64,9 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
 | `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation explicite pour le joueur, testable headless |
+| `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
+| `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
+| `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, orientation et contrôles tank/latéral |
 | `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance jour/nuit, quads et options visuel/collision) |
 | `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |

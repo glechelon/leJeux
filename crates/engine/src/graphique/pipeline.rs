@@ -4,8 +4,9 @@ use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 use wgpu::util::DeviceExt;
 
-use super::maillage::Sommet;
+use super::maillage::{Maillage, Sommet};
 use crate::camera::CameraOrbitale;
+use glam::Vec3;
 
 pub(crate) const FORMAT_NORMALES: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
@@ -184,11 +185,19 @@ pub struct Dispositions {
 
 pub(crate) struct RessourcesPipeline {
     pub pipeline: wgpu::RenderPipeline,
+    pub pipeline_transparent: wgpu::RenderPipeline,
     pub uniformes: wgpu::Buffer,
     pub groupe: wgpu::BindGroup,
     pub uniformes_lumiere: wgpu::Buffer,
     pub groupe_lumiere: wgpu::BindGroup,
     pub dispositions: Dispositions,
+}
+
+struct GroupesPipeline<'a> {
+    uniformes: &'a wgpu::BindGroupLayout,
+    modele: &'a wgpu::BindGroupLayout,
+    texture: &'a wgpu::BindGroupLayout,
+    lumiere: &'a wgpu::BindGroupLayout,
 }
 
 impl RessourcesPipeline {
@@ -284,18 +293,18 @@ impl RessourcesPipeline {
                 ],
             });
 
-        let pipeline = Self::pipeline(
-            device,
-            &module,
-            format_cible,
-            &disposition_uniformes,
-            &disposition_modele,
-            &disposition_texture,
-            &disposition_lumiere,
-        );
+        let groupes = GroupesPipeline {
+            uniformes: &disposition_uniformes,
+            modele: &disposition_modele,
+            texture: &disposition_texture,
+            lumiere: &disposition_lumiere,
+        };
+        let pipeline = Self::pipeline(device, &module, format_cible, &groupes, false);
+        let pipeline_transparent = Self::pipeline(device, &module, format_cible, &groupes, true);
 
         Self {
             pipeline,
+            pipeline_transparent,
             uniformes,
             groupe,
             uniformes_lumiere,
@@ -329,18 +338,16 @@ impl RessourcesPipeline {
         device: &wgpu::Device,
         module: &wgpu::ShaderModule,
         format_cible: wgpu::TextureFormat,
-        disposition_uniformes: &wgpu::BindGroupLayout,
-        disposition_modele: &wgpu::BindGroupLayout,
-        disposition_texture: &wgpu::BindGroupLayout,
-        disposition_lumiere: &wgpu::BindGroupLayout,
+        groupes: &GroupesPipeline<'_>,
+        transparent: bool,
     ) -> wgpu::RenderPipeline {
         let disposition_pipeline = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("pipeline"),
             bind_group_layouts: &[
-                disposition_uniformes,
-                disposition_modele,
-                disposition_texture,
-                disposition_lumiere,
+                groupes.uniformes,
+                groupes.modele,
+                groupes.texture,
+                groupes.lumiere,
             ],
             push_constant_ranges: &[],
         });
@@ -361,20 +368,28 @@ impl RessourcesPipeline {
                 targets: &[
                     Some(wgpu::ColorTargetState {
                         format: format_cible,
-                        blend: Some(wgpu::BlendState::REPLACE),
+                        blend: Some(if transparent {
+                            wgpu::BlendState::ALPHA_BLENDING
+                        } else {
+                            wgpu::BlendState::REPLACE
+                        }),
                         write_mask: wgpu::ColorWrites::ALL,
                     }),
                     Some(wgpu::ColorTargetState {
                         format: FORMAT_NORMALES,
                         blend: Some(wgpu::BlendState::REPLACE),
-                        write_mask: wgpu::ColorWrites::ALL,
+                        write_mask: if transparent {
+                            wgpu::ColorWrites::empty()
+                        } else {
+                            wgpu::ColorWrites::ALL
+                        },
                     }),
                 ],
             }),
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth24Plus,
-                depth_write_enabled: true,
+                depth_write_enabled: !transparent,
                 depth_compare: wgpu::CompareFunction::Less,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
@@ -383,5 +398,51 @@ impl RessourcesPipeline {
             multiview: None,
             cache: None,
         })
+    }
+}
+
+pub(crate) fn dessiner_lots_maillages(
+    passe: &mut wgpu::RenderPass<'_>,
+    pipeline: &wgpu::RenderPipeline,
+    pipeline_transparent: &wgpu::RenderPipeline,
+    maillages: &[(&Maillage, Mat4)],
+    position_camera: Vec3,
+) {
+    let mut opaques = Vec::new();
+    let mut transparents = Vec::new();
+    for &(maillage, modele) in maillages {
+        if maillage.est_transparent() {
+            transparents.push((maillage, modele));
+        } else {
+            opaques.push((maillage, modele));
+        }
+    }
+
+    dessiner_lot(passe, pipeline, &opaques);
+    if !transparents.is_empty() {
+        transparents.sort_by(|a, b| {
+            let distance_a = position_camera.distance_squared(a.1.w_axis.truncate());
+            let distance_b = position_camera.distance_squared(b.1.w_axis.truncate());
+            distance_b.total_cmp(&distance_a)
+        });
+        dessiner_lot(passe, pipeline_transparent, &transparents);
+    }
+}
+
+fn dessiner_lot(
+    passe: &mut wgpu::RenderPass<'_>,
+    pipeline: &wgpu::RenderPipeline,
+    maillages: &[(&Maillage, Mat4)],
+) {
+    passe.set_pipeline(pipeline);
+    for (maillage, _) in maillages {
+        passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
+        passe.set_index_buffer(
+            maillage.tampon_indices().slice(..),
+            maillage.format_indices(),
+        );
+        passe.set_bind_group(1, maillage.groupe_modele(), &[]);
+        passe.set_bind_group(2, maillage.groupe_texture(), &[]);
+        passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
     }
 }

@@ -7,7 +7,7 @@ use winit::window::Window;
 use super::ciel::Ciel;
 use super::contours::{fond_normales, Contours};
 use super::lumiere::Ambiance;
-use super::pipeline::{Dispositions, RessourcesPipeline, UniformesCamera};
+use super::pipeline::{dessiner_lots_maillages, Dispositions, RessourcesPipeline, UniformesCamera};
 use super::{InterfaceEcran, Maillage};
 use crate::camera::CameraOrbitale;
 
@@ -17,6 +17,7 @@ pub struct ContexteGraphique {
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
+    pipeline_transparent: wgpu::RenderPipeline,
     uniformes_camera: wgpu::Buffer,
     groupe_uniformes: wgpu::BindGroup,
     uniformes_lumiere: wgpu::Buffer,
@@ -45,6 +46,7 @@ impl ContexteGraphique {
             surface,
             config,
             pipeline: ressources.pipeline,
+            pipeline_transparent: ressources.pipeline_transparent,
             uniformes_camera: ressources.uniformes,
             groupe_uniformes: ressources.groupe,
             uniformes_lumiere: ressources.uniformes_lumiere,
@@ -154,7 +156,7 @@ impl ContexteGraphique {
                 .mettre_a_jour_tampons(&self.device, &self.queue, &mut encodeur, peintures, ecran);
         }
 
-        self.dessiner_maillages(&mut encodeur, maillages);
+        self.dessiner_maillages(&mut encodeur, maillages, camera.position());
         self.contours.dessiner(&mut encodeur, &vue_couleur);
         if let (Some(interface), Some((peintures, ecran))) =
             (self.interface.as_ref(), &rendu_interface)
@@ -170,22 +172,19 @@ impl ContexteGraphique {
         &self,
         encodeur: &mut wgpu::CommandEncoder,
         maillages: &[(&Maillage, glam::Mat4)],
+        position_camera: glam::Vec3,
     ) {
         let mut passe = self.demarrer_passe(encodeur);
         self.ciel.dessiner(&mut passe);
-        passe.set_pipeline(&self.pipeline);
         passe.set_bind_group(0, &self.groupe_uniformes, &[]);
         passe.set_bind_group(3, &self.groupe_lumiere, &[]);
-        for (maillage, _) in maillages {
-            passe.set_vertex_buffer(0, maillage.tampon_sommets().slice(..));
-            passe.set_index_buffer(
-                maillage.tampon_indices().slice(..),
-                maillage.format_indices(),
-            );
-            passe.set_bind_group(1, maillage.groupe_modele(), &[]);
-            passe.set_bind_group(2, maillage.groupe_texture(), &[]);
-            passe.draw_indexed(0..maillage.nombre_indices, 0, 0..1);
-        }
+        dessiner_lots_maillages(
+            &mut passe,
+            &self.pipeline,
+            &self.pipeline_transparent,
+            maillages,
+            position_camera,
+        );
     }
 
     fn dessiner_interface(
