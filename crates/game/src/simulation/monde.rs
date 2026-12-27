@@ -50,7 +50,6 @@ pub struct Monde {
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     dialogue: Option<Dialogue>,
     capture_demandee: bool,
-    pub azimut_camera: f32,
 }
 
 impl Monde {
@@ -92,7 +91,6 @@ impl Monde {
             corps_interlocuteurs,
             dialogue: None,
             capture_demandee: false,
-            azimut_camera: 0.0,
         }
     }
 
@@ -100,13 +98,8 @@ impl Monde {
         if self.capture_demandee {
             return;
         }
-        self.joueur.deplacer(
-            &mut self.physique,
-            &self.controleur,
-            entrees,
-            self.azimut_camera,
-            dt,
-        );
+        self.joueur
+            .deplacer(&mut self.physique, &self.controleur, entrees, dt);
         self.physique.step();
         if let Some(dialogue) = &self.dialogue {
             let hors_portee = self
@@ -122,6 +115,14 @@ impl Monde {
 
     pub fn position_joueur(&self) -> Vec3 {
         self.joueur.position(&self.physique)
+    }
+
+    pub fn orientation_joueur(&self) -> f32 {
+        self.joueur.orientation()
+    }
+
+    pub fn definir_orientation_joueur(&mut self, orientation: f32) {
+        self.joueur.definir_orientation(orientation);
     }
 
     pub fn joueur_au_sol(&self) -> bool {

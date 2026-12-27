@@ -38,3 +38,38 @@ fn l_azimut_fait_tourner_la_position_autour_de_la_cible() {
     assert!((distance_initiale - distance_finale).abs() < 1e-4);
     assert!(position_initiale.distance(camera.position()) > distance_initiale);
 }
+
+#[test]
+fn la_souris_est_prioritaire_pendant_le_delai_manuel() {
+    let mut camera = CameraOrbitale::nouvelle(Vec3::ZERO, 4.0);
+    camera.orbiter(0.5, 0.0);
+    let azimut_manuel = camera.azimut();
+
+    camera.suivre_azimut(0.0, 0.1);
+
+    assert_eq!(camera.azimut(), azimut_manuel);
+}
+
+#[test]
+fn le_suivi_automatique_recentre_l_azimut() {
+    let mut camera = CameraOrbitale::nouvelle(Vec3::ZERO, 4.0);
+    camera.orbiter(1.0, 0.0);
+
+    for _ in 0..180 {
+        camera.suivre_azimut(0.0, 1.0 / 60.0);
+    }
+
+    let ecart = camera.azimut();
+    assert!(ecart.abs() < 0.05 || (ecart - std::f32::consts::TAU).abs() < 0.05);
+}
+
+#[test]
+fn la_position_de_la_camera_est_bornee() {
+    let mut camera = CameraOrbitale::nouvelle(Vec3::new(1.8, 1.0, 1.8), 5.0);
+    camera.definir_bornes(Vec3::new(-2.0, 0.5, -2.0), Vec3::new(2.0, 10.0, 2.0));
+
+    let position = camera.position();
+    assert!(position.x <= 2.0 && position.x >= -2.0);
+    assert!(position.y >= 0.5 && position.y <= 10.0);
+    assert!(position.z <= 2.0 && position.z >= -2.0);
+}

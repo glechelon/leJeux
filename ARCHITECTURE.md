@@ -55,11 +55,11 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 | `engine::graphique::texture` | Images RGBA, chargement PNG custom, groupes de texture + sampler (M3d/M3g) |
 | `engine::graphique::interface` | Interface 2D egui en espace écran : passe de rendu UI par-dessus la 3D, routage des événements (M3c) |
 | `engine::graphique::modele_gltf` | Chargement glTF → arborescence de nœuds, maillages + matrices + emission des matériaux (le format de fichier ne sort pas d'ici) |
-| `engine::camera` | Caméra orbitale : angles, bornes, matrices vue/projection |
+| `engine::camera` | Caméra orbitale : angles, recentrage automatique, priorité souris, bornes monde et matrices vue/projection |
 | `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
-| `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation, testable headless (M3j) |
-| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions |
+| `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation explicite pour le joueur, testable headless |
+| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, orientation et contrôles tank/latéral |
 | `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance jour/nuit, quads et options visuel/collision) |
 | `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |
 | `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |

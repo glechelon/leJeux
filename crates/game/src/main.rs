@@ -24,7 +24,7 @@ fn main() {
     let mut donnees_scene = SceneDonnees::charger().expect("chargement de la scène cyberpunk");
 
     engine::application::demarrer(
-        "Le Jeux — M4a",
+        "Le Jeux — M4a-bis",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             if scene.is_none() {
@@ -49,7 +49,6 @@ fn main() {
             let monde = monde.as_mut().expect("monde initialisé");
 
             if !transition.active() {
-                monde.azimut_camera = camera.azimut();
                 let entrees_jeu = vers_entrees(entrees);
                 for _ in 0..pas_fixe.avancer(dt as f32) {
                     monde.mettre_a_jour(DT, &entrees_jeu);
@@ -57,6 +56,7 @@ fn main() {
                         DT,
                         monde.vitesse_horizontale_joueur(),
                         monde.joueur_au_sol(),
+                        monde.orientation_joueur(),
                     );
                 }
 
@@ -69,6 +69,8 @@ fn main() {
             camera.definir_cible(
                 monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75),
             );
+            camera.suivre_azimut(monde.orientation_joueur() + std::f32::consts::PI, dt as f32);
+            definir_bornes_camera(camera, &donnees_scene);
 
             let (nom_interactif, replique, nom_courant) = if transition.active() {
                 (None, None, None)
@@ -149,6 +151,19 @@ fn construire_scene(donnees: &SceneDonnees, contexte: &mut ContexteGraphique) ->
     .expect("construction de la scène");
     contexte.definir_ambiance(construite.ambiance());
     construite
+}
+
+fn definir_bornes_camera(camera: &mut CameraOrbitale, donnees: &SceneDonnees) {
+    let demi_dimensions = donnees.sol.demi_dimensions;
+    let marge = 0.5;
+    camera.definir_bornes(
+        Vec3::new(-demi_dimensions.x + marge, 0.3, -demi_dimensions.z + marge),
+        Vec3::new(
+            demi_dimensions.x - marge,
+            f32::INFINITY,
+            demi_dimensions.z - marge,
+        ),
+    );
 }
 
 fn vers_entrees(entrees: &EntreesClavier) -> Entrees {

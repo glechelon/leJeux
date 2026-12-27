@@ -7,7 +7,7 @@ use glam::{Mat4, Vec3};
 
 use crate::animation::{AnglesPieces, AnimationPersonnage};
 use crate::simulation::schema::SceneDonnees;
-use crate::simulation::DEMI_HAUTEUR_PERSONNAGE;
+use crate::simulation::{DEMI_HAUTEUR_PERSONNAGE, ORIENTATION_INITIALE_JOUEUR};
 use engine::graphique::{
     charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
     RotationsLocales,
@@ -147,7 +147,7 @@ impl Scene {
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
 
-        let animation_joueur = AnimationPersonnage::nouvelle(0.0);
+        let animation_joueur = AnimationPersonnage::nouvelle(ORIENTATION_INITIALE_JOUEUR);
         let animations_interlocuteurs = scene
             .interlocuteurs
             .iter()
@@ -172,9 +172,19 @@ impl Scene {
         &self.ambiance
     }
 
-    pub fn mettre_a_jour_animations(&mut self, dt: f32, vitesse_joueur: Vec3, au_sol: bool) {
-        self.animation_joueur
-            .mettre_a_jour(dt, vitesse_joueur, au_sol);
+    pub fn mettre_a_jour_animations(
+        &mut self,
+        dt: f32,
+        vitesse_joueur: Vec3,
+        au_sol: bool,
+        orientation_joueur: f32,
+    ) {
+        self.animation_joueur.mettre_a_jour_avec_orientation(
+            dt,
+            vitesse_joueur,
+            au_sol,
+            orientation_joueur,
+        );
         for animation in &mut self.animations_interlocuteurs {
             animation.mettre_a_jour(dt, Vec3::ZERO, true);
         }

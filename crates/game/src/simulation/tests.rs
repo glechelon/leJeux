@@ -258,7 +258,7 @@ fn le_collider_du_rebelle_suit_sa_sequence() {
         .position_interlocuteur("Rebelle")
         .expect("rebelle après son premier déplacement");
     monde.teleporter_joueur(position_rebelle + Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 1.0));
-    monde.azimut_camera = 0.0;
+    monde.definir_orientation_joueur(std::f32::consts::PI);
     let entrees = Entrees {
         avancer: true,
         ..Default::default()
@@ -318,7 +318,7 @@ fn le_trottoir_ne_souleve_pas_le_personnage() {
 fn la_poussee_contre_un_mur_annule_la_vitesse_horizontale() {
     let mut monde = monde_neuf();
     monde.teleporter_joueur(Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, -9.5));
-    monde.azimut_camera = 0.0;
+    monde.definir_orientation_joueur(std::f32::consts::PI);
     let entrees = Entrees {
         avancer: true,
         ..Default::default()
@@ -345,7 +345,7 @@ fn les_extremites_de_rue_sont_bloquees() {
         (Vec3::new(10.5, 1.0, 9.5), std::f32::consts::PI, 1.0),
     ] {
         monde.teleporter_joueur(depart);
-        monde.azimut_camera = azimut;
+        monde.definir_orientation_joueur(azimut + std::f32::consts::PI);
         let entrees = Entrees {
             avancer: true,
             ..Default::default()
@@ -378,7 +378,7 @@ fn les_matte_paintings_lateraux_sont_bloques() {
         (Vec3::new(10.5, 1.0, 2.0), -std::f32::consts::FRAC_PI_2, 1.0),
     ] {
         monde.teleporter_joueur(depart);
-        monde.azimut_camera = azimut;
+        monde.definir_orientation_joueur(azimut + std::f32::consts::PI);
         let entrees = Entrees {
             avancer: true,
             ..Default::default()
@@ -397,4 +397,66 @@ fn les_matte_paintings_lateraux_sont_bloques() {
             position.x
         );
     }
+}
+
+#[test]
+fn a_d_tournent_sur_place_sans_deplacement() {
+    let mut monde = monde_neuf();
+    let position_initiale = monde.position_joueur();
+    let orientation_initiale = monde.orientation_joueur();
+    let entrees = Entrees {
+        gauche: true,
+        ..Default::default()
+    };
+
+    for _ in 0..30 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+
+    let position = monde.position_joueur();
+    assert!((position.x - position_initiale.x).abs() < 0.01);
+    assert!((position.z - position_initiale.z).abs() < 0.01);
+    assert!((monde.orientation_joueur() - orientation_initiale).abs() > 0.5);
+}
+
+#[test]
+fn avancer_suit_l_orientation_du_personnage() {
+    let mut monde = monde_neuf();
+    monde.definir_orientation_joueur(0.0);
+    let position_initiale = monde.position_joueur();
+
+    avancer_pendant(&mut monde, 0.5);
+
+    let position = monde.position_joueur();
+    assert!(position.z > position_initiale.z + 0.5);
+    assert!(position.x.abs() < 0.1);
+}
+
+#[test]
+fn le_double_appui_gauche_active_le_deplacement_lateral() {
+    let mut monde = monde_neuf();
+    let position_initiale = monde.position_joueur();
+    let entrees_gauche = Entrees {
+        gauche: true,
+        ..Default::default()
+    };
+
+    for _ in 0..3 {
+        monde.mettre_a_jour(DT, &entrees_gauche);
+    }
+    for _ in 0..6 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    let orientation_apres_premier_appui = monde.orientation_joueur();
+
+    for _ in 0..30 {
+        monde.mettre_a_jour(DT, &entrees_gauche);
+    }
+
+    let position = monde.position_joueur();
+    assert!(position.x < position_initiale.x - 0.2);
+    assert!(
+        (monde.orientation_joueur() - orientation_apres_premier_appui).abs() < 0.01,
+        "le strafing ne doit pas faire tourner le personnage"
+    );
 }

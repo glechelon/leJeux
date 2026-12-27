@@ -636,3 +636,17 @@ incrémentaux était l'édition de liens.
   restent acceptés par alias serde pour ne pas casser les scènes existantes.
 - Les uniforms internes utilisent `direction_astre` et `couleur_astre`, afin de
   couvrir aussi bien le soleil diurne que la lune nocturne.
+
+## 2026-12-27 — M4a-bis : orientation et caméra
+
+- L'orientation du joueur vit dans la simulation pure. Z/S suivent cette
+  orientation, A/D la font tourner, et un double appui dans 300 ms active le
+  déplacement latéral tant que la touche est maintenue. La détection repose sur
+  les fronts d'entrée, sans temporisation winit.
+- L'animation reçoit l'orientation explicitement : une rotation sur place est
+  visible, tandis que la marche reste basée sur la vitesse réelle après Rapier.
+- La caméra recentre son azimut derrière le personnage, avec une priorité
+  manuelle d'une seconde après l'orbite souris. Ses bornes horizontales sont
+  dérivées du sol RON avec une marge de 0,5 m et son planché minimal est 0,3 m.
+- Aucune dépendance nouvelle ; les comportements sont couverts par des tests
+  unitaires et la checklist existante reste verte.
