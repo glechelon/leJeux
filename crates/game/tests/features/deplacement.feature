@@ -19,3 +19,13 @@ Fonctionnalité: Déplacement du personnage
     Quand il maintient la touche avancer pendant 1 seconde
     Et il relâche toutes les touches pendant 1 seconde
     Alors il ne bouge presque plus
+
+  Scénario: Tourner sur place avec la touche gauche
+    Étant donné un personnage au point de départ
+    Quand il maintient la touche gauche pendant 0.5 seconde
+    Alors il a tourné sur place
+
+  Scénario: Double appui à gauche pour se déplacer latéralement
+    Étant donné un personnage au point de départ
+    Quand il fait un double appui à gauche
+    Alors il s'est déplacé latéralement sans tourner

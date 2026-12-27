@@ -7,7 +7,8 @@ description: Charge ce skill pour tout travail sur un jalon du projet lejeux —
 
 ## Cycle obligatoire (règle AGENTS.md, non négociable)
 
-1. Analyser le besoin et examiner le code existant.
+1. Identifier le prochain jalon dans `ROADMAP.md` et confirmer s'il est
+   ambigu, puis analyser le besoin et examiner le code existant.
 2. Proposer la solution et les fichiers concernés.
 3. Expliquer les choix techniques (pédagogie wgpu/physique pour le dev).
 4. **Attendre la validation** avant toute modification structurante.
@@ -33,6 +34,9 @@ Un script exécute la checklist complète et rend un verdict :
   l'utilisateur** : aucun script ne le remplace.
 - Avant commit, vérifier qu'aucun code de débogage temporaire ne reste
   (`eprintln` de sonde, `dbg!`, assert placé pour un diagnostic).
+- Stage explicitement les fichiers du jalon avec `git add <fichiers>`, puis
+  vérifier `git diff --cached --name-only`. `commit.sh` ne stage plus rien et
+  ne doit jamais être utilisé avec `git add -A`.
 - Les longues compilations (cross-compile, première passe complète) sont
   lancées par l'utilisateur dans son terminal : les processus
   d'arrière-plan sont refusés par la politique de session, et les
@@ -130,8 +134,9 @@ le skill `retro` pour une rétrospective structurée à la demande.
 
 ## Commit
 
-Format imposé — utiliser `./outillage/commit.sh "Titre" ["Corps"]`, qui
-produit exactement :
+Format imposé — stage d'abord les fichiers explicitement avec
+`git add <fichiers>` et vérifie `git diff --cached --name-only`, puis utiliser
+`./outillage/commit.sh "Titre" ["Corps"]`, qui produit exactement :
 
 ```
 <titre> [<corps>]

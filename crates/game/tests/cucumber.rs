@@ -9,6 +9,8 @@ pub struct MondeJeu {
     monde: Option<Monde>,
     position_avant_relache: Option<glam::Vec3>,
     position_rebelle_reference: Option<glam::Vec3>,
+    position_avant_controle: Option<glam::Vec3>,
+    orientation_avant_controle: Option<f32>,
 }
 
 impl std::fmt::Debug for MondeJeu {
@@ -38,6 +40,16 @@ impl MondeJeu {
             self.monde().mettre_a_jour(DT, &entrees);
         }
     }
+
+    fn memoriser_position(&mut self) {
+        let position = self.monde().position_joueur();
+        self.position_avant_controle = Some(position);
+    }
+
+    fn memoriser_orientation(&mut self) {
+        let orientation = self.monde().orientation_joueur();
+        self.orientation_avant_controle = Some(orientation);
+    }
 }
 
 #[given("un personnage au point de départ")]
@@ -53,6 +65,30 @@ fn maintient_avancer(monde_jeu: &mut MondeJeu, secondes: f32) {
         ..Entrees::default()
     };
     monde_jeu.simuler(secondes, entrees);
+}
+
+#[when(regex = r"il maintient la touche gauche pendant (\d+(?:\.\d+)?) secondes?")]
+fn maintient_gauche(monde_jeu: &mut MondeJeu, secondes: f32) {
+    monde_jeu.memoriser_position();
+    monde_jeu.memoriser_orientation();
+    let entrees = Entrees {
+        gauche: true,
+        ..Entrees::default()
+    };
+    monde_jeu.simuler(secondes, entrees);
+}
+
+#[when("il fait un double appui à gauche")]
+fn double_appui_gauche(monde_jeu: &mut MondeJeu) {
+    monde_jeu.memoriser_position();
+    let entrees = Entrees {
+        gauche: true,
+        ..Entrees::default()
+    };
+    monde_jeu.simuler(0.05, entrees);
+    monde_jeu.simuler(0.1, Entrees::default());
+    monde_jeu.memoriser_orientation();
+    monde_jeu.simuler(0.5, entrees);
 }
 
 #[when(regex = r"il relâche toutes les touches pendant (\d+(?:\.\d+)?) secondes?")]
@@ -109,6 +145,35 @@ fn ne_bouge_presque_plus(monde_jeu: &mut MondeJeu) {
         glissement < 0.1,
         "le personnage glisse encore: {glissement} m"
     );
+}
+
+#[then("il a tourné sur place")]
+fn tourne_sur_place(monde_jeu: &mut MondeJeu) {
+    let orientation_avant = monde_jeu
+        .orientation_avant_controle
+        .expect("orientation avant rotation");
+    let position_avant = monde_jeu
+        .position_avant_controle
+        .expect("position avant rotation");
+    let orientation = monde_jeu.monde().orientation_joueur();
+    let position = monde_jeu.monde().position_joueur();
+    assert!((orientation - orientation_avant).abs() > 0.1);
+    assert!((position.x - position_avant.x).abs() < 0.1);
+    assert!((position.z - position_avant.z).abs() < 0.1);
+}
+
+#[then("il s'est déplacé latéralement sans tourner")]
+fn se_deplace_lateralement_sans_tourner(monde_jeu: &mut MondeJeu) {
+    let orientation_avant = monde_jeu
+        .orientation_avant_controle
+        .expect("orientation avant déplacement latéral");
+    let position_avant = monde_jeu
+        .position_avant_controle
+        .expect("position avant déplacement latéral");
+    let orientation = monde_jeu.monde().orientation_joueur();
+    let position = monde_jeu.monde().position_joueur();
+    assert!(position.x < position_avant.x - 0.1);
+    assert!((orientation - orientation_avant).abs() < 0.01);
 }
 
 #[when("il se téléporte à côté du rebelle")]

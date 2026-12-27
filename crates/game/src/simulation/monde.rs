@@ -34,7 +34,7 @@ struct Dialogue {
     etape: Option<usize>,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 pub struct Entrees {
     pub avancer: bool,
     pub reculer: bool,
