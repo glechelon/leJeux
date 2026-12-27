@@ -28,7 +28,9 @@ flowchart LR
 - **La scène RON est la source de vérité** du visuel ET de la physique
   (positions, collisions, modèles, répliques des PNJ).
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
-- `assets/palette.ron` est la source unique des couleurs nommées ; les scenes acceptent aussi les valeurs RGB/RGBA inline.
+- `assets/palette.ron` est la source unique des couleurs nommées, organisée en
+  sections Commun, Cyberpunk, Prairie et Menu solarpunk ; les scenes acceptent
+  aussi les valeurs RGB/RGBA inline.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).

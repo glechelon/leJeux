@@ -97,7 +97,7 @@ mod tests {
         let palette = palette_de_test();
         assert_eq!(
             palette
-                .rgba(&CouleurRgba::Nom("invisible".to_owned()))
+                .rgba(&CouleurRgba::Nom("invisible_transparente".to_owned()))
                 .expect("couleur invisible"),
             [0.0; 4]
         );

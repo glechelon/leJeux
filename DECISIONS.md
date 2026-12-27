@@ -707,3 +707,12 @@ incrémentaux était l'édition de liens.
   externe.
 - L'harmonie artistique reste une revue manuelle ou un usage d'un outil externe
   dédié ; le script ne prétend pas juger automatiquement les goûts.
+
+## 2026-12-27 — Palette RON : rangement et nommage explicite
+
+- Les 44 entrées sont regroupées en sections Commun, Cyberpunk, Prairie et Menu
+  solarpunk. Les noms associent le rôle et la teinte, par exemple
+  `feuillage_vert_clair`, `ecorce_brun_sombre` et `toit_tuile_argile`.
+- Cette première étape ne change ni les valeurs ni la résolution à un niveau.
+  Les rôles/alias vers des couleurs de base seront introduits dans une seconde
+  étape avec compatibilité des références.

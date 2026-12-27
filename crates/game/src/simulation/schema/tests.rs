@@ -155,8 +155,10 @@ fn la_ruelle_varie_ses_textures_et_ses_modeles() {
 
 #[test]
 fn les_couleurs_inline_restent_acceptes() {
-    let texte = SceneDonnees::embarquee()
-        .replace("couleur: \"asphalte\"", "couleur: (0.42, 0.45, 0.52, 1.0)");
+    let texte = SceneDonnees::embarquee().replace(
+        "couleur: \"sol_asphalte_grise\"",
+        "couleur: (0.42, 0.45, 0.52, 1.0)",
+    );
     let scene = analyser_scene(&texte).expect("couleur inline dans la scène");
     assert_eq!(scene.sol.couleur, [0.42, 0.45, 0.52, 1.0]);
 }

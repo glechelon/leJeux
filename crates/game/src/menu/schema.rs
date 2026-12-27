@@ -322,7 +322,7 @@ mod tests {
     fn les_couleurs_inline_restent_acceptes() {
         let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
         let texte = MenuDonnees::embarquee().replace(
-            "couleur: \"prairie_menu\"",
+            "couleur: \"prairie_verte_sombre\"",
             "couleur: (0.20, 0.38, 0.20, 1.0)",
         );
         let donnees = MenuDonnees::analyser(&texte, &palette).expect("couleur inline dans le menu");
