@@ -789,3 +789,11 @@ incrémentaux était l'édition de liens.
   explicites et ne sont pas masquées.
 - Le correctif a reçu un retour utilisateur favorable pendant le test de la
   poursuite cyberpunk ; la checklist complète reste verte.
+
+## 2026-12-28 — Benchmark CPU des pelouses
+
+- `outillage/bench_pelouse.sh` lance un test Rust ignoré qui mesure le temps
+  moyen des transformations pures pour un facteur de densité appliqué au RON
+  courant. Le benchmark est headless : il ne mesure ni le GPU ni les draw calls.
+- La validation du rendu et de la présentation reste obligatoire sur Windows
+  natif ; les FPS moyens sous WSLg ne suffisent pas à conclure sur la charge CPU.

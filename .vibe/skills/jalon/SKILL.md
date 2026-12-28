@@ -59,6 +59,19 @@ Un script exécute la checklist complète et rend un verdict :
 - Demander un screen à l'utilisateur dès les premiers retours visuels ambigus,
   au lieu de deviner les corrections.
 
+## Décors déformables et performance
+
+- Pour une végétation traversable mais réactive, utiliser des capteurs Rapier
+  non bloquants et exclure les sensors des requêtes de mouvement du joueur.
+  Tester l'entrée dans la zone depuis l'extérieur et la sortie, pas seulement
+  le départ depuis son intérieur.
+- Limiter les flags de shader ou d'éclairage deux faces aux maillages concernés ;
+  revérifier les autres rendus offscreen après toute modification du pipeline.
+- Un maillage par transformation animée augmente aussi les draw calls. Pour
+  tester la densité, utiliser `./outillage/bench_pelouse.sh <facteur>` pour le
+  CPU pur, puis faire valider le rendu sur Windows natif. Ne pas conclure à
+  partir des FPS moyens sous WSLg.
+
 ## Séquences de dialogue et téléportation
 
 - Déclarer les étapes dans la scène RON lorsque le contenu le permet, en

@@ -60,16 +60,24 @@ impl EtatTouffe {
 }
 
 pub(crate) fn positions(pelouse: &PelouseScene) -> Vec<Vec3> {
-    let colonnes = (pelouse.nombre_touffes as f32).sqrt().ceil() as usize;
+    positions_dans_zone(pelouse.centre, pelouse.dimensions, pelouse.nombre_touffes)
+}
+
+pub(crate) fn positions_dans_zone(
+    centre: Vec3,
+    dimensions: Vec3,
+    nombre_touffes: usize,
+) -> Vec<Vec3> {
+    let colonnes = (nombre_touffes as f32).sqrt().ceil() as usize;
     let colonnes = colonnes.max(1);
-    let lignes = pelouse.nombre_touffes.div_ceil(colonnes);
-    (0..pelouse.nombre_touffes)
+    let lignes = nombre_touffes.div_ceil(colonnes);
+    (0..nombre_touffes)
         .map(|index| {
             let colonne = index % colonnes;
             let rangee = index / colonnes;
-            let x = ((colonne as f32 + 0.5) / colonnes as f32 - 0.5) * pelouse.dimensions.x * 0.8;
-            let z = ((rangee as f32 + 0.5) / lignes as f32 - 0.5) * pelouse.dimensions.z * 0.8;
-            pelouse.centre + Vec3::new(x, 0.0, z)
+            let x = ((colonne as f32 + 0.5) / colonnes as f32 - 0.5) * dimensions.x * 0.8;
+            let z = ((rangee as f32 + 0.5) / lignes as f32 - 0.5) * dimensions.z * 0.8;
+            centre + Vec3::new(x, 0.0, z)
         })
         .collect()
 }
@@ -101,6 +109,8 @@ pub(crate) fn transformation(
 mod tests {
     use super::*;
     use std::f32::consts::FRAC_PI_2;
+    use std::hint::black_box;
+    use std::time::Instant;
 
     fn zone_de_test() -> PelouseScene {
         PelouseScene {
@@ -149,5 +159,60 @@ mod tests {
         let position = Vec3::new(2.0, 0.0, -1.0);
         let monde = transformation(position, 0.4, FRAC_PI_2, 0.0, vent, &etat);
         assert!((monde.transform_point3(Vec3::ZERO) - position).length() < 1e-6);
+    }
+
+    #[test]
+    #[ignore = "benchmark manuel CPU"]
+    fn bench_transformation_cpu() {
+        const FRAMES: usize = 1200;
+
+        let palette = crate::palette::Palette::analyser(crate::palette::Palette::embarquee())
+            .expect("palette embarquée");
+        let scene = crate::simulation::schema::SceneDonnees::analyser(
+            crate::simulation::schema::SceneDonnees::prairie_embarquee(),
+            &palette,
+        )
+        .expect("prairie embarquée");
+        let facteur = std::env::var("LEJEUX_BENCH_FACTEUR")
+            .ok()
+            .and_then(|valeur| valeur.parse::<f32>().ok())
+            .unwrap_or(1.0);
+        assert!(facteur > 0.0, "le facteur de densité doit être positif");
+
+        let mut touffes = Vec::new();
+        for zone in &scene.pelouses {
+            let nombre = (zone.nombre_touffes as f32 * facteur).ceil() as usize;
+            for (index, position) in positions_dans_zone(zone.centre, zone.dimensions, nombre)
+                .into_iter()
+                .enumerate()
+            {
+                touffes.push((
+                    position,
+                    EtatTouffe::nouvelle(),
+                    zone.rayon_deformation,
+                    rotation_pour_index(index),
+                    phase_pour_index(index),
+                ));
+            }
+        }
+
+        let position_joueur = Vec3::new(0.0, 0.6, 0.0);
+        let mut empreinte = 0.0;
+        let debut = Instant::now();
+        for frame in 0..FRAMES {
+            let temps = frame as f32 / 60.0;
+            for (position, etat, rayon, rotation, phase) in &mut touffes {
+                etat.mettre_a_jour(*position, position_joueur, true, *rayon, 1.0 / 60.0);
+                let monde = transformation(*position, *rotation, temps, *phase, scene.vent, etat);
+                empreinte += monde.w_axis.x;
+            }
+        }
+        let duree = debut.elapsed();
+        let _ = black_box(empreinte);
+        let ms_par_frame = duree.as_secs_f64() * 1000.0 / FRAMES as f64;
+        println!(
+            "benchmark CPU: facteur={facteur}, touffes={}, frames={FRAMES}, {ms_par_frame:.3} ms/frame",
+            touffes.len()
+        );
     }
 }

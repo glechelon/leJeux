@@ -285,6 +285,16 @@ cargo run                        # lance sous WSL (plafond FPS WSLg ~9)
 Pour la performance réelle : lancer l'exe Windows natif (60 FPS, D3D12) —
 le plafond ~9 FPS sous WSLg est structurel (voir [DECISIONS.md](DECISIONS.md)).
 
+Pour mesurer le coût CPU pur des transformations de pelouse :
+
+```bash
+./outillage/bench_pelouse.sh 1  # densité RON actuelle
+./outillage/bench_pelouse.sh 4  # 4× la densité RON actuelle
+```
+
+Le benchmark est headless et n'inclut **ni GPU ni draw calls**. Il ne remplace
+pas la validation visuelle et les mesures de rendu sur Windows natif.
+
 Chaque jalon : **branche + PR**, tes retours en review sont les bienvenus
 (lus via `pr.sh commentaires`, corrections sur la branche, puis
 `pr.sh resoudre`).
