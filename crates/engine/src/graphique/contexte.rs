@@ -139,7 +139,11 @@ impl ContexteGraphique {
             })
             .flatten();
 
-        let image = self.recuperer_image();
+        let image = match self.recuperer_image() {
+            Ok(image) => image,
+            Err(wgpu::SurfaceError::Timeout) => return,
+            Err(error) => panic!("récupération de l'image: {error}"),
+        };
         let vue_couleur = image
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -214,11 +218,8 @@ impl ContexteGraphique {
         interface.peindre(&mut passe, peintures, ecran);
     }
 
-    fn recuperer_image(&self) -> wgpu::SurfaceTexture {
-        self.surface
-            .get_current_texture()
-            .map_err(|e| anyhow::anyhow!("récupération de l'image: {e}"))
-            .expect("récupération de l'image")
+    fn recuperer_image(&self) -> Result<wgpu::SurfaceTexture, wgpu::SurfaceError> {
+        self.surface.get_current_texture()
     }
 
     fn demarrer_passe<'a>(

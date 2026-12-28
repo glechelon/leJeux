@@ -54,6 +54,12 @@ vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 Les quêtes sont déclarées par interlocuteur dans le RON ; `Monde` conserve les
 identifiants acceptés et `Scene` reçoit cet état pour afficher ou masquer les
 indicateurs néon procéduraux (M4b2).
+`assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
+Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
+de mouvement. `Monde` expose les zones actives ; `game::scene::pelouse` calcule
+en CPU la disposition, le vent et la déformation des touffes, tandis que
+`game::scene` assemble un maillage par amas. L'éclairage deux faces est limité
+aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 
 ## Modules actuels
 
@@ -75,8 +81,10 @@ indicateurs néon procéduraux (M4b2).
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues, quêtes acceptées et verrous |
-| `game::simulation::schema` | Définition déclarative de la scène, des dialogues, quêtes et indicateurs |
-| `game::scene` | Maillages visuels, modèles glTF, surfaces texturées et indicateurs de quête néon |
+| `game::simulation::schema` | Définition déclarative de la scène, des dialogues, quêtes, indicateurs et zones de pelouse |
+| `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse et indicateurs de quête néon |
+| `game::scene::pelouse` | Disposition déterministe, état de déformation et transformations CPU des touffes |
+| `game::scene::vent` | Calcul pur de l'oscillation du vent |
 | `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |
 | `assets/` | Fichiers de ressources (glTF, textures PNG générées par scripts dans `outillage/`), hors crates |
 

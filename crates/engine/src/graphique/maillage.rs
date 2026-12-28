@@ -177,6 +177,11 @@ impl Maillage {
         queue.write_buffer(&self.modele, 68, bytemuck::bytes_of(&valeur));
     }
 
+    pub fn definir_deux_faces(&self, queue: &wgpu::Queue, deux_faces: bool) {
+        let valeur: f32 = if deux_faces { 1.0 } else { 0.0 };
+        queue.write_buffer(&self.modele, 72, bytemuck::bytes_of(&valeur));
+    }
+
     pub(crate) fn format_indices(&self) -> wgpu::IndexFormat {
         self.format_indices
     }

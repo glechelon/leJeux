@@ -2,8 +2,9 @@ use super::{DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE};
 use anyhow::Context;
 use glam::Vec3;
 use rapier3d::dynamics::RigidBodyHandle;
+use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld;
-use rapier3d::prelude::{ColliderBuilder, RigidBodyBuilder};
+use rapier3d::prelude::{ActiveCollisionTypes, ColliderBuilder, RigidBodyBuilder};
 use serde::Deserialize;
 
 use crate::palette::{CouleurRgb, CouleurRgba, Palette};
@@ -21,6 +22,10 @@ struct DonneesScene {
     joueur_modele: String,
     sol: DonneesSol,
     boites: Vec<DonneesBoite>,
+    #[serde(default)]
+    pelouses: Vec<DonneesPelouse>,
+    #[serde(default)]
+    vent: DonneesVent,
     ambiance: DonneesAmbiance,
     #[serde(default)]
     devantures: Vec<DonneesDevanture>,
@@ -87,6 +92,26 @@ struct DonneesBoite {
     visuel: bool,
 }
 
+#[derive(Deserialize, Default)]
+#[serde(rename = "Vent", deny_unknown_fields)]
+struct DonneesVent {
+    #[serde(default)]
+    vitesse: f32,
+    #[serde(default)]
+    amplitude: f32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Pelouse", deny_unknown_fields)]
+struct DonneesPelouse {
+    centre: [f32; 3],
+    dimensions: [f32; 3],
+    taille_touffe: [f32; 3],
+    nombre_touffes: usize,
+    couleur: CouleurRgba,
+    rayon_deformation: f32,
+}
+
 #[derive(Deserialize)]
 #[serde(rename = "Modele", deny_unknown_fields)]
 struct DonneesModele {
@@ -147,6 +172,21 @@ pub struct Boite {
     pub texture: Option<String>,
     pub collision: bool,
     pub visuel: bool,
+}
+
+#[derive(Clone, Copy)]
+pub struct VentScene {
+    pub vitesse: f32,
+    pub amplitude: f32,
+}
+
+pub struct PelouseScene {
+    pub centre: Vec3,
+    pub dimensions: Vec3,
+    pub taille_touffe: Vec3,
+    pub nombre_touffes: usize,
+    pub couleur: [f32; 4],
+    pub rayon_deformation: f32,
 }
 
 pub struct Sol {
@@ -215,6 +255,8 @@ pub struct SceneDonnees {
     pub joueur_modele: String,
     pub sol: Sol,
     pub boites: Vec<Boite>,
+    pub pelouses: Vec<PelouseScene>,
+    pub vent: VentScene,
     pub ambiance: AmbianceScene,
     pub devantures: Vec<DevantureScene>,
     pub modeles: Vec<ModeleScene>,
@@ -244,6 +286,15 @@ impl SceneDonnees {
                 .iter()
                 .map(|boite| Boite::depuis(boite, palette))
                 .collect::<anyhow::Result<Vec<_>>>()?,
+            pelouses: donnees
+                .pelouses
+                .iter()
+                .map(|pelouse| PelouseScene::depuis(pelouse, palette))
+                .collect::<anyhow::Result<Vec<_>>>()?,
+            vent: VentScene {
+                vitesse: donnees.vent.vitesse,
+                amplitude: donnees.vent.amplitude,
+            },
             ambiance: AmbianceScene {
                 ambiant: palette.rgb(&donnees.ambiance.ambiant)?.into(),
                 astre_direction: donnees.ambiance.astre_direction.into(),
@@ -346,6 +397,30 @@ impl Boite {
     }
 }
 
+impl PelouseScene {
+    fn depuis(donnees: &DonneesPelouse, palette: &Palette) -> anyhow::Result<Self> {
+        if donnees.dimensions.iter().any(|dimension| *dimension <= 0.0)
+            || donnees
+                .taille_touffe
+                .iter()
+                .any(|dimension| *dimension <= 0.0)
+        {
+            anyhow::bail!("les dimensions d'une pelouse et de ses touffes doivent être positives");
+        }
+        if donnees.nombre_touffes == 0 || donnees.rayon_deformation <= 0.0 {
+            anyhow::bail!("une pelouse nécessite des touffes et un rayon de déformation positifs");
+        }
+        Ok(Self {
+            centre: donnees.centre.into(),
+            dimensions: donnees.dimensions.into(),
+            taille_touffe: donnees.taille_touffe.into(),
+            nombre_touffes: donnees.nombre_touffes,
+            couleur: palette.rgba(&donnees.couleur)?,
+            rayon_deformation: donnees.rayon_deformation,
+        })
+    }
+}
+
 pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) -> Vec<RigidBodyHandle> {
     let corps_sol = physique.bodies.insert(
         RigidBodyBuilder::fixed()
@@ -381,6 +456,33 @@ pub fn installer_scene(scene: &SceneDonnees, physique: &mut PhysicsWorld) -> Vec
         ));
     }
     corps_interlocuteurs
+}
+
+pub fn installer_pelouses(
+    scene: &SceneDonnees,
+    physique: &mut PhysicsWorld,
+) -> Vec<ColliderHandle> {
+    scene
+        .pelouses
+        .iter()
+        .map(|pelouse| {
+            let centre = pelouse.centre + Vec3::Y * pelouse.dimensions.y * 0.5;
+            let corps = physique
+                .bodies
+                .insert(RigidBodyBuilder::fixed().translation(centre).build());
+            physique.colliders.insert_with_parent(
+                ColliderBuilder::cuboid(
+                    pelouse.dimensions.x * 0.5,
+                    pelouse.dimensions.y * 0.5,
+                    pelouse.dimensions.z * 0.5,
+                )
+                .sensor(true)
+                .active_collision_types(ActiveCollisionTypes::all()),
+                corps,
+                &mut physique.bodies,
+            )
+        })
+        .collect()
 }
 
 fn ajouter_collider_cuboide_fixe(

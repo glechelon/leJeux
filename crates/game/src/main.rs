@@ -32,7 +32,7 @@ fn main() {
     let donnees_menu = MenuDonnees::charger(&palette).expect("chargement du menu");
 
     engine::application::demarrer(
-        "Le Jeux — M4b2",
+        "Le Jeux — M4b3",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             if menu_actif {
@@ -101,6 +101,8 @@ fn main() {
                         monde.joueur_au_sol(),
                         monde.orientation_joueur(),
                     );
+                    let zones_actives = monde.pelouses_actives();
+                    scene.mettre_a_jour_pelouses(DT, monde.position_joueur(), &zones_actives);
                 }
 
                 if entrees.interagir {

@@ -181,9 +181,10 @@ La scène tient en **deux types de fichiers qui se répondent** :
   leurs répliques. Ce fichier pilote à la fois le **visuel** et la
   **physique** : une position changée dans le RON déplace le modèle à
   l'écran ET son collider.
-- **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
-  prairie verte vide en pleine journée avec soleil procédural, et collisions
-  invisibles aux bords. M4b l'enrichira.
+- **`assets/scenes/prairie.ron`** — la prairie solarpunk enrichie de M4b3 :
+  zones de pelouse denses avec cônes low-poly, vent CPU et déformation au
+  passage. Les zones utilisent des capteurs Rapier non bloquants ; les bords
+  du monde conservent leurs collisions invisibles.
 - **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
   fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,
@@ -204,7 +205,9 @@ flowchart LR
 
 Détails pratiques :
 
-- Dimensions RON en **demi-dimensions**, angles en degrés.
+- `Sol` et `Boite` utilisent des **demi-dimensions**, les angles sont en degrés.
+  Une `Pelouse` utilise des dimensions complètes pour sa zone et sa taille de
+  touffe, avec `nombre_touffes` et `rayon_deformation`.
 - `Ambiance` accepte `jour: true` pour le ciel de jour ; la valeur par défaut
   est `false`. La direction `astre_direction` sert aussi au soleil.
 - `Sol` et `Boite` acceptent `texture: Some(...)` ; `Boite` permet aussi

@@ -123,17 +123,41 @@ fn la_quete_et_son_indicateur_sont_declares() {
 }
 
 #[test]
-fn la_prairie_est_minimale_et_bornee() {
+fn la_prairie_est_enrichie_et_bornee() {
     let scene = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie");
     assert!(scene.ambiance.jour, "la prairie est en pleine journée");
     assert!(scene.sol.texture.is_none(), "prairie sans texture");
     assert!(scene.sol.couleur[1] > scene.sol.couleur[0], "sol vert");
+    assert!(
+        scene
+            .pelouses
+            .iter()
+            .all(|pelouse| pelouse.couleur != scene.sol.couleur),
+        "aucune pelouse ne doit reprendre la couleur exacte du sol"
+    );
+    assert!(scene.pelouses.len() >= 3, "plusieurs zones de pelouse");
+    assert!(
+        scene
+            .pelouses
+            .iter()
+            .all(|pelouse| pelouse.nombre_touffes >= 12),
+        "chaque zone est densément peuplée"
+    );
+    assert!(
+        scene
+            .pelouses
+            .iter()
+            .all(|pelouse| pelouse.rayon_deformation > 0.0),
+        "chaque zone peut se déformer"
+    );
+    assert!(scene.vent.vitesse > 0.0, "vent animé");
+    assert!(scene.vent.amplitude > 0.0, "vent visible");
     assert!(scene.modeles.is_empty(), "aucun modèle décoratif");
     assert!(scene.interlocuteurs.is_empty(), "aucun PNJ");
     assert!(scene.devantures.is_empty(), "aucune devanture");
     assert!(
         scene.boites.iter().all(|b| !b.visuel),
-        "prairie vide visuellement"
+        "seules les limites sont des boîtes invisibles"
     );
     assert_eq!(
         scene

@@ -5,6 +5,13 @@ Scene(
         couleur: "herbe_vert_prairie",
         texture: None,
     ),
+    vent: Vent(vitesse: 1.4, amplitude: 0.08),
+    pelouses: [
+        Pelouse(centre: (0.0, 0.0, 0.0), dimensions: (6.0, 0.45, 6.0), taille_touffe: (0.28, 0.38, 0.28), nombre_touffes: 64, couleur: "feuillage_clair", rayon_deformation: 1.1),
+        Pelouse(centre: (-6.0, 0.0, -5.0), dimensions: (5.0, 0.4, 4.0), taille_touffe: (0.24, 0.32, 0.24), nombre_touffes: 48, couleur: "feuillage_clair", rayon_deformation: 1.0),
+        Pelouse(centre: (6.0, 0.0, -5.0), dimensions: (5.0, 0.4, 4.0), taille_touffe: (0.24, 0.34, 0.24), nombre_touffes: 48, couleur: "feuillage_clair", rayon_deformation: 1.0),
+        Pelouse(centre: (0.0, 0.0, 7.0), dimensions: (8.0, 0.4, 3.0), taille_touffe: (0.26, 0.36, 0.26), nombre_touffes: 64, couleur: "feuillage_clair", rayon_deformation: 1.0),
+    ],
     boites: [
         Boite(centre: (0.0, 6.0, -11.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: "invisible_transparente", visuel: false),
         Boite(centre: (0.0, 6.0, 11.8), demi_dimensions: (12.0, 6.0, 0.2), couleur: "invisible_transparente", visuel: false),

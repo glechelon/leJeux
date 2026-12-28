@@ -16,6 +16,12 @@ fn monde_neuf() -> Monde {
     Monde::nouveau(&scene)
 }
 
+fn scene_prairie() -> anyhow::Result<SceneDonnees> {
+    let palette = crate::palette::Palette::analyser(crate::palette::Palette::embarquee())
+        .expect("palette embarquée");
+    SceneDonnees::analyser(SceneDonnees::prairie_embarquee(), &palette)
+}
+
 fn avancer_pendant(monde: &mut Monde, secondes: f32) {
     let entrees = Entrees {
         avancer: true,
@@ -115,6 +121,73 @@ fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
         (y_atterri - DEMI_HAUTEUR_PERSONNAGE).abs() < 0.1,
         "le personnage doit reposer sur le sol: y={y_atterri}"
     );
+}
+
+#[test]
+fn une_pelouse_est_un_capteur_traversable() {
+    let scene = scene_prairie().expect("prairie");
+    let mut monde = Monde::nouveau(&scene);
+    monde.mettre_a_jour(DT, &Entrees::default());
+    assert!(
+        monde.pelouses_actives()[0],
+        "la zone de départ doit être détectée"
+    );
+
+    monde.definir_orientation_joueur(std::f32::consts::PI);
+    let entrees = Entrees {
+        avancer: true,
+        ..Default::default()
+    };
+    for _ in 0..180 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+
+    assert!(
+        monde.position_joueur().z < -3.0,
+        "le capteur ne doit pas bloquer le passage"
+    );
+    assert!(
+        !monde.pelouses_actives()[0],
+        "la zone doit se désactiver après la sortie"
+    );
+}
+
+#[test]
+fn une_pelouse_est_traversable_depuis_l_exterieur() {
+    let scene = scene_prairie().expect("prairie");
+    let index_zone = scene
+        .pelouses
+        .iter()
+        .position(|zone| zone.centre == Vec3::ZERO)
+        .expect("zone centrale");
+    let zone = &scene.pelouses[index_zone];
+    let mut monde = Monde::nouveau(&scene);
+    let depart = Vec3::new(
+        zone.centre.x,
+        DEMI_HAUTEUR_PERSONNAGE,
+        zone.centre.z + zone.dimensions.z * 0.5 + 1.5,
+    );
+    monde.teleporter_joueur(depart);
+    monde.definir_orientation_joueur(std::f32::consts::PI);
+    let entrees = Entrees {
+        avancer: true,
+        ..Default::default()
+    };
+
+    for _ in 0..60 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+    assert!(
+        monde.position_joueur().z < zone.centre.z + zone.dimensions.z * 0.5,
+        "le joueur doit entrer dans la zone depuis l'extérieur"
+    );
+    assert!(monde.pelouses_actives()[index_zone]);
+
+    for _ in 0..180 {
+        monde.mettre_a_jour(DT, &entrees);
+    }
+    assert!(monde.position_joueur().z < zone.centre.z - zone.dimensions.z * 0.5);
+    assert!(!monde.pelouses_actives()[index_zone]);
 }
 
 #[test]
