@@ -5,6 +5,7 @@ use engine::camera::CameraOrbitale;
 use engine::graphique::ContexteGraphique;
 use engine::pas_fixe::PasFixe;
 use game::menu::{Menu, MenuDonnees};
+use game::palette::Palette;
 use game::scene::Scene;
 use game::simulation::schema::SceneDonnees;
 use game::simulation::{Entrees, Monde, DEMI_HAUTEUR_PERSONNAGE};
@@ -25,8 +26,10 @@ fn main() {
     let mut jouer_demande = false;
     let mut transition = Transition::nouvelle();
     let mut pas_fixe = PasFixe::nouveau(DT);
-    let mut donnees_scene = SceneDonnees::charger().expect("chargement de la scène cyberpunk");
-    let donnees_menu = MenuDonnees::charger().expect("chargement du menu");
+    let palette = Palette::charger().expect("chargement de la palette");
+    let mut donnees_scene =
+        SceneDonnees::charger(&palette).expect("chargement de la scène cyberpunk");
+    let donnees_menu = MenuDonnees::charger(&palette).expect("chargement du menu");
 
     engine::application::demarrer(
         "Le Jeux — M4b1",
@@ -76,9 +79,11 @@ fn main() {
                 transition.demarrer();
             }
             if transition.mettre_a_jour(dt as f32) {
-                donnees_scene =
-                    SceneDonnees::charger_depuis(game::simulation::schema::CHEMIN_PRAIRIE)
-                        .expect("chargement de la prairie");
+                donnees_scene = SceneDonnees::charger_depuis(
+                    game::simulation::schema::CHEMIN_PRAIRIE,
+                    &palette,
+                )
+                .expect("chargement de la prairie");
                 scene = Some(construire_scene(&donnees_scene, contexte));
                 monde = Some(Monde::nouveau(&donnees_scene));
             }

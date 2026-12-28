@@ -390,8 +390,10 @@ mod tests {
 
     #[test]
     fn les_pales_sont_reparties_autour_du_moyeu() {
-        let donnees =
-            MenuDonnees::analyser(MenuDonnees::embarquee()).expect("données du menu embarquées");
+        let palette = crate::palette::Palette::analyser(crate::palette::Palette::embarquee())
+            .expect("palette embarquée");
+        let donnees = MenuDonnees::analyser(MenuDonnees::embarquee(), &palette)
+            .expect("données du menu embarquées");
         let rotor = construire_rotor(&donnees.rotor);
         assert!(rotor
             .sommets

@@ -5,6 +5,9 @@ set -u
 cd "$(dirname "$0")/.."
 echec=0
 
+echo "— palette"
+python3 outillage/verifier_palette.py || echec=1
+
 echo "— cargo fmt"
 cargo fmt --all || echec=1
 

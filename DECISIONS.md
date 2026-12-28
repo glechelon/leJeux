@@ -686,3 +686,64 @@ incrémentaux était l'édition de liens.
   pivots ainsi que l'ordre des transformations des pièces animées.
 - Un effet alpha nécessite un pipeline transparent et une assertion de pixels
   offscreen, pas seulement une compilation valide du shader.
+
+## 2026-12-27 — Palette RON partagée
+
+- `assets/palette.ron` devient la source unique des 44 couleurs nommées utilisées
+  par la ruelle, la prairie et le menu. Les valeurs RGB et RGBA inline restent
+  acceptées pour préserver la compatibilité des scenes.
+- `game::palette` charge la palette une fois au démarrage. Les schémas de scenes
+  et de menu résolvent les noms avant de produire les données pures consommées
+  par la géométrie, sans dépendance au GPU.
+- La migration couvre les ambiances, les astres, les matériaux et les armatures.
+  Les noms inconnus et les doublons sont des erreurs explicites, couverts par les
+  tests unitaires.
+
+## 2026-12-27 — Contrôle statique de la palette
+
+- `outillage/verifier_palette.py` vérifie les références RON, les doublons, les
+  plages de composantes et signale les couleurs inutilisées ou les valeurs
+  dupliquées. Il est appelé par `outillage/verifier.sh`, sans dépendance Python
+  externe.
+- L'harmonie artistique reste une revue manuelle ou un usage d'un outil externe
+  dédié ; le script ne prétend pas juger automatiquement les goûts.
+
+## 2026-12-27 — Palette RON : rangement et nommage explicite
+
+- Les 44 entrées sont regroupées en sections Commun, Cyberpunk, Prairie et Menu
+  solarpunk. Les noms associent le rôle et la teinte, par exemple
+  `feuillage_vert_clair`, `ecorce_brun_sombre` et `toit_tuile_argile`.
+- Cette première étape ne change ni les valeurs ni la résolution à un niveau.
+  Les rôles/alias vers des couleurs de base seront introduits dans une seconde
+  étape avec compatibilité des références.
+
+## 2026-12-27 — Palette RON : rôles et couleurs de base
+
+- La palette distingue les couleurs de base (`couleurs`) des rôles/alias
+  (`roles`). Un rôle pointe vers une couleur de base existante ; le résolveur
+  accepte aussi directement une couleur ou une valeur inline.
+- Les premiers rôles couvrent le feuillage, l’écorce, le métal, la tuile et le
+  rocher. Les anciens noms restent des alias pour ne pas casser les scenes
+  existantes pendant la migration.
+- `verifier_palette.py` contrôle les cibles des rôles et les références, en plus
+  des contrôles techniques déjà en place.
+
+## 2026-12-27 — Palette RON : normalisation couleurs/rôles
+
+- `couleurs` ne contient plus que 44 teintes de base ; les 47 usages
+  sémantiques sont déclarés dans `roles` et pointent vers ces teintes.
+- Les anciens noms restent des alias, les valeurs RGB/RGBA inline et les
+  références des scenes sont compatibles ; aucune valeur visuelle n'est changée.
+- Vérification complète verte : 18 TU engine, 46 TU game, 13 scénarios
+  Cucumber et 10 rendus offscreen. Menu, ruelle cyberpunk et prairie validés
+  visuellement par l'utilisateur.
+
+## 2026-12-27 — Palette RON : genre grammatical des couleurs
+
+- Les couleurs de base utilisent le masculin grammatical, par exemple
+  `bleu_gris_fonce`, `gris_tres_clair` et `blanc_casse`. Les rôles conservent
+  leur nom et l'accord du nom qu'ils décrivent, comme `facade_est_bleue_grise`
+  ou `nuit_bleue_sombre` ; seules leurs cibles sont mises à jour.
+- `blanche` devient `blanc_casse` et `grise_claire` devient `gris_tres_clair`
+  pour éviter les doublons avec `blanc` et `gris_clair`. Les valeurs RGB/RGBA
+  et les références des scenes restent inchangées.

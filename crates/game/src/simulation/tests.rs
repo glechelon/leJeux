@@ -5,8 +5,14 @@ use glam::Vec3;
 
 const DT: f32 = 1.0 / 60.0;
 
+fn scene_embarquee() -> anyhow::Result<SceneDonnees> {
+    let palette = crate::palette::Palette::analyser(crate::palette::Palette::embarquee())
+        .expect("palette embarquée");
+    SceneDonnees::analyser(SceneDonnees::embarquee(), &palette)
+}
+
 fn monde_neuf() -> Monde {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let scene = scene_embarquee().expect("scène embarquée");
     Monde::nouveau(&scene)
 }
 
@@ -97,7 +103,7 @@ fn la_gravite_fait_tomber_le_personnage_hors_du_sol() {
 
 #[test]
 fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let scene = scene_embarquee().expect("scène embarquée");
     let position_rebelle = scene
         .interlocuteurs
         .iter()
@@ -126,7 +132,7 @@ fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
 
 #[test]
 fn le_rebelle_bloque_le_passage() {
-    let scene = SceneDonnees::analyser(SceneDonnees::embarquee()).expect("scène embarquée");
+    let scene = scene_embarquee().expect("scène embarquée");
     let position_rebelle = scene
         .interlocuteurs
         .iter()

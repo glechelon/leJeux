@@ -6,6 +6,8 @@ use rapier3d::pipeline::PhysicsWorld;
 use rapier3d::prelude::{ColliderBuilder, RigidBodyBuilder};
 use serde::Deserialize;
 
+use crate::palette::{CouleurRgb, CouleurRgba, Palette};
+
 pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
 pub const CHEMIN_PRAIRIE: &str = "scenes/prairie.ron";
 
@@ -31,11 +33,11 @@ struct DonneesScene {
 #[derive(Deserialize)]
 #[serde(rename = "Ambiance", deny_unknown_fields)]
 struct DonneesAmbiance {
-    ambiant: [f32; 3],
+    ambiant: CouleurRgb,
     #[serde(alias = "lune_direction")]
     astre_direction: [f32; 3],
     #[serde(alias = "lune_couleur")]
-    astre_couleur: [f32; 3],
+    astre_couleur: CouleurRgb,
     #[serde(default)]
     jour: bool,
 }
@@ -49,7 +51,7 @@ struct DonneesDevanture {
     #[serde(default)]
     rotation_y_degres: f32,
     texture: String,
-    couleur: [f32; 3],
+    couleur: CouleurRgb,
     #[serde(default = "defaut_vrai")]
     emissif: bool,
     lumiere: Option<DonneesLumiereNeon>,
@@ -66,7 +68,7 @@ struct DonneesLumiereNeon {
 #[serde(rename = "Sol", deny_unknown_fields)]
 struct DonneesSol {
     demi_dimensions: [f32; 3],
-    couleur: [f32; 4],
+    couleur: CouleurRgba,
     #[serde(default)]
     texture: Option<String>,
 }
@@ -76,7 +78,7 @@ struct DonneesSol {
 struct DonneesBoite {
     centre: [f32; 3],
     demi_dimensions: [f32; 3],
-    couleur: [f32; 4],
+    couleur: CouleurRgba,
     #[serde(default)]
     texture: Option<String>,
     #[serde(default = "defaut_vrai")]
@@ -202,39 +204,45 @@ impl SceneDonnees {
         include_str!("../../../../assets/scenes/prairie.ron")
     }
 
-    pub fn analyser(texte: &str) -> anyhow::Result<Self> {
+    pub fn analyser(texte: &str, palette: &Palette) -> anyhow::Result<Self> {
         let donnees: DonneesScene =
             ron::from_str(texte).map_err(|e| anyhow::anyhow!("scène illisible: {e}"))?;
         Ok(Self {
             sol: Sol {
                 demi_dimensions: donnees.sol.demi_dimensions.into(),
-                couleur: donnees.sol.couleur,
+                couleur: palette.rgba(&donnees.sol.couleur)?,
                 texture: donnees.sol.texture.clone(),
             },
-            boites: donnees.boites.iter().map(Boite::depuis).collect(),
+            boites: donnees
+                .boites
+                .iter()
+                .map(|boite| Boite::depuis(boite, palette))
+                .collect::<anyhow::Result<Vec<_>>>()?,
             ambiance: AmbianceScene {
-                ambiant: donnees.ambiance.ambiant.into(),
+                ambiant: palette.rgb(&donnees.ambiance.ambiant)?.into(),
                 astre_direction: donnees.ambiance.astre_direction.into(),
-                astre_couleur: donnees.ambiance.astre_couleur.into(),
+                astre_couleur: palette.rgb(&donnees.ambiance.astre_couleur)?.into(),
                 jour: donnees.ambiance.jour,
             },
             devantures: donnees
                 .devantures
                 .iter()
-                .map(|d| DevantureScene {
-                    centre: d.centre.into(),
-                    largeur: d.largeur,
-                    hauteur: d.hauteur,
-                    rotation_y: d.rotation_y_degres.to_radians(),
-                    texture: d.texture.clone(),
-                    couleur: d.couleur,
-                    emissif: d.emissif,
-                    lumiere: d.lumiere.as_ref().map(|l| LumiereNeonScene {
-                        portee: l.portee,
-                        intensite: l.intensite,
-                    }),
+                .map(|d| {
+                    Ok(DevantureScene {
+                        centre: d.centre.into(),
+                        largeur: d.largeur,
+                        hauteur: d.hauteur,
+                        rotation_y: d.rotation_y_degres.to_radians(),
+                        texture: d.texture.clone(),
+                        couleur: palette.rgb(&d.couleur)?,
+                        emissif: d.emissif,
+                        lumiere: d.lumiere.as_ref().map(|l| LumiereNeonScene {
+                            portee: l.portee,
+                            intensite: l.intensite,
+                        }),
+                    })
                 })
-                .collect(),
+                .collect::<anyhow::Result<Vec<_>>>()?,
             modeles: donnees
                 .modeles
                 .iter()
@@ -270,28 +278,28 @@ impl SceneDonnees {
         })
     }
 
-    pub fn charger() -> anyhow::Result<Self> {
-        Self::charger_depuis(CHEMIN_SCENE)
+    pub fn charger(palette: &Palette) -> anyhow::Result<Self> {
+        Self::charger_depuis(CHEMIN_SCENE, palette)
     }
 
-    pub fn charger_depuis(chemin_scene: &str) -> anyhow::Result<Self> {
+    pub fn charger_depuis(chemin_scene: &str, palette: &Palette) -> anyhow::Result<Self> {
         let chemin = engine::graphique::chemin_asset(chemin_scene);
         let texte = std::fs::read_to_string(&chemin)
             .with_context(|| format!("lecture de {}", chemin.display()))?;
-        Self::analyser(&texte)
+        Self::analyser(&texte, palette)
     }
 }
 
 impl Boite {
-    fn depuis(donnees: &DonneesBoite) -> Self {
-        Self {
+    fn depuis(donnees: &DonneesBoite, palette: &Palette) -> anyhow::Result<Self> {
+        Ok(Self {
             centre: donnees.centre.into(),
             demi_dimensions: donnees.demi_dimensions.into(),
-            couleur: donnees.couleur,
+            couleur: palette.rgba(&donnees.couleur)?,
             texture: donnees.texture.clone(),
             collision: donnees.collision,
             visuel: donnees.visuel,
-        }
+        })
     }
 }
 

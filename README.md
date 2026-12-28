@@ -28,6 +28,10 @@ flowchart LR
 - **La scène RON est la source de vérité** du visuel ET de la physique
   (positions, collisions, modèles, répliques des PNJ).
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
+- `assets/palette.ron` est la source unique des couleurs, organisée en
+  sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
+  base** et **47 rôles/alias** ; les scenes acceptent aussi les valeurs
+  RGB/RGBA inline.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -177,6 +181,8 @@ La scène tient en **deux types de fichiers qui se répondent** :
 - **`assets/scenes/prairie.ron`** — la seconde localisation minimale de M4a :
   prairie verte vide en pleine journée avec soleil procédural, et collisions
   invisibles aux bords. M4b l'enrichira.
+- **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
+  fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,
   primitives, rotor et dôme. Ce fichier est distinct des scènes physiques.
 - **`assets/modeles/*.glb`** — les modèles 3D référencés par la scène. Au
@@ -235,6 +241,7 @@ build Cargo.
 | `generer_poubelle.py` | Crée `assets/modeles/poubelle.glb` avec sa poubelle et ses petits déchets low-poly, en Python pur. |
 | `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles low-poly en catennaire cyan, magenta et sombres, en Python pur. |
 | `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
+| `verifier_palette.py` | Vérifie les références RON et les rôles, les doublons, les plages RGB/RGBA et signale les couleurs inutilisées ou les valeurs dupliquées. |
 
 Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
 sert de teinte, et `lumiere` crée la lumière ponctuelle associée. Après avoir
@@ -250,12 +257,13 @@ python3 outillage/generer_voiture.py
 python3 outillage/generer_poubelle.py
 python3 outillage/generer_cables.py
 python3 outillage/bounds_modele.py assets/modeles/punk.glb
+python3 outillage/verifier_palette.py
 ```
 
 ## Cycle de développement
 
 ```bash
-./outillage/verifier.sh          # fmt + clippy (0 warning) + tests
+./outillage/verifier.sh          # palette + fmt + clippy (0 warning) + tests
 cargo run                        # lance sous WSL (plafond FPS WSLg ~9)
 ./outillage/build_windows.sh     # build Windows incrémental
 ./outillage/deployer_windows.sh  # exe + assets vers C:\Users\guich\lejeux
