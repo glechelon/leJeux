@@ -299,6 +299,36 @@ en bout : menu → quête du rebelle → capture → prairie enrichie → quête
 et rendu validés visuellement ; tests unitaires, Cucumber et offscreen verts
 pour chaque sous-jalon.
 
+## Suite après M4b4
+
+### M4b5 — Poursuite du rebelle enrichie ⬜
+Intercaler entre les téléportations actuelles : trouver une trace, l'analyser,
+récupérer la position du rebelle, lui parler puis le voir s'enfuir.
+**Critère :** chaque phase d'analyse et de récupération de position est jouable
+et cohérente avec la capture existante.
+
+### M4b6 — Journal, inventaire et récompenses ⬜
+- `J` ouvre le journal de quête ; `I` ouvre l'inventaire des objets ramassés.
+- Indicateur d'objectif : flèche verte en néon rebondissante ; fin de quête :
+  coche verte en néon.
+- Kryptocoin pour le cyberpunk et égalíGraine pour le solarpunk. Récompense
+  cyberpunk : 100 Kryptocoins ; récompense prairie : égalíGraines, quantité à
+  définir.
+**Critère :** les deux interfaces sont utilisables, les indicateurs suivent
+l'état des quêtes et les récompenses sont créditées dans la bonne monnaie.
+
+## M5 — Chat IA cyberpunk ⬜
+- **Étape 1 — chat** : touche `C`, avec des menus déroulants pour analyser une
+  cible ou aller à une position révélée par l'analyse.
+- **Étape 2 — premier combat** : l'IA combat automatiquement contre le rebelle,
+  avec un affichage tour par tour.
+- **Étape 3 — deuxième combat** : tour par tour avec les attaques taser et
+  matraque.
+- **Étape 4 — troisième combat** : style Zelda, `A` pour la matraque et `R`
+  pour contrer ; le rebelle plus fort gagne puis capture le joueur.
+**Critère :** les quatre étapes sont jouables de bout en bout et les commandes
+sont validées visuellement.
+
 ## Directions graphique pour la suite
 
 - **Low-poly par défaut** : privilégier la génération de modèles low-poly pour
@@ -313,5 +343,7 @@ pour chaque sous-jalon.
   performance apparaît.
 
 ## Au-delà (non planifié en détail)
-Audio (`kira`), décor interactif enrichi, puis éditeur de scènes (`egui`)
-si et quand le besoin devient concret.
+- Refonte des modèles personnages après concept art fourni par l'utilisateur.
+- OST cyberpunk et solarpunk (`kira`) ; format et inputs à définir.
+- Décor interactif enrichi, puis éditeur de scènes (`egui`) si et quand le
+  besoin devient concret.
