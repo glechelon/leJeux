@@ -737,3 +737,13 @@ incrémentaux était l'édition de liens.
 - Vérification complète verte : 18 TU engine, 46 TU game, 13 scénarios
   Cucumber et 10 rendus offscreen. Menu, ruelle cyberpunk et prairie validés
   visuellement par l'utilisateur.
+
+## 2026-12-27 — Palette RON : genre grammatical des couleurs
+
+- Les couleurs de base utilisent le masculin grammatical, par exemple
+  `bleu_gris_fonce`, `gris_tres_clair` et `blanc_casse`. Les rôles conservent
+  leur nom et l'accord du nom qu'ils décrivent, comme `facade_est_bleue_grise`
+  ou `nuit_bleue_sombre` ; seules leurs cibles sont mises à jour.
+- `blanche` devient `blanc_casse` et `grise_claire` devient `gris_tres_clair`
+  pour éviter les doublons avec `blanc` et `gris_clair`. Les valeurs RGB/RGBA
+  et les références des scenes restent inchangées.
