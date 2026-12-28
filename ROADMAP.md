@@ -268,11 +268,16 @@ transparent à armatures bleues, désert environnant, éolienne animée et bouto
 40 TU game, 13 scénarios Cucumber et 10 rendus offscreen — tous verts,
 clippy/fmt sans avertissement.
 
-#### M4b2 — Quête de poursuite du rebelle ⬜
+#### M4b2 — Quête de poursuite du rebelle ✅ *(terminé 2026-12-27)*
 Le PNJ confie au joueur la quête de poursuite du rebelle. Ajouter au-dessus
 de lui un indicateur de quête disponible (point d'exclamation en néon).
 **Critère :** le PNJ donne la quête, le néon est visible au-dessus de lui et
 le dialogue de poursuite reste cohérent avec M4a.
+**Vérifié en conditions réelles :** le néon cyan est visible au-dessus du PNJ,
+le rebelle renvoie vers le PNJ sans quête, l'indicateur disparaît après
+l'acceptation et la séquence de capture reste fonctionnelle. Suite : 18 TU
+engine, 49 TU game, 15 scénarios Cucumber (66 steps) et 11 rendus offscreen —
+tous verts, clippy/fmt sans avertissement.
 
 #### M4b3 — Prairie solarpunk enrichie ⬜
 Enrichir la prairie issue de M4a en environnement solarpunk explorable :

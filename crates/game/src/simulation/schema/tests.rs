@@ -101,6 +101,28 @@ fn la_sequence_du_rebelle_est_declaree() {
 }
 
 #[test]
+fn la_quete_et_son_indicateur_sont_declares() {
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    let pnj = scene
+        .interlocuteurs
+        .iter()
+        .find(|i| i.nom == "PNJ")
+        .expect("PNJ présent");
+    assert_eq!(pnj.quete.as_deref(), Some("poursuite_rebelle"));
+    let indicateur = pnj.indicateur_quete.as_ref().expect("indicateur PNJ");
+    assert!(indicateur.taille > 0.0);
+    assert!(indicateur.decalage.y > 1.2);
+
+    let rebelle = scene
+        .interlocuteurs
+        .iter()
+        .find(|i| i.nom == "Rebelle")
+        .expect("rebelle présent");
+    assert_eq!(rebelle.requiert_quete.as_deref(), Some("poursuite_rebelle"));
+    assert_eq!(rebelle.repliques_verrouillees, ["Parle d'abord au PNJ."]);
+}
+
+#[test]
 fn la_prairie_est_minimale_et_bornee() {
     let scene = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie");
     assert!(scene.ambiance.jour, "la prairie est en pleine journée");

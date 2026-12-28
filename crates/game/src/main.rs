@@ -32,7 +32,7 @@ fn main() {
     let donnees_menu = MenuDonnees::charger(&palette).expect("chargement du menu");
 
     engine::application::demarrer(
-        "Le Jeux — M4b1",
+        "Le Jeux — M4b2",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             if menu_actif {
@@ -130,7 +130,7 @@ fn main() {
 
             contexte.rendre(
                 camera,
-                &scene.maillages(monde.position_joueur()),
+                &scene.maillages(monde.position_joueur(), monde.ids_acceptees()),
                 Some(|ctx: &egui::Context| {
                     if let Some(nom) = &invite {
                         egui::Area::new(egui::Id::new("invite_interactif"))

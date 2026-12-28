@@ -27,7 +27,23 @@ fn avancer_pendant(monde: &mut Monde, secondes: f32) {
     }
 }
 
+fn accepter_quete_pnj(monde: &mut Monde) {
+    if monde.quete_acceptee("poursuite_rebelle") {
+        return;
+    }
+    let position = monde.position_interlocuteur("PNJ").expect("PNJ présent");
+    monde.teleporter_joueur(position + Vec3::X);
+    for _ in 0..5 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    for _ in 0..4 {
+        monde.interagir();
+    }
+    assert!(monde.quete_acceptee("poursuite_rebelle"));
+}
+
 fn dialoguer_rebelle(monde: &mut Monde, nombre_repliques: usize) {
+    accepter_quete_pnj(monde);
     let position = monde
         .position_interlocuteur("Rebelle")
         .expect("rebelle présent");
@@ -182,11 +198,12 @@ fn le_dialogue_avec_le_pnj_se_deroule() {
     monde.interagir();
     assert_eq!(
         monde.replique_courante(),
-        Some("Aborde le rebelle au nord pour du travail.")
+        Some("Je te confie la poursuite du rebelle : aborde-le au nord.")
     );
 
     monde.interagir();
     assert_eq!(monde.replique_courante(), None, "conversation terminée");
+    assert!(monde.quete_acceptee("poursuite_rebelle"));
 }
 
 #[test]
@@ -216,8 +233,27 @@ fn interagir_hors_portee_ne_commence_rien() {
 }
 
 #[test]
+fn le_rebelle_est_verrouille_sans_quete() {
+    let mut monde = monde_neuf();
+    let position_rebelle = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle dans la scène");
+    monde.teleporter_joueur(position_rebelle + Vec3::X);
+
+    monde.interagir();
+    assert_eq!(monde.replique_courante(), Some("Parle d'abord au PNJ."));
+    monde.interagir();
+    assert!(!monde.quete_acceptee("poursuite_rebelle"));
+    assert_eq!(
+        monde.position_interlocuteur("Rebelle"),
+        Some(position_rebelle)
+    );
+}
+
+#[test]
 fn le_rebelle_dialogue_aussi() {
     let mut monde = monde_neuf();
+    accepter_quete_pnj(&mut monde);
     let position_rebelle = monde
         .position_interlocuteur("Rebelle")
         .expect("rebelle dans la scène");

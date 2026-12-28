@@ -110,6 +110,14 @@ struct DonneesEtapeInterlocuteur {
 }
 
 #[derive(Deserialize)]
+#[serde(rename = "IndicateurQuete", deny_unknown_fields)]
+struct DonneesIndicateurQuete {
+    decalage: [f32; 3],
+    taille: f32,
+    couleur: CouleurRgb,
+}
+
+#[derive(Deserialize)]
 #[serde(rename = "Interlocuteur", deny_unknown_fields)]
 struct DonneesInterlocuteur {
     nom: String,
@@ -120,7 +128,15 @@ struct DonneesInterlocuteur {
     #[serde(default)]
     repliques: Vec<String>,
     #[serde(default)]
+    repliques_verrouillees: Vec<String>,
+    #[serde(default)]
     etapes: Vec<DonneesEtapeInterlocuteur>,
+    #[serde(default)]
+    quete: Option<String>,
+    #[serde(default)]
+    requiert_quete: Option<String>,
+    #[serde(default)]
+    indicateur_quete: Option<DonneesIndicateurQuete>,
 }
 
 #[derive(Clone)]
@@ -153,13 +169,23 @@ pub struct EtapeInterlocuteurScene {
     pub capture: bool,
 }
 
+pub struct IndicateurQueteScene {
+    pub decalage: Vec3,
+    pub taille: f32,
+    pub couleur: [f32; 3],
+}
+
 pub struct InterlocuteurScene {
     pub nom: String,
     pub position: Vec3,
     pub rotation_y: f32,
     pub modele: Option<String>,
     pub repliques: Vec<String>,
+    pub repliques_verrouillees: Vec<String>,
     pub etapes: Vec<EtapeInterlocuteurScene>,
+    pub quete: Option<String>,
+    pub requiert_quete: Option<String>,
+    pub indicateur_quete: Option<IndicateurQueteScene>,
 }
 
 pub struct AmbianceScene {
@@ -257,24 +283,41 @@ impl SceneDonnees {
             interlocuteurs: donnees
                 .interlocuteurs
                 .iter()
-                .map(|i| InterlocuteurScene {
-                    nom: i.nom.clone(),
-                    position: i.position.into(),
-                    rotation_y: i.rotation_y_degres.to_radians(),
-                    modele: i.modele.clone(),
-                    repliques: i.repliques.clone(),
-                    etapes: i
-                        .etapes
-                        .iter()
-                        .map(|e| EtapeInterlocuteurScene {
-                            position: e.position.into(),
-                            rotation_y: e.rotation_y_degres.to_radians(),
-                            repliques: e.repliques.clone(),
-                            capture: e.capture,
+                .map(|i| -> anyhow::Result<InterlocuteurScene> {
+                    let indicateur_quete = i
+                        .indicateur_quete
+                        .as_ref()
+                        .map(|indicateur| {
+                            Ok::<IndicateurQueteScene, anyhow::Error>(IndicateurQueteScene {
+                                decalage: indicateur.decalage.into(),
+                                taille: indicateur.taille,
+                                couleur: palette.rgb(&indicateur.couleur)?,
+                            })
                         })
-                        .collect(),
+                        .transpose()?;
+                    Ok(InterlocuteurScene {
+                        nom: i.nom.clone(),
+                        position: i.position.into(),
+                        rotation_y: i.rotation_y_degres.to_radians(),
+                        modele: i.modele.clone(),
+                        repliques: i.repliques.clone(),
+                        repliques_verrouillees: i.repliques_verrouillees.clone(),
+                        etapes: i
+                            .etapes
+                            .iter()
+                            .map(|e| EtapeInterlocuteurScene {
+                                position: e.position.into(),
+                                rotation_y: e.rotation_y_degres.to_radians(),
+                                repliques: e.repliques.clone(),
+                                capture: e.capture,
+                            })
+                            .collect(),
+                        quete: i.quete.clone(),
+                        requiert_quete: i.requiert_quete.clone(),
+                        indicateur_quete,
+                    })
                 })
-                .collect(),
+                .collect::<anyhow::Result<Vec<_>>>()?,
         })
     }
 

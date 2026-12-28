@@ -72,6 +72,7 @@ Palette(
         Role(nom: "neon_orange_bar", couleur: "orange"),
         Role(nom: "neon_magenta_magasin", couleur: "magenta"),
         Role(nom: "neon_cyan_police", couleur: "cyan"),
+        Role(nom: "indicateur_quete_neon", couleur: "cyan"),
         Role(nom: "nuit_bleue_sombre", couleur: "bleu_nuit_sombre"),
         Role(nom: "trottoir_gris_clair", couleur: "gris_perle"),
         // Prairie
