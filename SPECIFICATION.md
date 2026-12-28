@@ -1,26 +1,24 @@
-# Specification fonctionnelle
+# Le Jeux — Notice de la démo
 
-> Notice de référence du jeu. **✅** signifie implémenté et validé ; **⬜**
-> signifie planifié, mais pas encore implémenté. La roadmap porte les jalons,
-> cette notice décrit les comportements attendus.
+> **✅** signifie implémenté et validé ; **⬜** signifie planifié, mais pas
+> encore implémenté. La roadmap porte les jalons ; cette notice décrit
+> l'expérience de jeu et ses comportements attendus.
 
-## Périmètre
+## Présentation
 
 La démo actuelle va du menu à la ruelle cyberpunk, puis à la prairie après la
 capture. L'inventaire, les combats et le Chat IA font partie de la suite après
 M4b4 ; ils ne sont pas présents dans la démo actuelle.
 
-## Menus et scenes
+## Bien démarrer
 
-| Élément | Comportement | État |
-|---|---|---|
-| Menu initial | Diorama 3D animé dans une bulle, avec le bouton **Jouer**. | ✅ |
-| **Jouer** | Lance la ruelle cyberpunk et le personnage contrôlable. | ✅ |
-| Ruelle cyberpunk | Environnement nocturne explorable, avec PNJ et rebelle. | ✅ |
-| Capture | Fin de la poursuite du rebelle, fondu au noir puis changement de scene. | ✅ |
-| Prairie | Scene solarpunk de jour, avec soleil, accessible après la capture. | ✅ |
+1. Lancer le jeu avec `cargo run`.
+2. Dans le menu initial, cliquer sur **Jouer**.
+3. Explorer la ruelle cyberpunk et approcher le PNJ pour parler avec `E`.
 
-## Contrôles
+## Commandes
+
+### Exploration et caméra
 
 | Entrée | Comportement | État |
 |---|---|---|
@@ -30,17 +28,36 @@ M4b4 ; ils ne sont pas présents dans la démo actuelle.
 | Double appui sur `A`/`D` | Déplacement latéral tant que la touche est maintenue. | ✅ |
 | Clic gauche + souris | Orbiter la caméra ; le recentrage auto attend un délai après l'action manuelle. | ✅ |
 | Molette | Zoomer la caméra. | ✅ |
+
+### Dialogue et application
+
+| Entrée | Comportement | État |
+|---|---|---|
 | `E` | Parler à un interlocuteur à portée ou faire avancer le dialogue. | ✅ |
 | `Échap` | Fermer l'application. | ✅ |
 | `F3` | Afficher ou masquer le compteur FPS. | ✅ |
+
+### Commandes à venir
+
+| Entrée | Comportement | État |
+|---|---|---|
 | `J` | Ouvrir le journal de quête. | ⬜ M4b6 |
 | `I` | Ouvrir l'inventaire des objets ramassés. | ⬜ M4b6 |
 | `C` | Ouvrir le Chat IA cyberpunk. | ⬜ M5 |
 | `A` / `R` en combat | Matraque / contrer dans le dernier mode de combat. | ⬜ M5 |
 
-## Dialogues et quêtes
+## Déroulé de l'aventure
 
-### PNJ et quête de poursuite — ✅ M4b2
+### Menu initial — ✅
+
+Un diorama 3D animé dans une bulle présente le jeu. Le bouton **Jouer** lance la
+ruelle cyberpunk et le personnage contrôlable.
+
+### Ruelle cyberpunk — ✅
+
+Environnement nocturne explorable, avec un PNJ et le rebelle.
+
+### Quête du PNJ — ✅ M4b2
 
 - Un point d'exclamation cyan en néon est affiché au-dessus du PNJ tant que la
   quête n'est pas acceptée.
@@ -48,8 +65,15 @@ M4b4 ; ils ne sont pas présents dans la démo actuelle.
   quête est acceptée et le néon disparaît.
 - Sans quête acceptée, le rebelle demande de parler d'abord au PNJ et ne fait
   avancer aucune étape de poursuite.
-- Après acceptation, les dialogues et téléportations du rebelle conduisent à sa
-  capture, puis au fondu et à la prairie.
+
+### Poursuite et capture — ✅
+
+Après acceptation, les dialogues et téléportations du rebelle conduisent à sa
+capture, puis au fondu au noir et à la prairie.
+
+### Prairie solarpunk — ✅
+
+Scène de jour avec soleil, accessible après la capture.
 
 ### Poursuite enrichie — ⬜ M4b5
 
@@ -58,7 +82,7 @@ récupérer la position du rebelle, lui parler puis le voir s'enfuir. Les phases
 d'analyse et de récupération de position seront intercalées avec la séquence
 existante.
 
-## Indicateurs, journal et inventaire
+## Quêtes et indicateurs
 
 - **✅** Le néon de quête disponible du PNJ suit sa position et disparaît après
   acceptation de la quête.
@@ -66,10 +90,16 @@ existante.
   objets ramassés.
 - **⬜ M4b6** : une flèche verte en néon rebondissante indique l'objectif de
   quête ; une coche verte en néon signale sa fin.
+
+## Inventaire et récompenses
+
+- **⬜ M4b6** : l'inventaire permettra de consulter les objets ramassés, notamment
+  dans le cadre de la quête de la prairie.
 - **⬜ M4b6** : deux monnaies sont distinctes — **Kryptocoin** pour le
-  cyberpunk et **égaliGraine** pour le solarpunk. La quête cyberpunk rapporte
-  **100 Kryptocoins** ; la récompense de la prairie sera en égalíGraines, avec
-  une quantité restant à définir.
+  cyberpunk et **égaliGraine** pour le solarpunk.
+- La quête cyberpunk rapporte **100 Kryptocoins**.
+- La récompense de la prairie sera en **égaliGraines**, avec une quantité restant
+  à définir.
 
 ## Modes de combat — ⬜ M5
 
@@ -87,3 +117,14 @@ existante.
 - Concept art des personnages pour la refonte graphique.
 - Inputs et format des OST cyberpunk et solarpunk.
 - Quantité d'égaliGraines récompensée dans la prairie.
+
+## Annexe — suivi de réalisation
+
+| Fonctionnalité | État |
+|---|---|
+| Menu, exploration, caméra et dialogues | ✅ |
+| Quête du rebelle et capture | ✅ M4b2 |
+| Prairie solarpunk | ✅ |
+| Poursuite enrichie | ⬜ M4b5 |
+| Journal, inventaire, indicateurs et récompenses | ⬜ M4b6 |
+| Chat IA et combats | ⬜ M5 |

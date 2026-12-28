@@ -36,7 +36,7 @@ flowchart LR
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
 
-[Specification fonctionnelle](SPECIFICATION.md) : contrôles, menus, quêtes,
+[Notice de jeu](SPECIFICATION.md) : commandes, déroulé, quêtes,
 indicateurs, inventaire et modes de combat.
 
 ## Boucle de jeu (une image)
