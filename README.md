@@ -242,6 +242,7 @@ build Cargo.
 | `generer_cables.py` | Crée `assets/modeles/cables.glb` : câbles low-poly en catennaire cyan, magenta et sombres, en Python pur. |
 | `bounds_modele.py` | Lit un fichier glTF/GLB, transforme les bounds des accessors `POSITION` par la hiérarchie des nœuds, puis affiche les dimensions mondiales, le centre et le `position.y` pour poser le modèle au sol. |
 | `verifier_palette.py` | Vérifie les références RON et les rôles, les doublons, les plages RGB/RGBA et signale les couleurs inutilisées ou les valeurs dupliquées. |
+| `renommer_couleur.py` | Simule ou applique (`--appliquer`) le renommage d’une couleur de base, avec détection des doublons et mise à jour des références RON. |
 
 Pour les devantures, le PNG reste grayscale : la couleur du RON (`couleur`)
 sert de teinte, et `lumiere` crée la lumière ponctuelle associée. Après avoir
@@ -258,6 +259,8 @@ python3 outillage/generer_poubelle.py
 python3 outillage/generer_cables.py
 python3 outillage/bounds_modele.py assets/modeles/punk.glb
 python3 outillage/verifier_palette.py
+python3 outillage/renommer_couleur.py ANCIEN NOUVEAU
+python3 outillage/renommer_couleur.py ANCIEN NOUVEAU --appliquer
 ```
 
 ## Cycle de développement

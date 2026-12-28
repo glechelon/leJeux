@@ -88,6 +88,18 @@ Un script exécute la checklist complète et rend un verdict :
   transparent avec blending, tri arrière vers avant et profondeur en lecture
   seule, puis vérifier le mélange par un rendu offscreen.
 
+## Palette RON
+
+- Privilégier le masculin grammatical pour les noms autonomes des couleurs de
+  base (`bleu_gris_fonce`, `gris_clair`) ; les rôles décrivent un usage et
+  conservent l'accord du nom qu'ils décrivent (`facade_est_bleue_grise`).
+- Avant un renommage, vérifier que la cible n'existe ni comme couleur ni comme
+  rôle. Utiliser `outillage/renommer_couleur.py` : simulation par défaut,
+  `--appliquer` pour écrire.
+- Conserver les valeurs RGB/RGBA, mettre à jour les cibles de rôles et les
+  références RON directes, sans renommer les rôles. Vérifier ensuite les
+  compteurs de la documentation.
+
 ## Assets externes (modèles, textures)
 
 - Licence toujours consignée (`assets/modeles/LICENCES.md` ou équivalent).
