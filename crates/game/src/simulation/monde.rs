@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use glam::Vec3;
 use rapier3d::control::KinematicCharacterController;
 use rapier3d::dynamics::RigidBodyHandle;
+use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 use super::joueur;
@@ -39,6 +40,11 @@ struct Dialogue {
     etape: Option<usize>,
 }
 
+struct EtatPelouse {
+    collider: ColliderHandle,
+    active: bool,
+}
+
 #[derive(Default, Clone, Copy)]
 pub struct Entrees {
     pub avancer: bool,
@@ -53,6 +59,7 @@ pub struct Monde {
     joueur: joueur::Joueur,
     interlocuteurs: Vec<Interlocuteur>,
     corps_interlocuteurs: Vec<RigidBodyHandle>,
+    pelouses: Vec<EtatPelouse>,
     dialogue: Option<Dialogue>,
     capture_demandee: bool,
     ids_acceptees: HashSet<String>,
@@ -63,6 +70,7 @@ impl Monde {
         let mut physique = MondePhysique::new();
 
         let corps_interlocuteurs = schema::installer_scene(scene, &mut physique);
+        let colliders_pelouses = schema::installer_pelouses(scene, &mut physique);
         let joueur =
             joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
 
@@ -98,6 +106,13 @@ impl Monde {
             joueur,
             interlocuteurs,
             corps_interlocuteurs,
+            pelouses: colliders_pelouses
+                .into_iter()
+                .map(|collider| EtatPelouse {
+                    collider,
+                    active: false,
+                })
+                .collect(),
             dialogue: None,
             capture_demandee: false,
             ids_acceptees: HashSet::new(),
@@ -111,6 +126,7 @@ impl Monde {
         self.joueur
             .deplacer(&mut self.physique, &self.controleur, entrees, dt);
         self.physique.step();
+        self.mettre_a_jour_pelouses();
         if let Some(dialogue) = &self.dialogue {
             let hors_portee = self
                 .interlocuteurs
@@ -125,6 +141,19 @@ impl Monde {
 
     pub fn position_joueur(&self) -> Vec3 {
         self.joueur.position(&self.physique)
+    }
+
+    fn mettre_a_jour_pelouses(&mut self) {
+        let collider_joueur = self.joueur.collider(&self.physique);
+        let physique = &self.physique;
+        for pelouse in &mut self.pelouses {
+            pelouse.active =
+                physique.intersection_pair(collider_joueur, pelouse.collider) == Some(true);
+        }
+    }
+
+    pub fn pelouses_actives(&self) -> Vec<bool> {
+        self.pelouses.iter().map(|pelouse| pelouse.active).collect()
     }
 
     pub fn orientation_joueur(&self) -> f32 {

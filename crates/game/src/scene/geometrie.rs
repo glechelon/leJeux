@@ -1,3 +1,5 @@
+use std::f32::consts::TAU;
+
 use glam::Vec3;
 
 use engine::graphique::Sommet;
@@ -24,6 +26,65 @@ pub(crate) fn geometrie_cube(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet
         }
         let base = (sommets.len() - 4) as u16;
         indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    (sommets, indices)
+}
+
+fn geometrie_cone(
+    rayon: f32,
+    hauteur: f32,
+    segments: usize,
+    couleur: [f32; 4],
+) -> (Vec<Sommet>, Vec<u16>) {
+    let mut sommets = Vec::with_capacity(segments * 3);
+    let mut indices = Vec::with_capacity(segments * 3);
+    for segment in 0..segments {
+        let angle_a = segment as f32 * TAU / segments as f32;
+        let angle_b = (segment + 1) as f32 * TAU / segments as f32;
+        let base_a = Vec3::new(rayon * angle_a.cos(), 0.0, rayon * angle_a.sin());
+        let base_b = Vec3::new(rayon * angle_b.cos(), 0.0, rayon * angle_b.sin());
+        let pointe = Vec3::new(0.0, hauteur, 0.0);
+        let normale = (pointe - base_a).cross(base_b - base_a).normalize();
+        let base = sommets.len() as u16;
+        for (position, uv) in [
+            (base_a, [0.0, 0.0]),
+            (base_b, [1.0, 0.0]),
+            (pointe, [0.5, 1.0]),
+        ] {
+            sommets.push(Sommet::nouveau(position, normale, couleur, uv));
+        }
+        indices.extend([base, base + 2, base + 1]);
+    }
+    (sommets, indices)
+}
+
+pub(crate) fn geometrie_touffe(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<u16>) {
+    let mut sommets = Vec::with_capacity(45);
+    let mut indices = Vec::with_capacity(45);
+    let cones = [
+        (
+            Vec3::new(-dimensions.x * 0.22, 0.0, 0.0),
+            dimensions.y * 0.85,
+        ),
+        (
+            Vec3::new(dimensions.x * 0.22, 0.0, dimensions.z * 0.12),
+            dimensions.y,
+        ),
+        (
+            Vec3::new(0.0, 0.0, -dimensions.z * 0.22),
+            dimensions.y * 0.7,
+        ),
+    ];
+    for (decalage, hauteur) in cones {
+        let (cone_sommets, cone_indices) = geometrie_cone(dimensions.x * 0.22, hauteur, 5, couleur);
+        let base = sommets.len() as u16;
+        sommets.extend(cone_sommets.into_iter().map(|mut sommet| {
+            sommet.position[0] += decalage.x;
+            sommet.position[1] += decalage.y;
+            sommet.position[2] += decalage.z;
+            sommet
+        }));
+        indices.extend(cone_indices.into_iter().map(|index| index + base));
     }
     (sommets, indices)
 }
@@ -117,6 +178,31 @@ mod tests {
         let (plan, _) = geometrie_plan(2.0, 4.0, [1.0; 4]);
         assert_eq!(plan[0].uv, [0.0, 0.0]);
         assert_eq!(plan[2].uv, [1.0, 1.0]);
+    }
+
+    #[test]
+    fn les_cones_ont_des_normales_coherentes_avec_leur_enroulement() {
+        let (sommets, indices) =
+            geometrie_touffe(Vec3::new(0.28, 0.38, 0.28), [0.2, 0.6, 0.2, 1.0]);
+        for triangle in indices.chunks_exact(3) {
+            let a = Vec3::from(sommets[triangle[0] as usize].position);
+            let b = Vec3::from(sommets[triangle[1] as usize].position);
+            let c = Vec3::from(sommets[triangle[2] as usize].position);
+            let normale_geometrique = (b - a).cross(c - a).normalize();
+            let normale_stockee = Vec3::from(sommets[triangle[0] as usize].normale);
+            assert!(normale_geometrique.dot(normale_stockee) > 0.99);
+        }
+    }
+
+    #[test]
+    fn la_touffe_est_ancree_a_son_base() {
+        let (sommets, indices) = geometrie_touffe(Vec3::new(0.8, 0.5, 0.8), [0.2, 0.6, 0.2, 1.0]);
+        assert_eq!(sommets.len(), 45);
+        assert_eq!(indices.len(), 45);
+        assert!(sommets.iter().all(|sommet| sommet.position[1] >= 0.0));
+        assert!(sommets
+            .iter()
+            .any(|sommet| (sommet.position[1] - 0.5).abs() < 1e-6));
     }
 
     #[test]

@@ -71,9 +71,11 @@ Environnement nocturne explorable, avec un PNJ et le rebelle.
 Après acceptation, les dialogues et téléportations du rebelle conduisent à sa
 capture, puis au fondu au noir et à la prairie.
 
-### Prairie solarpunk — ✅
+### Prairie solarpunk — ✅ M4b3
 
-Scène de jour avec soleil, accessible après la capture.
+Scène de jour avec soleil, accessible après la capture. Les zones de pelouse
+sont traversables : leurs capteurs détectent le joueur sans le bloquer, tandis
+que les touffes low-poly bougent avec le vent et se déforment au passage.
 
 ### Poursuite enrichie — ⬜ M4b5
 
@@ -124,7 +126,7 @@ existante.
 |---|---|
 | Menu, exploration, caméra et dialogues | ✅ |
 | Quête du rebelle et capture | ✅ M4b2 |
-| Prairie solarpunk | ✅ |
+| Prairie solarpunk enrichie, vent et déformation | ✅ M4b3 |
 | Poursuite enrichie | ⬜ M4b5 |
 | Journal, inventaire, indicateurs et récompenses | ⬜ M4b6 |
 | Chat IA et combats | ⬜ M5 |

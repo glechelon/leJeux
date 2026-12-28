@@ -21,6 +21,8 @@ struct UniformesModele {
     modele: mat4x4<f32>,
     emission: f32,
     contour: f32,
+    deux_faces: f32,
+    _remplissage: f32,
 };
 @group(1) @binding(0) var<uniform> modele_uniformes: UniformesModele;
 
@@ -49,6 +51,7 @@ struct SortieVertex {
     @location(3) position_monde: vec3<f32>,
     @location(4) emission: f32,
     @location(5) contour: f32,
+    @location(6) deux_faces: f32,
 };
 
 @vertex
@@ -67,6 +70,7 @@ fn vs_main(
     sortie.position_monde = monde.xyz;
     sortie.emission = modele_uniformes.emission;
     sortie.contour = modele_uniformes.contour;
+    sortie.deux_faces = modele_uniformes.deux_faces;
     return sortie;
 }
 
@@ -108,7 +112,10 @@ fn appliquer_paliers(couleur_base: vec3<f32>, illumination: vec3<f32>) -> vec3<f
 }
 
 @fragment
-fn fs_main(entree: SortieVertex) -> SortieFragment {
+fn fs_main(
+    entree: SortieVertex,
+    @builtin(front_facing) est_face_avant: bool,
+) -> SortieFragment {
     let base = textureSample(couleur_texture, couleur_echantillon, entree.uv);
     let couleur_base = base.rgb * entree.couleur.rgb;
     let alpha = base.a * entree.couleur.a;
@@ -118,7 +125,10 @@ fn fs_main(entree: SortieVertex) -> SortieFragment {
         sortie.couleur = vec4<f32>(couleur_base, alpha);
         return sortie;
     }
-    let normale = normalize(entree.normale);
+    var normale = normalize(entree.normale);
+    if entree.deux_faces > 0.5 && !est_face_avant {
+        normale = -normale;
+    }
     var illumination = lumiere.ambiant.rgb;
     illumination += lumiere.couleur_astre.rgb
         * max(dot(normale, normalize(lumiere.direction_astre.xyz)), 0.0);
@@ -164,7 +174,8 @@ pub(crate) struct UniformesModele {
     pub modele: [[f32; 4]; 4],
     pub emission: f32,
     pub contour: f32,
-    pub _remplissage: [f32; 2],
+    pub deux_faces: f32,
+    pub _remplissage: f32,
 }
 
 impl UniformesModele {
@@ -173,7 +184,8 @@ impl UniformesModele {
             modele: Mat4::IDENTITY.to_cols_array_2d(),
             emission: 0.0,
             contour: 1.0,
-            _remplissage: [0.0; 2],
+            deux_faces: 0.0,
+            _remplissage: 0.0,
         }
     }
 }

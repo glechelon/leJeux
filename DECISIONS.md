@@ -762,3 +762,30 @@ incrémentaux était l'édition de liens.
 - Vérifié visuellement par l'utilisateur : néon, verrouillage et poursuite.
   Checklist : 18 TU engine, 49 TU game, 15 scénarios Cucumber et 11 rendus
   offscreen, tous verts.
+
+## 2026-12-28 — M4b3 : pelouses déformables et vent CPU
+
+- `assets/scenes/prairie.ron` déclare des zones de pelouse avec leurs dimensions,
+  leur densité et leur rayon de déformation. Les capteurs Rapier sont des
+  sensors non bloquants ; le contrôleur du joueur ajoute `exclude_sensors()` à
+  ses requêtes pour ne pas transformer ces zones en murs.
+- `game::scene::pelouse` conserve la disposition déterministe et l'état de
+  déformation en Rust pur. Le vent et la déformation utilisent des matrices CPU,
+  avec un maillage par amas pour rester compatible avec le renderer actuel.
+- L'éclairage deux faces utilise `front_facing` uniquement pour les maillages
+  d'herbe via un flag dédié ; les glTF et les autres matériaux conservent leur
+  éclairage précédent. Les couleurs des zones sont distinctes de celle du sol.
+- La densité ×4 (224 amas / 672 cônes) a été validée visuellement sans baisse
+  de FPS soutenue observée. Un freeze isolé, non reproductible ensuite, n'a pas
+  été attribué au jalon ni traité comme un bug validé.
+- Checklist finale : 18 TU engine, 57 TU game, 15 scénarios Cucumber (66 steps)
+  et 11 rendus offscreen, tous verts ; clippy/fmt sans avertissement.
+
+## 2026-12-28 — Acquisition WGPU : timeout non panic
+
+- `ContexteGraphique::rendre` intercepte `SurfaceError::Timeout` et ignore la
+  frame courante au lieu de paniquer via `.expect()`. La boucle winit demande
+  la frame suivante normalement. Les autres erreurs de surface restent
+  explicites et ne sont pas masquées.
+- Le correctif a reçu un retour utilisateur favorable pendant le test de la
+  poursuite cyberpunk ; la checklist complète reste verte.

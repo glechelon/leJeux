@@ -279,12 +279,17 @@ l'acceptation et la séquence de capture reste fonctionnelle. Suite : 18 TU
 engine, 49 TU game, 15 scénarios Cucumber (66 steps) et 11 rendus offscreen —
 tous verts, clippy/fmt sans avertissement.
 
-#### M4b3 — Prairie solarpunk enrichie ⬜
+#### M4b3 — Prairie solarpunk enrichie ✅ *(terminé 2026-12-28)*
 Enrichir la prairie issue de M4a en environnement solarpunk explorable :
-herbes 3D avec gestion des collisions et animation idle avec un effet de vent
-doux.
-**Critère :** la prairie est explorable, les collisions des herbes sont
-crédibles et l'animation au vent est visible.
+zones de pelouse denses, touffes low-poly avec vent doux et déformation au
+passage, sans bloquer le joueur.
+**Critère :** la prairie est explorable, les zones sont traversables et leur
+animation au vent et au passage est visible.
+**Vérifié en conditions réelles :** collisions traversables depuis l'extérieur,
+vent et déformation validés visuellement, puis densité ×4 testée avec 224
+amas / 672 cônes sans baisse de FPS soutenue observée. Checklist : 18 TU
+engine, 57 TU game, 15 scénarios Cucumber (66 steps) et 11 rendus offscreen —
+tous verts, clippy/fmt sans avertissement.
 
 #### M4b4 — Quête de l'assistant et fin de démo ⬜
 Ajouter dans la prairie un PNJ qui demande de ramasser 10 objets pour

@@ -390,7 +390,7 @@ fn la_prairie_est_rendue() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
     let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
-    let scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
+    let mut scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
         .expect("construction de la prairie");
     let position = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
     let mut camera = CameraOrbitale::nouvelle(position, 4.0);
@@ -440,6 +440,36 @@ fn la_prairie_est_rendue() {
     assert!(
         pixels_soleil > 10,
         "le soleil devrait être visible: {pixels_soleil} pixels chauds"
+    );
+
+    scene.mettre_a_jour_vent(0.5);
+    let image_vent = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position, &quete_acceptee_pour_test()),
+        scene.ambiance(),
+    );
+    let differences = compter_octets_differents(&image, &image_vent);
+    assert!(
+        differences > 20,
+        "le vent doit modifier le rendu des herbes: {differences} octets"
+    );
+
+    let mut zones_actives = vec![false; donnees.pelouses.len()];
+    zones_actives[0] = true;
+    scene.mettre_a_jour_pelouses(0.5, position, &zones_actives);
+    let image_deformation = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position, &quete_acceptee_pour_test()),
+        scene.ambiance(),
+    );
+    let differences = compter_octets_differents(&image_vent, &image_deformation);
+    assert!(
+        differences > 20,
+        "le passage du joueur doit déformer les touffes: {differences} octets"
     );
 }
 

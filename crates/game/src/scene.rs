@@ -1,6 +1,8 @@
 //! Scène visuelle : dérive ses maillages des données de simulation.
 
 pub(crate) mod geometrie;
+pub(crate) mod pelouse;
+pub(crate) mod vent;
 
 use std::collections::HashSet;
 
@@ -8,7 +10,7 @@ use anyhow::Context;
 use glam::{Mat4, Vec3};
 
 use crate::animation::{AnglesPieces, AnimationPersonnage};
-use crate::simulation::schema::SceneDonnees;
+use crate::simulation::schema::{SceneDonnees, VentScene};
 use crate::simulation::{DEMI_HAUTEUR_PERSONNAGE, ORIENTATION_INITIALE_JOUEUR};
 use engine::graphique::{
     charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
@@ -22,10 +24,23 @@ struct IndicateurQueteVisuel {
     decalage: Vec3,
 }
 
+struct TouffeVisuelle {
+    maillage: Maillage,
+    position: Vec3,
+    rotation_y: f32,
+    phase: f32,
+    zone: usize,
+    rayon_deformation: f32,
+    etat: pelouse::EtatTouffe,
+}
+
 pub struct Scene {
     pub joueur: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
+    touffes: Vec<TouffeVisuelle>,
+    vent: VentScene,
+    temps_vent: f32,
     devantures: Vec<(Maillage, Mat4)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     interlocuteurs: Vec<(ModeleGltf, Mat4)>,
@@ -69,6 +84,27 @@ impl Scene {
             image_sol.as_ref(),
         );
         sol.definir_contour(queue, false);
+
+        let mut touffes = Vec::new();
+        for (index_zone, zone) in scene.pelouses.iter().enumerate() {
+            for (index, position) in pelouse::positions(zone).into_iter().enumerate() {
+                let (sommets, indices) =
+                    geometrie::geometrie_touffe(zone.taille_touffe, zone.couleur);
+                let maillage =
+                    Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+                maillage.definir_contour(queue, false);
+                maillage.definir_deux_faces(queue, true);
+                touffes.push(TouffeVisuelle {
+                    maillage,
+                    position,
+                    rotation_y: pelouse::rotation_pour_index(index),
+                    phase: pelouse::phase_pour_index(index),
+                    zone: index_zone,
+                    rayon_deformation: zone.rayon_deformation,
+                    etat: pelouse::EtatTouffe::nouvelle(),
+                });
+            }
+        }
 
         let mut boites = Vec::new();
         for boite in scene.boites_visuelles() {
@@ -198,6 +234,9 @@ impl Scene {
             joueur,
             sol,
             boites,
+            touffes,
+            vent: scene.vent,
+            temps_vent: 0.0,
             devantures,
             modeles,
             interlocuteurs,
@@ -219,6 +258,7 @@ impl Scene {
         au_sol: bool,
         orientation_joueur: f32,
     ) {
+        self.mettre_a_jour_vent(dt);
         self.animation_joueur.mettre_a_jour_avec_orientation(
             dt,
             vitesse_joueur,
@@ -227,6 +267,28 @@ impl Scene {
         );
         for animation in &mut self.animations_interlocuteurs {
             animation.mettre_a_jour(dt, Vec3::ZERO, true);
+        }
+    }
+
+    pub fn mettre_a_jour_vent(&mut self, dt: f32) {
+        self.temps_vent += dt.max(0.0);
+    }
+
+    pub fn mettre_a_jour_pelouses(
+        &mut self,
+        dt: f32,
+        position_joueur: Vec3,
+        zones_actives: &[bool],
+    ) {
+        for touffe in &mut self.touffes {
+            let zone_active = zones_actives.get(touffe.zone).copied().unwrap_or(false);
+            touffe.etat.mettre_a_jour(
+                touffe.position,
+                position_joueur,
+                zone_active,
+                touffe.rayon_deformation,
+                dt,
+            );
         }
     }
 
@@ -251,6 +313,17 @@ impl Scene {
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));
+        }
+        for touffe in &self.touffes {
+            let monde = pelouse::transformation(
+                touffe.position,
+                touffe.rotation_y,
+                self.temps_vent,
+                touffe.phase,
+                self.vent,
+                &touffe.etat,
+            );
+            rendus.push((&touffe.maillage, monde));
         }
         for (maillage, monde) in &self.devantures {
             rendus.push((maillage, *monde));

@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use glam::Vec3;
 use rapier3d::control::{EffectiveCharacterMovement, KinematicCharacterController};
 use rapier3d::dynamics::RigidBodyHandle;
-use rapier3d::geometry::ColliderBuilder;
+use rapier3d::geometry::{ColliderBuilder, ColliderHandle};
 use rapier3d::math::Pose;
 use rapier3d::pipeline::PhysicsWorld;
 use rapier3d::pipeline::QueryFilter;
@@ -65,6 +65,10 @@ impl Joueur {
 
     pub fn position(&self, physique: &PhysicsWorld) -> Vec3 {
         physique.bodies[self.corps].translation()
+    }
+
+    pub fn collider(&self, physique: &PhysicsWorld) -> ColliderHandle {
+        self.collider_du_corps(physique)
     }
 
     pub fn au_sol(&self) -> bool {
@@ -182,8 +186,11 @@ impl Joueur {
     ) -> EffectiveCharacterMovement {
         let forme = self.forme(physique);
         let pose = Pose::from_translation(physique.bodies[self.corps].translation());
-        let requetes = physique
-            .query_pipeline_with_filter(QueryFilter::default().exclude_rigid_body(self.corps));
+        let requetes = physique.query_pipeline_with_filter(
+            QueryFilter::default()
+                .exclude_rigid_body(self.corps)
+                .exclude_sensors(),
+        );
         controleur.move_shape(dt, &requetes, forme, &pose, deplacement_souhaite, |_| {})
     }
 
