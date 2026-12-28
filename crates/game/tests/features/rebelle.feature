@@ -15,15 +15,23 @@ Fonctionnalité: Contact avec le rebelle
     Et il s'éloigne du rebelle
     Alors le rebelle n'est plus à portée de conversation
 
-  Scénario: E ouvre la conversation avec le rebelle
+  Scénario: Le rebelle renvoie vers le PNJ sans quête
     Étant donné un personnage au point de départ
     Quand il se téléporte à côté du rebelle
+    Et il appuie sur E
+    Alors la réplique « Parle d'abord au PNJ. » s'affiche
+
+  Scénario: E ouvre la conversation avec le rebelle après la quête
+    Étant donné un personnage au point de départ
+    Quand il accepte la quête du PNJ
+    Et il se téléporte à côté du rebelle
     Et il appuie sur E
     Alors la réplique « Tu veux du travail ? Reste à ma portée. » s'affiche
 
   Scénario: Trois dialogues avec le rebelle puis capture du joueur
     Étant donné un personnage au point de départ
-    Quand il se téléporte à côté du rebelle
+    Quand il accepte la quête du PNJ
+    Et il se téléporte à côté du rebelle
     Et il appuie sur E 4 fois
     Alors le rebelle s'est déplacé
     Quand il se téléporte à côté du rebelle

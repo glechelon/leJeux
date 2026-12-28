@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use engine::camera::CameraOrbitale;
 use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf, RotationsLocales, Sommet};
 use game::menu::MenuDonnees;
@@ -15,6 +17,10 @@ fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
 fn analyser_menu(texte: &str) -> anyhow::Result<MenuDonnees> {
     let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
     MenuDonnees::analyser(texte, &palette)
+}
+
+fn quete_acceptee_pour_test() -> HashSet<String> {
+    HashSet::from(["poursuite_rebelle".to_owned()])
 }
 
 // L'instance est rendue par la valeur de retour : si elle est droppée
@@ -141,7 +147,12 @@ fn le_rebelle_change_de_position_visuellement() {
     let cible = Vec3::new(-1.2, 0.6, -3.5);
     let mut camera = CameraOrbitale::nouvelle(cible, 3.0);
     camera.definir_cible(cible);
-    let image_avant = harnais.rendre(&device, &queue, &camera, &scene.maillages(position_joueur));
+    let image_avant = harnais.rendre(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &quete_acceptee_pour_test()),
+    );
 
     let mut etats_deplaces = etats_initiaux;
     let rebelle = etats_deplaces
@@ -151,7 +162,12 @@ fn le_rebelle_change_de_position_visuellement() {
     rebelle.0 = Vec3::new(2.5, 0.0, -6.5);
     rebelle.1 = -45.0_f32.to_radians();
     scene.synchroniser_interlocuteurs(&etats_deplaces);
-    let image_apres = harnais.rendre(&device, &queue, &camera, &scene.maillages(position_joueur));
+    let image_apres = harnais.rendre(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &quete_acceptee_pour_test()),
+    );
 
     let differences = compter_octets_differents(&image_avant, &image_apres);
     assert!(
@@ -275,7 +291,7 @@ fn le_ciel_etoile_et_les_neons_sont_rendus() {
         &device,
         &queue,
         &camera,
-        &scene.maillages(cible),
+        &scene.maillages(cible, &quete_acceptee_pour_test()),
         scene.ambiance(),
     );
 
@@ -306,7 +322,7 @@ fn le_ciel_etoile_et_les_neons_sont_rendus() {
         &device,
         &queue,
         &camera_neon,
-        &scene.maillages(neon),
+        &scene.maillages(neon, &quete_acceptee_pour_test()),
         scene.ambiance(),
     );
     let magenta = pixels_correspondants(&image_neon, |p| {
@@ -333,7 +349,7 @@ fn le_ciel_etoile_et_les_neons_sont_rendus() {
         &device,
         &queue,
         &camera_bar,
-        &scene.maillages(bar),
+        &scene.maillages(bar, &quete_acceptee_pour_test()),
         scene.ambiance(),
     );
     let orange = pixels_correspondants(&image_bar, |p| {
@@ -383,7 +399,7 @@ fn la_prairie_est_rendue() {
         &device,
         &queue,
         &camera,
-        &scene.maillages(position),
+        &scene.maillages(position, &quete_acceptee_pour_test()),
         scene.ambiance(),
     );
 
@@ -414,7 +430,7 @@ fn la_prairie_est_rendue() {
         &device,
         &queue,
         &camera_soleil,
-        &scene.maillages(position),
+        &scene.maillages(position, &quete_acceptee_pour_test()),
         scene.ambiance(),
     );
     let bande_soleil = &image_soleil[..640 * 180 * 4];
@@ -510,6 +526,35 @@ fn le_menu_est_anime_et_rendu() {
     );
 }
 
+fn l_indicateur_quete_est_rendu() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let scene = scene_de_test(&device, &queue, harnais.dispositions());
+    let cible = Vec3::new(3.0, 1.55, -1.0);
+    let mut camera = CameraOrbitale::nouvelle(cible, 2.5);
+    camera.definir_cible(cible);
+    let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let image_visible = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &HashSet::new()),
+        scene.ambiance(),
+    );
+    let image_cachee = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &quete_acceptee_pour_test()),
+        scene.ambiance(),
+    );
+    let differences = compter_octets_differents(&image_visible, &image_cachee);
+    assert!(
+        differences > 20,
+        "l’indicateur de quête doit modifier le rendu: {differences} octets"
+    );
+}
+
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
@@ -529,6 +574,8 @@ fn main() {
     println!("rendu: prairie et soleil — ok");
     la_transparence_melange_les_couleurs();
     println!("rendu: transparence — ok");
+    l_indicateur_quete_est_rendu();
+    println!("rendu: indicateur de quête — ok");
     le_menu_est_anime_et_rendu();
     println!("rendu: menu animé et bulle — ok");
 }

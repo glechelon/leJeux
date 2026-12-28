@@ -78,10 +78,16 @@ Scene(
             position: (3.0, 0.0, -1.0),
             rotation_y_degres: -30.0,
             modele: Some("modeles/pnj_cyberpunk.glb"),
+            quete: Some("poursuite_rebelle"),
+            indicateur_quete: Some(IndicateurQuete(
+                decalage: (0.0, 1.55, 0.0),
+                taille: 0.22,
+                couleur: "indicateur_quete_neon",
+            )),
             repliques: [
                 "Bienvenue dans la ruelle, nouveau.",
                 "Les néons s'éteignent à l'aube.",
-                "Aborde le rebelle au nord pour du travail.",
+                "Je te confie la poursuite du rebelle : aborde-le au nord.",
             ],
         ),
         Interlocuteur(
@@ -89,6 +95,10 @@ Scene(
             position: (-1.2, 0.0, -3.5),
             rotation_y_degres: 15.0,
             modele: Some("modeles/rebelle.glb"),
+            requiert_quete: Some("poursuite_rebelle"),
+            repliques_verrouillees: [
+                "Parle d'abord au PNJ.",
+            ],
             repliques: [
                 "Tu veux du travail ? Reste à ma portée.",
                 "Les patrouilles des néons font le tour au sud.",

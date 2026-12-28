@@ -23,6 +23,11 @@ Fonctionnalité: Dialogue avec le PNJ
     Et il appuie sur E
     Alors aucune réplique ne s'affiche
 
+  Scénario: Le PNJ accepte la quête de poursuite
+    Étant donné un personnage au point de départ
+    Quand il accepte la quête du PNJ
+    Alors la quête du rebelle est acceptée
+
   Scénario: S'éloigner pendant le dialogue le ferme
     Étant donné un personnage au point de départ
     Quand il se téléporte à côté du PNJ

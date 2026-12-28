@@ -747,3 +747,18 @@ incrémentaux était l'édition de liens.
 - `blanche` devient `blanc_casse` et `grise_claire` devient `gris_tres_clair`
   pour éviter les doublons avec `blanc` et `gris_clair`. Les valeurs RGB/RGBA
   et les références des scenes restent inchangées.
+
+## 2026-12-27 — M4b2 : quête du rebelle et indicateur néon
+
+- Les champs RON `quete`, `requiert_quete`, `repliques_verrouillees` et
+  `indicateur_quete` déclarent la logique sans test de nom d'interlocuteur dans
+  le code. `Monde` conserve les identifiants acceptés dans un ensemble pur.
+- Sans quête acceptée, le rebelle affiche sa réplique de verrouillage et ne
+  fait avancer aucune étape. La fin du dialogue du PNJ accepte la quête et
+  masque son indicateur.
+- L'indicateur est une géométrie procédurale de deux cubes émissifs, sans asset
+  externe ni collision. Il suit la transformation du PNJ et est masqué par
+  l'état des quêtes acceptées transmis au rendu.
+- Vérifié visuellement par l'utilisateur : néon, verrouillage et poursuite.
+  Checklist : 18 TU engine, 49 TU game, 15 scénarios Cucumber et 11 rendus
+  offscreen, tous verts.

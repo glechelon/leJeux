@@ -252,6 +252,12 @@ fn capture_du_joueur(monde_jeu: &mut MondeJeu) {
     );
 }
 
+#[when("il accepte la quête du PNJ")]
+fn accepter_quete_du_pnj(monde_jeu: &mut MondeJeu) {
+    teleporte_pres_du_pnj(monde_jeu);
+    appuyer_sur_e(monde_jeu, 4);
+}
+
 #[when("il se téléporte à côté du PNJ")]
 fn teleporte_pres_du_pnj(monde_jeu: &mut MondeJeu) {
     let position_pnj = monde_jeu
@@ -307,6 +313,14 @@ fn replique_s_affiche(monde_jeu: &mut MondeJeu, attendue: String) {
         monde_jeu.monde().replique_courante(),
         Some(attendue.as_str()),
         "réplique inattendue"
+    );
+}
+
+#[then("la quête du rebelle est acceptée")]
+fn quete_du_rebelle_acceptee(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().quete_acceptee("poursuite_rebelle"),
+        "la quête devrait être acceptée"
     );
 }
 

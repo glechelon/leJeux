@@ -30,7 +30,7 @@ flowchart LR
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - `assets/palette.ron` est la source unique des couleurs, organisée en
   sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
-  base** et **47 rôles/alias** ; les scenes acceptent aussi les valeurs
+  base** et **48 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
@@ -215,7 +215,8 @@ Détails pratiques :
   rigides (`torse`, `tete`, `bras_*`, `jambe_*`) avec leurs pivots pour M3j.
   Les dimensions des colliders sont partagées dans `game::simulation`.
 - Les interlocuteurs acceptent des `etapes` optionnelles dans le RON pour
-  enchaîner dialogues, déplacements et capture (M4a). Les positions et
+  enchaîner dialogues, déplacements et capture (M4a), ainsi que des quêtes et
+  indicateurs optionnels (M4b2). Les positions et
   rotations sont synchronisées avec la scène visuelle et Rapier.
 - Après la capture, `game::transition` déroule le fondu et charge
   `prairie.ron` lorsque l'écran est noir ; la simulation est figée pendant

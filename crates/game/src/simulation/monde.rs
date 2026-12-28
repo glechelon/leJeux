@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use glam::Vec3;
 use rapier3d::control::KinematicCharacterController;
 use rapier3d::dynamics::RigidBodyHandle;
@@ -22,7 +24,10 @@ pub struct Interlocuteur {
     pub position: Vec3,
     pub rotation_y: f32,
     pub repliques: Vec<String>,
+    pub repliques_verrouillees: Vec<String>,
     pub etapes: Vec<EtapeInterlocuteur>,
+    pub quete: Option<String>,
+    pub requiert_quete: Option<String>,
     pub etape_courante: Option<usize>,
     a_modele: bool,
 }
@@ -50,6 +55,7 @@ pub struct Monde {
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     dialogue: Option<Dialogue>,
     capture_demandee: bool,
+    ids_acceptees: HashSet<String>,
 }
 
 impl Monde {
@@ -68,6 +74,9 @@ impl Monde {
                 position: i.position,
                 rotation_y: i.rotation_y,
                 repliques: i.repliques.clone(),
+                repliques_verrouillees: i.repliques_verrouillees.clone(),
+                quete: i.quete.clone(),
+                requiert_quete: i.requiert_quete.clone(),
                 etapes: i
                     .etapes
                     .iter()
@@ -91,6 +100,7 @@ impl Monde {
             corps_interlocuteurs,
             dialogue: None,
             capture_demandee: false,
+            ids_acceptees: HashSet::new(),
         }
     }
 
@@ -139,6 +149,21 @@ impl Monde {
 
     pub fn capture_demandee(&self) -> bool {
         self.capture_demandee
+    }
+
+    pub fn ids_acceptees(&self) -> &HashSet<String> {
+        &self.ids_acceptees
+    }
+
+    pub fn quete_acceptee(&self, id: &str) -> bool {
+        self.ids_acceptees.contains(id)
+    }
+
+    fn quete_requise_non_acceptee(&self, interlocuteur: &Interlocuteur) -> bool {
+        interlocuteur
+            .requiert_quete
+            .as_deref()
+            .is_some_and(|id| !self.ids_acceptees.contains(id))
     }
 
     pub fn etats_interlocuteurs(&self) -> Vec<(Vec3, f32)> {
@@ -208,6 +233,9 @@ impl Monde {
         let Some(interlocuteur) = self.interlocuteurs.get(dialogue.interlocuteur) else {
             return &[];
         };
+        if dialogue.etape.is_none() && self.quete_requise_non_acceptee(interlocuteur) {
+            return &interlocuteur.repliques_verrouillees;
+        }
         match dialogue.etape {
             Some(indice) => interlocuteur
                 .etapes
@@ -219,12 +247,19 @@ impl Monde {
     }
 
     fn terminer_dialogue(&mut self, dialogue: Dialogue) {
+        let verrouillee = self
+            .interlocuteurs
+            .get(dialogue.interlocuteur)
+            .map(|i| self.quete_requise_non_acceptee(i))
+            .unwrap_or(true);
         let mut destination = None;
         let mut capture = false;
-        {
+        let mut quete_acceptee = None;
+        if !verrouillee {
             let interlocuteur = &mut self.interlocuteurs[dialogue.interlocuteur];
             match dialogue.etape {
                 None => {
+                    quete_acceptee = interlocuteur.quete.clone();
                     if !interlocuteur.etapes.is_empty() {
                         interlocuteur.etape_courante = Some(0);
                         let etape = &interlocuteur.etapes[0];
@@ -243,6 +278,9 @@ impl Monde {
             }
         }
 
+        if let Some(id) = quete_acceptee {
+            self.ids_acceptees.insert(id);
+        }
         if capture {
             self.capture_demandee = true;
         }

@@ -2,6 +2,8 @@
 
 pub(crate) mod geometrie;
 
+use std::collections::HashSet;
+
 use anyhow::Context;
 use glam::{Mat4, Vec3};
 
@@ -13,6 +15,13 @@ use engine::graphique::{
     RotationsLocales,
 };
 
+struct IndicateurQueteVisuel {
+    quete: String,
+    interlocuteur: usize,
+    maillage: Maillage,
+    decalage: Vec3,
+}
+
 pub struct Scene {
     pub joueur: ModeleGltf,
     sol: Maillage,
@@ -20,6 +29,7 @@ pub struct Scene {
     devantures: Vec<(Maillage, Mat4)>,
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     interlocuteurs: Vec<(ModeleGltf, Mat4)>,
+    indicateurs_quete: Vec<IndicateurQueteVisuel>,
     ambiance: Ambiance,
     animation_joueur: AnimationPersonnage,
     animations_interlocuteurs: Vec<AnimationPersonnage>,
@@ -155,6 +165,35 @@ impl Scene {
             .map(|i| AnimationPersonnage::nouvelle(i.rotation_y))
             .collect();
 
+        let indicateurs_quete = scene
+            .interlocuteurs
+            .iter()
+            .filter(|i| i.modele.is_some())
+            .enumerate()
+            .filter_map(|(index, i)| {
+                let indicateur = i.indicateur_quete.as_ref()?;
+                let quete = i.quete.as_ref()?;
+                let couleur = [
+                    indicateur.couleur[0],
+                    indicateur.couleur[1],
+                    indicateur.couleur[2],
+                    1.0,
+                ];
+                let (sommets, indices) =
+                    geometrie::geometrie_exclamation(indicateur.taille, couleur);
+                let maillage =
+                    Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+                maillage.definir_emission(queue, true);
+                maillage.definir_contour(queue, false);
+                Some(IndicateurQueteVisuel {
+                    quete: quete.clone(),
+                    interlocuteur: index,
+                    maillage,
+                    decalage: indicateur.decalage,
+                })
+            })
+            .collect();
+
         Ok(Self {
             joueur,
             sol,
@@ -162,6 +201,7 @@ impl Scene {
             devantures,
             modeles,
             interlocuteurs,
+            indicateurs_quete,
             ambiance,
             animation_joueur,
             animations_interlocuteurs,
@@ -199,7 +239,11 @@ impl Scene {
         }
     }
 
-    pub fn maillages(&self, position_joueur: Vec3) -> Vec<(&Maillage, Mat4)> {
+    pub fn maillages(
+        &self,
+        position_joueur: Vec3,
+        ids_acceptees: &HashSet<String>,
+    ) -> Vec<(&Maillage, Mat4)> {
         let monde_joueur =
             Mat4::from_translation(position_joueur - Vec3::Y * DEMI_HAUTEUR_PERSONNAGE)
                 * Mat4::from_rotation_y(self.animation_joueur.orientation());
@@ -223,6 +267,16 @@ impl Scene {
             for (maillage, locale) in modele.maillages_avec_rotations(&rotations) {
                 rendus.push((maillage, *monde * locale));
             }
+        }
+        for indicateur in &self.indicateurs_quete {
+            if ids_acceptees.contains(&indicateur.quete) {
+                continue;
+            }
+            let Some((_, monde)) = self.interlocuteurs.get(indicateur.interlocuteur) else {
+                continue;
+            };
+            let monde_indicateur = *monde * Mat4::from_translation(indicateur.decalage);
+            rendus.push((&indicateur.maillage, monde_indicateur));
         }
         for (maillage, locale) in self.joueur.maillages_avec_rotations(&rotations_joueur) {
             rendus.push((maillage, monde_joueur * locale));

@@ -47,10 +47,13 @@ de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maxima
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
 `assets/palette.ron` est chargé une fois par `game::palette` ; les schémas
-résolvent les 44 couleurs de base, les 47 rôles/alias ou les valeurs inline
+résolvent les 44 couleurs de base, les 48 rôles/alias ou les valeurs inline
 avant de produire les données pures partagées.
 Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
 vers l'avant, avec blending et sans écriture de profondeur (M4b1).
+Les quêtes sont déclarées par interlocuteur dans le RON ; `Monde` conserve les
+identifiants acceptés et `Scene` reçoit cet état pour afficher ou masquer les
+indicateurs néon procéduraux (M4b2).
 
 ## Modules actuels
 
@@ -71,9 +74,9 @@ vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
-| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, orientation et contrôles tank/latéral |
-| `game::simulation::schema` | Définition déclarative de la scène (sol, obstacles texturés, ambiance jour/nuit, quads et options visuel/collision) |
-| `game::scene` | Maillages visuels correspondant à la scène physique + modèles glTF, surfaces texturées et quads placés |
+| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues, quêtes acceptées et verrous |
+| `game::simulation::schema` | Définition déclarative de la scène, des dialogues, quêtes et indicateurs |
+| `game::scene` | Maillages visuels, modèles glTF, surfaces texturées et indicateurs de quête néon |
 | `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |
 | `assets/` | Fichiers de ressources (glTF, textures PNG générées par scripts dans `outillage/`), hors crates |
 

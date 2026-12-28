@@ -28,6 +28,23 @@ pub(crate) fn geometrie_cube(dimensions: Vec3, couleur: [f32; 4]) -> (Vec<Sommet
     (sommets, indices)
 }
 
+pub(crate) fn geometrie_exclamation(taille: f32, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<u16>) {
+    let epaisseur = taille * 0.35;
+    let (mut sommets, mut indices) =
+        geometrie_cube(Vec3::new(epaisseur, taille, epaisseur), couleur);
+    for sommet in &mut sommets {
+        sommet.position[1] += taille * 0.65;
+    }
+    let (point_sommets, point_indices) = geometrie_cube(Vec3::splat(epaisseur), couleur);
+    let base = sommets.len() as u16;
+    sommets.extend(point_sommets.into_iter().map(|mut sommet| {
+        sommet.position[1] -= taille * 0.45;
+        sommet
+    }));
+    indices.extend(point_indices.into_iter().map(|index| index + base));
+    (sommets, indices)
+}
+
 /// Quad vertical orienté +Z, UV de 0 à 1 : v=0 en haut (l'enseigne de la
 /// texture est en haut de l'image). Utilisé pour les devantures texturées.
 pub(crate) fn geometrie_quad_facade(
@@ -100,5 +117,21 @@ mod tests {
         let (plan, _) = geometrie_plan(2.0, 4.0, [1.0; 4]);
         assert_eq!(plan[0].uv, [0.0, 0.0]);
         assert_eq!(plan[2].uv, [1.0, 1.0]);
+    }
+
+    #[test]
+    fn lexclamation_a_une_barre_et_un_point_separes() {
+        let (sommets, indices) = geometrie_exclamation(0.22, [1.0; 4]);
+        assert_eq!(sommets.len(), 48);
+        assert_eq!(indices.len(), 72);
+        let barre_min = sommets[..24]
+            .iter()
+            .map(|sommet| sommet.position[1])
+            .fold(f32::INFINITY, f32::min);
+        let point_max = sommets[24..]
+            .iter()
+            .map(|sommet| sommet.position[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        assert!(barre_min > point_max);
     }
 }
