@@ -74,6 +74,15 @@ Un script exécute la checklist complète et rend un verdict :
   noir et le rendu de la scène suivante ; vérifier aussi le jour/la nuit et
   la position des astres avec la caméra réelle.
 
+## Quêtes et dépendances de test
+
+- En RON, les champs `Option` s'écrivent explicitement `Some(...)`.
+- Quand un scénario dépend d'une quête ou d'un prérequis, les helpers de test
+  doivent l'établir puis vérifier l'état obtenu ; ne pas laisser passer un test
+  avec le prérequis absent.
+- Pour un indicateur conditionnel, comparer les rendus offscreen visible et
+  masqué, puis faire valider le parcours par `cargo run`.
+
 ## Post-traitement et cibles multiples
 
 - Si la passe 3D utilise plusieurs attachments couleur (couleur + normales),
