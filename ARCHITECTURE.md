@@ -52,15 +52,14 @@ avant de produire les données pures partagées.
 Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
 vers l'avant, avec blending et sans écriture de profondeur (M4b1).
 Les définitions de quête et leurs répliques sont centralisées dans
-`assets/quêtes.ron`. Les PNJ des scenes ne référencent que leurs identifiants
-via `quetes` ; leurs répliques ambiantes restent locales. `Monde` conserve une
-`BTreeMap<String, Quete>` : chaque `Quete` porte sa définition, son acceptation,
-sa terminaison et ses objets ramassés. `Scene` reçoit les identifiants des
-quêtes acceptées pour afficher ou masquer les indicateurs néon procéduraux.
-La collecte avec `E` repose sur la distance dans la simulation pure, sans
-collider, et son état est synchronisé vers `Scene` pour masquer les maillages
-ramassés. La validation du PNJ active un écran de fin dont le bouton retour au
-menu réinitialise les ressources de jeu.
+`assets/quêtes.ron`. `GestionnaireQuetes` charge ce fichier et expose les API
+d’acceptation, terminaison, collecte et progression. Il conserve les états entre
+les scenes et est réinitialisé à une nouvelle partie. `TypeQuete` distingue
+collecte et poursuite ; `Quete` porte l’état de chaque quête. `Monde` délègue ces
+opérations au gestionnaire et expose une `FileEvenements` (`VecDeque`) consommée
+par `main` pour les transitions et la fin de démo. `Scene` reçoit les
+identifiants des quêtes acceptées pour afficher ou masquer les indicateurs néon.
+La collecte avec `E` reste dans la simulation pure, sans collider.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
 Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
 de mouvement. `Monde` expose les zones actives ; `game::scene::pelouse` calcule
@@ -87,9 +86,11 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
-| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues, quêtes, collecte et fin de démo |
+| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues et orchestration des sous-systèmes |
+| `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
+| `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `main`/scène/UI |
 | `game::simulation::schema` | Définition déclarative des scenes, dialogues, objets, indicateurs et zones de pelouse |
-| `game::simulation::quete` | Définition et état encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
+| `game::simulation::quete` | État encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
 | `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête et indicateurs néon |
 | `game::scene::pelouse` | Disposition déterministe, état de déformation et transformations CPU des touffes |
 | `game::scene::vent` | Calcul pur de l'oscillation du vent |

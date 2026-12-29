@@ -309,6 +309,35 @@ en bout : menu → quête du rebelle → capture → prairie enrichie → quête
 et rendu validés visuellement ; tests unitaires, Cucumber et offscreen verts
 pour chaque sous-jalon.
 
+## Refactor transversal — Architecture des sous-systèmes ⬜
+
+### Refacto A — GestionnaireQuetes et événements ✅ *(terminé 2026-12-29)*
+La gestion des quêtes est extraite de `Monde` sans changement de gameplay.
+`GestionnaireQuetes` charge le RON et expose les API d’état, avec persistance
+entre la ruelle et la prairie et réinitialisation à une nouvelle partie.
+`TypeQuete` distingue collecte et poursuite ; `FileEvenements` (`VecDeque`)
+remonte les événements vers `main`/scène/UI sans dépendance réactive.
+**Vérifié en conditions réelles :** parcours M4b4 complet et nouvelle partie
+validés visuellement. Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré),
+16 scénarios Cucumber (74 steps) et 12 rendus offscreen — tous verts.
+
+### Refacto B — GestionnaireInterlocuteurs ⬜ *(piste à cadrer)*
+Séparer les définitions des PNJ de leurs placements dans les scenes, avec des
+références par identifiant et une API dédiée pour `Monde`.
+**Critère à définir :** limites entre définition, placement, dialogue et
+colliders, puis validation visuelle des dialogues et de la capture.
+
+### Refacto C — GestionnaireJoueur ⬜ *(piste à cadrer)*
+Consolider l’API position/orientation/téléportation autour du `joueur.rs`
+existant, sans créer de wrapper inutile.
+**Critère à définir :** frontières avec la physique Rapier et les tests de
+mouvement.
+
+### Choix différés
+- Bus d’événements avec abonnements et rxRust ne sont pas retenus pour Refacto
+  A. Les réévaluer seulement si des flux asynchrones concrets apparaissent
+  (IA, audio, réseau), avec justification de la dépendance dans `DECISIONS.md`.
+
 ## Suite après M4b4
 
 ### M4b5 — Poursuite du rebelle enrichie ⬜

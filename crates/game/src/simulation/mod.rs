@@ -1,3 +1,5 @@
+pub mod evenements;
+pub mod gestions;
 pub mod joueur;
 pub mod quete;
 pub mod schema;

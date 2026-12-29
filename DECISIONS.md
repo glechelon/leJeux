@@ -832,3 +832,20 @@ incrémentaux était l'édition de liens.
   Le parcours complet a été validé visuellement après cette correction :
   61 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
   rendus offscreen.
+
+## 2026-12-29 — Refacto A : GestionnaireQuetes et file d'événements
+
+- `GestionnaireQuetes` contient le parsing de `assets/quêtes.ron`, la map des
+  quêtes et les API d'acceptation, terminaison, collecte et progression. `Monde`
+  ne conserve plus ces états directement.
+- `TypeQuete` distingue `Collecte` et `Poursuite`, ce qui supprime l'usage de
+  `objets_requis: 0` comme sentinelle pour la poursuite.
+- `FileEvenements` utilise un `VecDeque` pur et teste la consommation FIFO.
+  Les événements de capture et de fin sont consommés par `main` ; rxRust et le
+  bus à abonnements restent différés jusqu'à un besoin asynchrone concret.
+- Le gestionnaire est transmis lors du changement ruelle → prairie pour
+  conserver les états. Chaque nouvelle partie recharge les définitions et
+  réinitialise les quêtes.
+- Validation visuelle complète du parcours M4b4 et d'une nouvelle partie.
+  Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré), 16 scénarios
+  Cucumber (74 steps) et 12 rendus offscreen, tous verts.

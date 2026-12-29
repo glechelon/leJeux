@@ -7,6 +7,8 @@ use engine::pas_fixe::PasFixe;
 use game::menu::{Menu, MenuDonnees};
 use game::palette::Palette;
 use game::scene::Scene;
+use game::simulation::evenements::EvenementJeu;
+use game::simulation::gestions::GestionnaireQuetes;
 use game::simulation::schema::SceneDonnees;
 use game::simulation::{Entrees, Monde, DEMI_HAUTEUR_PERSONNAGE};
 use game::transition::Transition;
@@ -67,7 +69,10 @@ fn main() {
                     donnees_scene =
                         SceneDonnees::charger(&palette).expect("chargement de la scène cyberpunk");
                     scene = Some(construire_scene(&donnees_scene, contexte));
-                    monde = Some(Monde::nouveau(&donnees_scene));
+                    monde = Some(Monde::nouveau_avec_gestionnaire(
+                        &donnees_scene,
+                        GestionnaireQuetes::charger().expect("chargement des quêtes"),
+                    ));
                     *camera = CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0);
                 }
                 return;
@@ -77,20 +82,24 @@ fn main() {
                 scene = Some(construire_scene(&donnees_scene, contexte));
             }
             if monde.is_none() {
-                monde = Some(Monde::nouveau(&donnees_scene));
+                monde = Some(Monde::nouveau_avec_gestionnaire(
+                    &donnees_scene,
+                    GestionnaireQuetes::charger().expect("chargement des quêtes"),
+                ));
             }
 
-            if monde.as_ref().is_some_and(|monde| monde.capture_demandee()) {
-                transition.demarrer();
-            }
             if transition.mettre_a_jour(dt as f32) {
+                let quetes = monde
+                    .take()
+                    .map(Monde::into_gestionnaire)
+                    .expect("gestionnaire de quêtes lors du changement de scene");
                 donnees_scene = SceneDonnees::charger_depuis(
                     game::simulation::schema::CHEMIN_PRAIRIE,
                     &palette,
                 )
                 .expect("chargement de la prairie");
                 scene = Some(construire_scene(&donnees_scene, contexte));
-                monde = Some(Monde::nouveau(&donnees_scene));
+                monde = Some(Monde::nouveau_avec_gestionnaire(&donnees_scene, quetes));
             }
 
             let scene_slot = &mut scene;
@@ -116,6 +125,16 @@ fn main() {
                     monde.interagir();
                 }
             }
+            let mut fin_evenement = false;
+            for evenement in monde.vider_evenements() {
+                match evenement {
+                    EvenementJeu::CaptureDemandee => transition.demarrer(),
+                    EvenementJeu::FinDemandee => fin_evenement = true,
+                    EvenementJeu::QueteAcceptee(_)
+                    | EvenementJeu::ObjetRamasse { .. }
+                    | EvenementJeu::QueteTerminee(_) => {}
+                }
+            }
             scene.synchroniser_objets(&monde.etat_objets());
             scene.synchroniser_interlocuteurs(&monde.etats_interlocuteurs());
 
@@ -134,7 +153,7 @@ fn main() {
                     monde.interlocuteur_courant().map(str::to_owned),
                 )
             };
-            let fin = monde.fin_demandee();
+            let fin = monde.fin_demandee() || fin_evenement;
             let invite = if fin {
                 None
             } else {

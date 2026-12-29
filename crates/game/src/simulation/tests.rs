@@ -1,6 +1,7 @@
 use super::*;
 
 use super::schema::SceneDonnees;
+use crate::simulation::evenements::EvenementJeu;
 use glam::Vec3;
 
 const DT: f32 = 1.0 / 60.0;
@@ -363,6 +364,9 @@ fn la_sequence_du_rebelle_fait_trois_dialogues_puis_capture() {
 
     dialoguer_rebelle(&mut monde, 2);
     assert!(monde.capture_demandee());
+    assert!(monde
+        .vider_evenements()
+        .contains(&EvenementJeu::CaptureDemandee));
 }
 
 #[test]
@@ -676,4 +680,30 @@ fn la_quete_assistant_se_valide_apres_dix_objets() {
     assert!(monde.fin_demandee(), "l'écran de fin doit être demandé");
     assert!(monde.quete_terminee("assistant_autonome"));
     assert_eq!(monde.progression_quete_active(), None);
+    let evenements = monde.vider_evenements();
+    assert!(evenements.contains(&EvenementJeu::QueteAcceptee(
+        "assistant_autonome".to_owned()
+    )));
+    assert!(evenements.contains(&EvenementJeu::ObjetRamasse {
+        quete: "assistant_autonome".to_owned(),
+        index: 0,
+    }));
+    assert!(evenements.contains(&EvenementJeu::QueteTerminee(
+        "assistant_autonome".to_owned()
+    )));
+    assert!(evenements.contains(&EvenementJeu::FinDemandee));
+}
+
+#[test]
+fn les_etats_persistent_entre_les_scenes() {
+    let scene = scene_embarquee().expect("scène cyberpunk");
+    let mut monde = Monde::nouveau(&scene);
+    accepter_quete_pnj(&mut monde);
+
+    let quetes = monde.into_gestionnaire();
+    let prairie = scene_prairie().expect("prairie");
+    let monde = Monde::nouveau_avec_gestionnaire(&prairie, quetes);
+
+    assert!(monde.quete_acceptee("poursuite_rebelle"));
+    assert!(!monde.quete_acceptee("assistant_autonome"));
 }
