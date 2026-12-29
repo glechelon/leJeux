@@ -1,4 +1,5 @@
 pub mod joueur;
+pub mod quete;
 pub mod schema;
 
 mod monde;

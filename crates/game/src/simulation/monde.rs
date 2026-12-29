@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use glam::Vec3;
 use rapier3d::control::KinematicCharacterController;
@@ -7,6 +7,7 @@ use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 use super::joueur;
+use super::quete::Quete;
 use super::schema;
 use super::DEMI_HAUTEUR_PERSONNAGE;
 
@@ -27,9 +28,8 @@ pub struct Interlocuteur {
     pub repliques: Vec<String>,
     pub repliques_verrouillees: Vec<String>,
     pub etapes: Vec<EtapeInterlocuteur>,
-    pub quete: Option<String>,
+    pub quetes: Vec<String>,
     pub requiert_quete: Option<String>,
-    pub validation_quete: Option<schema::ValidationQueteScene>,
     pub etape_courante: Option<usize>,
     a_modele: bool,
 }
@@ -47,12 +47,12 @@ struct Objet {
     quete: String,
 }
 
-#[derive(Clone, Copy)]
 struct Dialogue {
     interlocuteur: usize,
     index: usize,
     etape: Option<usize>,
     mode: ModeDialogue,
+    repliques: Vec<String>,
 }
 
 struct EtatPelouse {
@@ -75,13 +75,11 @@ pub struct Monde {
     interlocuteurs: Vec<Interlocuteur>,
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     pelouses: Vec<EtatPelouse>,
+    quetes: BTreeMap<String, Quete>,
     objets: Vec<Objet>,
-    objets_ramasses: Vec<bool>,
     dialogue: Option<Dialogue>,
     capture_demandee: bool,
     fin_demandee: bool,
-    ids_acceptees: HashSet<String>,
-    ids_terminees: HashSet<String>,
 }
 
 impl Monde {
@@ -102,9 +100,8 @@ impl Monde {
                 rotation_y: i.rotation_y,
                 repliques: i.repliques.clone(),
                 repliques_verrouillees: i.repliques_verrouillees.clone(),
-                quete: i.quete.clone(),
+                quetes: i.quetes.clone(),
                 requiert_quete: i.requiert_quete.clone(),
-                validation_quete: i.validation_quete.clone(),
                 etapes: i
                     .etapes
                     .iter()
@@ -119,6 +116,15 @@ impl Monde {
                 a_modele: i.modele.is_some(),
             })
             .collect();
+        let quetes = scene
+            .quetes
+            .iter()
+            .cloned()
+            .map(|definition| {
+                let id = definition.id.clone();
+                (id, Quete::nouvelle(definition))
+            })
+            .collect();
         let objets = scene
             .objets_quete
             .iter()
@@ -127,7 +133,6 @@ impl Monde {
                 quete: objet.quete.clone(),
             })
             .collect::<Vec<_>>();
-        let objets_ramasses = vec![false; objets.len()];
 
         Self {
             physique,
@@ -142,13 +147,11 @@ impl Monde {
                     active: false,
                 })
                 .collect(),
+            quetes,
             objets,
-            objets_ramasses,
             dialogue: None,
             capture_demandee: false,
             fin_demandee: false,
-            ids_acceptees: HashSet::new(),
-            ids_terminees: HashSet::new(),
         }
     }
 
@@ -217,46 +220,57 @@ impl Monde {
         self.fin_demandee
     }
 
+    fn objet_est_ramasse(&self, index: usize, quete: &str) -> bool {
+        self.quetes
+            .get(quete)
+            .is_some_and(|quete| quete.objets_ramasses.contains(&index))
+    }
+
     pub fn etat_objets(&self) -> Vec<bool> {
-        self.objets_ramasses.clone()
+        self.objets
+            .iter()
+            .enumerate()
+            .map(|(index, objet)| self.objet_est_ramasse(index, &objet.quete))
+            .collect()
     }
 
     pub fn nombre_objets_ramasses(&self, quete: &str) -> usize {
-        self.objets
-            .iter()
-            .zip(&self.objets_ramasses)
-            .filter(|(objet, ramasse)| **ramasse && objet.quete == quete)
-            .count()
+        self.quetes
+            .get(quete)
+            .map(|quete| quete.progression().0)
+            .unwrap_or(0)
     }
 
     pub fn progression_quete_active(&self) -> Option<(usize, usize)> {
-        self.interlocuteurs.iter().find_map(|interlocuteur| {
-            let validation = interlocuteur.validation_quete.as_ref()?;
-            let quete = interlocuteur.quete.as_deref()?;
-            if !self.ids_acceptees.contains(quete) || self.ids_terminees.contains(quete) {
-                return None;
-            }
-            Some((self.nombre_objets_ramasses(quete), validation.objets_requis))
-        })
+        self.quetes
+            .values()
+            .find(|quete| quete.acceptee && !quete.terminee && quete.definition.objets_requis > 0)
+            .map(Quete::progression)
     }
 
-    pub fn ids_acceptees(&self) -> &HashSet<String> {
-        &self.ids_acceptees
+    pub fn ids_quetes_acceptees(&self) -> HashSet<String> {
+        self.quetes
+            .iter()
+            .filter(|(_, quete)| quete.acceptee)
+            .map(|(id, _)| id.clone())
+            .collect()
     }
 
     pub fn quete_acceptee(&self, id: &str) -> bool {
-        self.ids_acceptees.contains(id)
+        self.quetes.get(id).is_some_and(|quete| quete.acceptee)
     }
 
     pub fn quete_terminee(&self, id: &str) -> bool {
-        self.ids_terminees.contains(id)
+        self.quetes.get(id).is_some_and(|quete| quete.terminee)
     }
 
     fn quete_requise_non_acceptee(&self, interlocuteur: &Interlocuteur) -> bool {
-        interlocuteur
-            .requiert_quete
-            .as_deref()
-            .is_some_and(|id| !self.ids_acceptees.contains(id))
+        interlocuteur.requiert_quete.as_deref().is_some_and(|id| {
+            self.quetes
+                .get(id)
+                .map(|quete| !quete.acceptee)
+                .unwrap_or(true)
+        })
     }
 
     pub fn etats_interlocuteurs(&self) -> Vec<(Vec3, f32)> {
@@ -291,7 +305,7 @@ impl Monde {
             .iter()
             .enumerate()
             .filter(|(index, objet)| {
-                !self.objets_ramasses[*index] && self.ids_acceptees.contains(&objet.quete)
+                !self.objet_est_ramasse(*index, &objet.quete) && self.quete_acceptee(&objet.quete)
             })
             .find(|(_, objet)| {
                 let ecart = position_joueur - objet.position;
@@ -312,19 +326,19 @@ impl Monde {
     }
 
     fn mode_pour(&self, interlocuteur: &Interlocuteur) -> ModeDialogue {
-        let Some(validation) = interlocuteur.validation_quete.as_ref() else {
+        let Some(id) = interlocuteur.quetes.first() else {
             return ModeDialogue::Normal;
         };
-        let Some(quete) = interlocuteur.quete.as_deref() else {
+        let Some(quete) = self.quetes.get(id) else {
             return ModeDialogue::Normal;
         };
-        if !self.ids_acceptees.contains(quete) {
+        if !quete.acceptee || quete.definition.objets_requis == 0 {
             return ModeDialogue::Normal;
         }
-        if self.ids_terminees.contains(quete) {
+        if quete.terminee {
             return ModeDialogue::QueteTerminee;
         }
-        if self.nombre_objets_ramasses(quete) >= validation.objets_requis {
+        if quete.progression().0 >= quete.definition.objets_requis {
             ModeDialogue::QueteAValider
         } else {
             ModeDialogue::QueteEnCours
@@ -338,15 +352,21 @@ impl Monde {
         if self.dialogue.is_some() {
             self.avancer_dialogue();
         } else if let Some(indice) = self.indice_interactif_a_portee() {
+            let etape = self.interlocuteurs[indice].etape_courante;
             let mode = self.mode_pour(&self.interlocuteurs[indice]);
+            let repliques = self.repliques_initiales(indice, etape, mode);
             self.dialogue = Some(Dialogue {
                 interlocuteur: indice,
                 index: 0,
-                etape: self.interlocuteurs[indice].etape_courante,
+                etape,
                 mode,
+                repliques,
             });
         } else if let Some(indice) = self.indice_objet_a_portee() {
-            self.objets_ramasses[indice] = true;
+            let id_quete = self.objets[indice].quete.clone();
+            if let Some(quete) = self.quetes.get_mut(&id_quete) {
+                quete.objets_ramasses.insert(indice);
+            }
         }
     }
 
@@ -355,7 +375,7 @@ impl Monde {
             return;
         };
         let prochain_index = dialogue.index + 1;
-        if prochain_index < self.repliques_pour(&dialogue).len() {
+        if prochain_index < dialogue.repliques.len() {
             self.dialogue = Some(Dialogue {
                 index: prochain_index,
                 ..dialogue
@@ -365,44 +385,66 @@ impl Monde {
         }
     }
 
-    fn repliques_pour<'a>(&'a self, dialogue: &Dialogue) -> &'a [String] {
-        let Some(interlocuteur) = self.interlocuteurs.get(dialogue.interlocuteur) else {
-            return &[];
+    fn repliques_initiales(
+        &self,
+        indice: usize,
+        etape: Option<usize>,
+        mode: ModeDialogue,
+    ) -> Vec<String> {
+        let Some(interlocuteur) = self.interlocuteurs.get(indice) else {
+            return Vec::new();
         };
-        if dialogue.mode != ModeDialogue::Normal {
-            let Some(validation) = interlocuteur.validation_quete.as_ref() else {
-                return &[];
-            };
-            return match dialogue.mode {
-                ModeDialogue::QueteEnCours => &validation.repliques_en_cours,
-                ModeDialogue::QueteAValider => &validation.repliques_validation,
-                ModeDialogue::QueteTerminee => &validation.repliques_terminees,
-                ModeDialogue::Normal => unreachable!(),
-            };
+        if mode != ModeDialogue::Normal {
+            return self.repliques_de_quete(interlocuteur, mode);
         }
-        if dialogue.etape.is_none() && self.quete_requise_non_acceptee(interlocuteur) {
-            return &interlocuteur.repliques_verrouillees;
+        if etape.is_none() && self.quete_requise_non_acceptee(interlocuteur) {
+            return interlocuteur.repliques_verrouillees.clone();
         }
-        match dialogue.etape {
-            Some(indice) => interlocuteur
+        if let Some(indice_etape) = etape {
+            return interlocuteur
                 .etapes
-                .get(indice)
-                .map(|etape| etape.repliques.as_slice())
-                .unwrap_or(&[]),
-            None => &interlocuteur.repliques,
+                .get(indice_etape)
+                .map(|etape| etape.repliques.clone())
+                .unwrap_or_default();
+        }
+        let mut repliques = interlocuteur.repliques.clone();
+        if let Some(id) = interlocuteur.quetes.first() {
+            if let Some(quete) = self.quetes.get(id) {
+                if !quete.acceptee {
+                    repliques.extend(quete.definition.repliques_offre.clone());
+                }
+            }
+        }
+        repliques
+    }
+
+    fn repliques_de_quete(&self, interlocuteur: &Interlocuteur, mode: ModeDialogue) -> Vec<String> {
+        let Some(id) = interlocuteur.quetes.first() else {
+            return Vec::new();
+        };
+        let Some(quete) = self.quetes.get(id) else {
+            return Vec::new();
+        };
+        match mode {
+            ModeDialogue::QueteEnCours => quete.definition.repliques_en_cours.clone(),
+            ModeDialogue::QueteAValider => quete.definition.repliques_validation.clone(),
+            ModeDialogue::QueteTerminee => quete.definition.repliques_terminees.clone(),
+            ModeDialogue::Normal => Vec::new(),
         }
     }
 
     fn terminer_dialogue(&mut self, dialogue: Dialogue) {
         if dialogue.mode != ModeDialogue::Normal {
             if dialogue.mode == ModeDialogue::QueteAValider {
-                let quete = self
+                let id_quete = self
                     .interlocuteurs
                     .get(dialogue.interlocuteur)
-                    .and_then(|interlocuteur| interlocuteur.quete.clone());
-                if let Some(quete) = quete {
-                    self.ids_terminees.insert(quete);
-                    self.fin_demandee = true;
+                    .and_then(|interlocuteur| interlocuteur.quetes.first().cloned());
+                if let Some(id_quete) = id_quete {
+                    if let Some(quete) = self.quetes.get_mut(&id_quete) {
+                        quete.terminee = true;
+                        self.fin_demandee = true;
+                    }
                 }
             }
             return;
@@ -414,12 +456,12 @@ impl Monde {
             .unwrap_or(true);
         let mut destination = None;
         let mut capture = false;
-        let mut quete_acceptee = None;
+        let mut quete_a_accepter = None;
         if !verrouillee {
             let interlocuteur = &mut self.interlocuteurs[dialogue.interlocuteur];
             match dialogue.etape {
                 None => {
-                    quete_acceptee = interlocuteur.quete.clone();
+                    quete_a_accepter = interlocuteur.quetes.first().cloned();
                     if !interlocuteur.etapes.is_empty() {
                         interlocuteur.etape_courante = Some(0);
                         let etape = &interlocuteur.etapes[0];
@@ -438,8 +480,10 @@ impl Monde {
             }
         }
 
-        if let Some(id) = quete_acceptee {
-            self.ids_acceptees.insert(id);
+        if let Some(id_quete) = quete_a_accepter {
+            if let Some(quete) = self.quetes.get_mut(&id_quete) {
+                quete.acceptee = true;
+            }
         }
         if capture {
             self.capture_demandee = true;
@@ -462,14 +506,12 @@ impl Monde {
     }
 
     pub fn replique_courante(&self) -> Option<&str> {
-        let dialogue = self.dialogue?;
-        self.repliques_pour(&dialogue)
-            .get(dialogue.index)
-            .map(String::as_str)
+        let dialogue = self.dialogue.as_ref()?;
+        dialogue.repliques.get(dialogue.index).map(String::as_str)
     }
 
     pub fn interlocuteur_courant(&self) -> Option<&str> {
-        let dialogue = self.dialogue?;
+        let dialogue = self.dialogue.as_ref()?;
         Some(
             self.interlocuteurs
                 .get(dialogue.interlocuteur)?

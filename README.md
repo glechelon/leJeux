@@ -190,6 +190,9 @@ La scène tient en **deux types de fichiers qui se répondent** :
   `E`. Les zones utilisent des capteurs Rapier non bloquants ; les bords du
   monde conservent leurs collisions invisibles. Le chemin du modèle du PNJ
   reste dans ce fichier pour faciliter son remplacement.
+- **`assets/quêtes.ron`** — définitions centralisées des quêtes : identifiants,
+  répliques d'offre, progression, validation et nombre d'objets requis. Les PNJ
+  des scenes référencent ces quêtes par leurs identifiants.
 - **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
   fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,

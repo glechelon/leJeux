@@ -32,31 +32,13 @@ Scene(
             position: (0.0, 0.0, 4.5),
             rotation_y_degres: 180.0,
             modele: Some("modeles/pnj_cyberpunk.glb"),
-            quete: Some("assistant_autonome"),
+            quetes: ["assistant_autonome"],
             indicateur_quete: Some(IndicateurQuete(
                 decalage: (0.0, 1.55, 0.0),
                 taille: 0.22,
                 couleur: "indicateur_quete_neon",
             )),
-            repliques: [
-                "Tu es là ! J'ai besoin de toi.",
-                "Ramasse 10 composants dispersés dans la prairie.",
-                "Reviens me voir quand tu les auras tous.",
-            ],
-            validation_quete: Some(ValidationQuete(
-                objets_requis: 10,
-                repliques_en_cours: [
-                    "Continue ta collecte dans la prairie.",
-                    "Les composants sont près des pelouses.",
-                ],
-                repliques_validation: [
-                    "Tu as tout ! L'assistant autonome peut être reconstitué.",
-                    "La démo est terminée, bravo.",
-                ],
-                repliques_terminees: [
-                    "L'assistant autonome basique est prêt.",
-                ],
-            )),
+            repliques: [],
         ),
     ],
     objets_quete: [

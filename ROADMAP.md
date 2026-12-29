@@ -300,7 +300,7 @@ PNJ et la démo se termine par un retour au menu.
 **Vérifié en conditions réelles :** collecte avec `E`, compteur `n/10`,
 validation après les 10 objets, écran **Démo terminée**, retour au menu et
 second lancement depuis la ruelle validés par l'utilisateur. Checklist : 18 TU
-engine, 59 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et
+engine, 61 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et
 12 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 
 **Critère global M4b :** la démo complète de 5-10 minutes est jouable de bout

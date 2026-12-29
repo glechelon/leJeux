@@ -149,10 +149,11 @@ fn main() {
             let capture = monde.capture_demandee();
             let opacite = transition.opacite();
             let mut retour_menu_demande = false;
+            let quetes_acceptees = monde.ids_quetes_acceptees();
 
             contexte.rendre(
                 camera,
-                &scene.maillages(monde.position_joueur(), monde.ids_acceptees()),
+                &scene.maillages(monde.position_joueur(), &quetes_acceptees),
                 Some(|ctx: &egui::Context| {
                     if let Some(nom) = &invite {
                         egui::Area::new(egui::Id::new("invite_interactif"))

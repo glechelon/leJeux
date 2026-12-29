@@ -815,3 +815,20 @@ incrémentaux était l'édition de liens.
 - Validation visuelle complète par l'utilisateur, y compris le second
   lancement. Checklist : 18 TU engine, 59 TU game (1 benchmark ignoré), 16
   scénarios Cucumber (74 steps) et 12 rendus offscreen, tous verts.
+
+## 2026-12-29 — Revue M4b4 : définitions et état des quêtes
+
+- Les répliques de quête sont centralisées dans `assets/quêtes.ron`, avec leur
+  identifiant, leur offre, leur progression, leur validation et leur nombre
+  d'objets requis. Les scenes ne déclarent plus les répliques de quête dans le
+  PNJ ; seules ses répliques ambiantes y restent.
+- Les interlocuteurs utilisent `quetes: Vec<String>` pour référencer les
+  définitions. `Monde` contient une `BTreeMap<String, Quete>` plutôt que des
+  ensembles ambigus `ids_acceptees` et `ids_terminees`.
+- `Quete` encapsule la définition, l'acceptation, la terminaison et l'ensemble
+  des objets ramassés. La progression et la collecte ne sont plus des vecteurs
+  globaux séparés du monde.
+- Les tests unitaires, Cucumber et offscreen restent verts après le refactor.
+  Le parcours complet a été validé visuellement après cette correction :
+  61 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
+  rendus offscreen.

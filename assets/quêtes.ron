@@ -1,0 +1,34 @@
+Quetes(
+    quetes: [
+        Quete(
+            id: "poursuite_rebelle",
+            repliques_offre: [
+                "Je te confie la poursuite du rebelle : aborde-le au nord.",
+            ],
+            objets_requis: 0,
+            repliques_en_cours: [],
+            repliques_validation: [],
+            repliques_terminees: [],
+        ),
+        Quete(
+            id: "assistant_autonome",
+            repliques_offre: [
+                "Tu es là ! J'ai besoin de toi.",
+                "Ramasse 10 composants dispersés dans la prairie.",
+                "Reviens me voir quand tu les auras tous.",
+            ],
+            objets_requis: 10,
+            repliques_en_cours: [
+                "Continue ta collecte dans la prairie.",
+                "Les composants sont près des pelouses.",
+            ],
+            repliques_validation: [
+                "Tu as tout ! L'assistant autonome peut être reconstitué.",
+                "La démo est terminée, bravo.",
+            ],
+            repliques_terminees: [
+                "L'assistant autonome basique est prêt.",
+            ],
+        ),
+    ],
+)

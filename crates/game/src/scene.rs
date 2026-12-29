@@ -227,7 +227,7 @@ impl Scene {
             .enumerate()
             .filter_map(|(index, i)| {
                 let indicateur = i.indicateur_quete.as_ref()?;
-                let quete = i.quete.as_ref()?;
+                let quete = i.quetes.first()?;
                 let couleur = [
                     indicateur.couleur[0],
                     indicateur.couleur[1],
