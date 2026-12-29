@@ -26,5 +26,49 @@ Scene(
     ),
     devantures: [],
     modeles: [],
-    interlocuteurs: [],
+    interlocuteurs: [
+        Interlocuteur(
+            nom: "PNJ",
+            position: (0.0, 0.0, 4.5),
+            rotation_y_degres: 180.0,
+            modele: Some("modeles/pnj_cyberpunk.glb"),
+            quete: Some("assistant_autonome"),
+            indicateur_quete: Some(IndicateurQuete(
+                decalage: (0.0, 1.55, 0.0),
+                taille: 0.22,
+                couleur: "indicateur_quete_neon",
+            )),
+            repliques: [
+                "Tu es là ! J'ai besoin de toi.",
+                "Ramasse 10 composants dispersés dans la prairie.",
+                "Reviens me voir quand tu les auras tous.",
+            ],
+            validation_quete: Some(ValidationQuete(
+                objets_requis: 10,
+                repliques_en_cours: [
+                    "Continue ta collecte dans la prairie.",
+                    "Les composants sont près des pelouses.",
+                ],
+                repliques_validation: [
+                    "Tu as tout ! L'assistant autonome peut être reconstitué.",
+                    "La démo est terminée, bravo.",
+                ],
+                repliques_terminees: [
+                    "L'assistant autonome basique est prêt.",
+                ],
+            )),
+        ),
+    ],
+    objets_quete: [
+        ObjetQuete(position: (-1.8, 0.1, -1.8), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (1.8, 0.1, -1.8), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (-1.8, 0.1, 1.8), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (1.8, 0.1, 1.8), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (-6.0, 0.1, -5.0), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (-7.0, 0.1, -4.0), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (6.0, 0.1, -5.0), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (7.0, 0.1, -4.0), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (-2.0, 0.1, 7.0), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+        ObjetQuete(position: (2.0, 0.1, 7.0), dimensions: (0.34, 0.18, 0.28), couleur: "metal_clair", quete: "assistant_autonome"),
+    ],
 )

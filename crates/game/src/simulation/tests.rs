@@ -575,3 +575,105 @@ fn le_double_appui_gauche_active_le_deplacement_lateral() {
         "le strafing ne doit pas faire tourner le personnage"
     );
 }
+
+fn monde_prairie() -> Monde {
+    let scene = scene_prairie().expect("prairie");
+    Monde::nouveau(&scene)
+}
+
+fn accepter_quete_assistant(monde: &mut Monde) {
+    let position = monde.position_interlocuteur("PNJ").expect("PNJ prairie");
+    monde.teleporter_joueur(position + Vec3::X);
+    for _ in 0..5 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    for _ in 0..4 {
+        monde.interagir();
+    }
+    assert!(monde.quete_acceptee("assistant_autonome"));
+}
+
+fn teleporter_pres_objet(monde: &mut Monde, position: Vec3) {
+    monde.teleporter_joueur(Vec3::new(position.x, DEMI_HAUTEUR_PERSONNAGE, position.z));
+    for _ in 0..3 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+}
+
+fn ramasser_tous_les_objets(monde: &mut Monde) {
+    let scene = scene_prairie().expect("prairie");
+    for objet in &scene.objets_quete {
+        teleporter_pres_objet(monde, objet.position);
+        assert!(
+            monde.objet_a_portee(),
+            "objet à portée: {:?}",
+            objet.position
+        );
+        monde.interagir();
+    }
+    assert_eq!(monde.nombre_objets_ramasses("assistant_autonome"), 10);
+}
+
+#[test]
+fn les_objets_ne_sont_pas_ramassables_avant_acceptation() {
+    let scene = scene_prairie().expect("prairie");
+    let mut monde = Monde::nouveau(&scene);
+    teleporter_pres_objet(&mut monde, scene.objets_quete[0].position);
+
+    assert!(!monde.objet_a_portee());
+    monde.interagir();
+    assert_eq!(monde.nombre_objets_ramasses("assistant_autonome"), 0);
+
+    accepter_quete_assistant(&mut monde);
+    teleporter_pres_objet(&mut monde, scene.objets_quete[0].position);
+    assert!(monde.objet_a_portee());
+    monde.interagir();
+    assert_eq!(monde.nombre_objets_ramasses("assistant_autonome"), 1);
+    monde.interagir();
+    assert_eq!(
+        monde.nombre_objets_ramasses("assistant_autonome"),
+        1,
+        "un objet ne peut pas être ramassé deux fois"
+    );
+}
+
+#[test]
+fn la_quete_assistant_se_valide_apres_dix_objets() {
+    let mut monde = monde_prairie();
+    accepter_quete_assistant(&mut monde);
+    assert_eq!(monde.progression_quete_active(), Some((0, 10)));
+
+    let position_pnj = monde.position_interlocuteur("PNJ").expect("PNJ prairie");
+    monde.teleporter_joueur(position_pnj + Vec3::X);
+    for _ in 0..5 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    for _ in 0..3 {
+        monde.interagir();
+    }
+    assert!(
+        !monde.fin_demandee(),
+        "la validation est refusée avant la collecte"
+    );
+    assert!(!monde.quete_terminee("assistant_autonome"));
+
+    ramasser_tous_les_objets(&mut monde);
+    assert_eq!(monde.progression_quete_active(), Some((10, 10)));
+
+    let position_pnj = monde.position_interlocuteur("PNJ").expect("PNJ prairie");
+    monde.teleporter_joueur(position_pnj + Vec3::X);
+    for _ in 0..5 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    monde.interagir();
+    assert_eq!(
+        monde.replique_courante(),
+        Some("Tu as tout ! L'assistant autonome peut être reconstitué.")
+    );
+    monde.interagir();
+    monde.interagir();
+
+    assert!(monde.fin_demandee(), "l'écran de fin doit être demandé");
+    assert!(monde.quete_terminee("assistant_autonome"));
+    assert_eq!(monde.progression_quete_active(), None);
+}

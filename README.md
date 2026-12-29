@@ -68,6 +68,9 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
   reste prioritaire pendant 1 seconde après une orbite manuelle, et le zoom
   reste manuel.
 - Les positions de caméra sont bornées depuis les dimensions du sol RON.
+- **`E`** parle, fait avancer un dialogue ou ramasse un composant à proximité.
+  La quête de l'assistant affiche son progression `n/10`, puis un écran de fin
+  permet de revenir au menu.
 
 ## Pipeline de rendu
 
@@ -163,7 +166,7 @@ imposé par wgpu), puis la lecture du tampon mappé renvoie les pixels sous
 forme de `Vec<u8>`.
 Les tests de `crates/game/tests/rendu.rs` vérifient ainsi des pixels réels :
 présence du personnage, poses animées, couleurs d'une texture, ciel, étoiles,
-devantures, mélange alpha et animation du menu.
+devantures, mélange alpha, animation du menu et disparition des objets de quête.
 
 ```bash
 cargo test --test rendu
@@ -181,10 +184,12 @@ La scène tient en **deux types de fichiers qui se répondent** :
   leurs répliques. Ce fichier pilote à la fois le **visuel** et la
   **physique** : une position changée dans le RON déplace le modèle à
   l'écran ET son collider.
-- **`assets/scenes/prairie.ron`** — la prairie solarpunk enrichie de M4b3 :
+- **`assets/scenes/prairie.ron`** — la prairie solarpunk enrichie de M4b3/M4b4 :
   zones de pelouse denses avec cônes low-poly, vent CPU et déformation au
-  passage. Les zones utilisent des capteurs Rapier non bloquants ; les bords
-  du monde conservent leurs collisions invisibles.
+  passage, PNJ de la quête de l'assistant et 10 composants à ramasser avec
+  `E`. Les zones utilisent des capteurs Rapier non bloquants ; les bords du
+  monde conservent leurs collisions invisibles. Le chemin du modèle du PNJ
+  reste dans ce fichier pour faciliter son remplacement.
 - **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
   fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,

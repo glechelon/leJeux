@@ -33,6 +33,8 @@ struct DonneesScene {
     modeles: Vec<DonneesModele>,
     #[serde(default)]
     interlocuteurs: Vec<DonneesInterlocuteur>,
+    #[serde(default)]
+    objets_quete: Vec<DonneesObjetQuete>,
 }
 
 #[derive(Deserialize)]
@@ -143,6 +145,27 @@ struct DonneesIndicateurQuete {
 }
 
 #[derive(Deserialize)]
+#[serde(rename = "ObjetQuete", deny_unknown_fields)]
+struct DonneesObjetQuete {
+    position: [f32; 3],
+    dimensions: [f32; 3],
+    couleur: CouleurRgba,
+    quete: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "ValidationQuete", deny_unknown_fields)]
+struct DonneesValidationQuete {
+    objets_requis: usize,
+    #[serde(default)]
+    repliques_en_cours: Vec<String>,
+    #[serde(default)]
+    repliques_validation: Vec<String>,
+    #[serde(default)]
+    repliques_terminees: Vec<String>,
+}
+
+#[derive(Deserialize)]
 #[serde(rename = "Interlocuteur", deny_unknown_fields)]
 struct DonneesInterlocuteur {
     nom: String,
@@ -162,6 +185,8 @@ struct DonneesInterlocuteur {
     requiert_quete: Option<String>,
     #[serde(default)]
     indicateur_quete: Option<DonneesIndicateurQuete>,
+    #[serde(default)]
+    validation_quete: Option<DonneesValidationQuete>,
 }
 
 #[derive(Clone)]
@@ -187,6 +212,22 @@ pub struct PelouseScene {
     pub nombre_touffes: usize,
     pub couleur: [f32; 4],
     pub rayon_deformation: f32,
+}
+
+#[derive(Clone)]
+pub struct ObjetQueteScene {
+    pub position: Vec3,
+    pub dimensions: Vec3,
+    pub couleur: [f32; 4],
+    pub quete: String,
+}
+
+#[derive(Clone)]
+pub struct ValidationQueteScene {
+    pub objets_requis: usize,
+    pub repliques_en_cours: Vec<String>,
+    pub repliques_validation: Vec<String>,
+    pub repliques_terminees: Vec<String>,
 }
 
 pub struct Sol {
@@ -226,6 +267,7 @@ pub struct InterlocuteurScene {
     pub quete: Option<String>,
     pub requiert_quete: Option<String>,
     pub indicateur_quete: Option<IndicateurQueteScene>,
+    pub validation_quete: Option<ValidationQueteScene>,
 }
 
 pub struct AmbianceScene {
@@ -261,6 +303,7 @@ pub struct SceneDonnees {
     pub devantures: Vec<DevantureScene>,
     pub modeles: Vec<ModeleScene>,
     pub interlocuteurs: Vec<InterlocuteurScene>,
+    pub objets_quete: Vec<ObjetQueteScene>,
 }
 
 impl SceneDonnees {
@@ -366,8 +409,18 @@ impl SceneDonnees {
                         quete: i.quete.clone(),
                         requiert_quete: i.requiert_quete.clone(),
                         indicateur_quete,
+                        validation_quete: i
+                            .validation_quete
+                            .as_ref()
+                            .map(ValidationQueteScene::depuis)
+                            .transpose()?,
                     })
                 })
+                .collect::<anyhow::Result<Vec<_>>>()?,
+            objets_quete: donnees
+                .objets_quete
+                .iter()
+                .map(|objet| ObjetQueteScene::depuis(objet, palette))
                 .collect::<anyhow::Result<Vec<_>>>()?,
         })
     }
@@ -417,6 +470,34 @@ impl PelouseScene {
             nombre_touffes: donnees.nombre_touffes,
             couleur: palette.rgba(&donnees.couleur)?,
             rayon_deformation: donnees.rayon_deformation,
+        })
+    }
+}
+
+impl ObjetQueteScene {
+    fn depuis(donnees: &DonneesObjetQuete, palette: &Palette) -> anyhow::Result<Self> {
+        if donnees.dimensions.iter().any(|dimension| *dimension <= 0.0) {
+            anyhow::bail!("les dimensions d'un objet de quête doivent être positives");
+        }
+        Ok(Self {
+            position: donnees.position.into(),
+            dimensions: donnees.dimensions.into(),
+            couleur: palette.rgba(&donnees.couleur)?,
+            quete: donnees.quete.clone(),
+        })
+    }
+}
+
+impl ValidationQueteScene {
+    fn depuis(donnees: &DonneesValidationQuete) -> anyhow::Result<Self> {
+        if donnees.objets_requis == 0 {
+            anyhow::bail!("une validation de quête nécessite au moins un objet");
+        }
+        Ok(Self {
+            objets_requis: donnees.objets_requis,
+            repliques_en_cours: donnees.repliques_en_cours.clone(),
+            repliques_validation: donnees.repliques_validation.clone(),
+            repliques_terminees: donnees.repliques_terminees.clone(),
         })
     }
 }

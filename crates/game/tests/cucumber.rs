@@ -11,6 +11,7 @@ pub struct MondeJeu {
     position_rebelle_reference: Option<glam::Vec3>,
     position_avant_controle: Option<glam::Vec3>,
     orientation_avant_controle: Option<f32>,
+    prairie: bool,
 }
 
 impl std::fmt::Debug for MondeJeu {
@@ -27,12 +28,17 @@ impl MondeJeu {
     }
 
     fn monde(&mut self) -> &mut Monde {
+        let prairie = self.prairie;
         self.monde.get_or_insert_with(|| {
             use game::simulation::schema::SceneDonnees;
             let palette = game::palette::Palette::analyser(game::palette::Palette::embarquee())
                 .expect("palette embarquée");
-            let scene = SceneDonnees::analyser(SceneDonnees::embarquee(), &palette)
-                .expect("scène embarquée");
+            let texte = if prairie {
+                SceneDonnees::prairie_embarquee()
+            } else {
+                SceneDonnees::embarquee()
+            };
+            let scene = SceneDonnees::analyser(texte, &palette).expect("scène embarquée");
             Monde::nouveau(&scene)
         })
     }
@@ -53,6 +59,11 @@ impl MondeJeu {
         let orientation = self.monde().orientation_joueur();
         self.orientation_avant_controle = Some(orientation);
     }
+}
+
+#[given("un personnage dans la prairie")]
+fn personnage_dans_la_prairie(monde_jeu: &mut MondeJeu) {
+    monde_jeu.prairie = true;
 }
 
 #[given("un personnage au point de départ")]
@@ -252,6 +263,31 @@ fn capture_du_joueur(monde_jeu: &mut MondeJeu) {
     );
 }
 
+#[when("il accepte la quête du PNJ de la prairie")]
+fn accepter_quete_du_pnj_prairie(monde_jeu: &mut MondeJeu) {
+    teleporte_pres_du_pnj(monde_jeu);
+    appuyer_sur_e(monde_jeu, 4);
+}
+
+#[when("il ramasse tous les composants")]
+fn ramasse_tous_les_composants(monde_jeu: &mut MondeJeu) {
+    use game::simulation::schema::SceneDonnees;
+
+    let palette = game::palette::Palette::analyser(game::palette::Palette::embarquee())
+        .expect("palette embarquée");
+    let scene = SceneDonnees::analyser(SceneDonnees::prairie_embarquee(), &palette)
+        .expect("prairie embarquée");
+    for objet in &scene.objets_quete {
+        monde_jeu.monde().teleporter_joueur(glam::Vec3::new(
+            objet.position.x,
+            0.6,
+            objet.position.z,
+        ));
+        monde_jeu.simuler(0.1, Entrees::default());
+        appuyer_sur_e(monde_jeu, 1);
+    }
+}
+
 #[when("il accepte la quête du PNJ")]
 fn accepter_quete_du_pnj(monde_jeu: &mut MondeJeu) {
     teleporte_pres_du_pnj(monde_jeu);
@@ -313,6 +349,32 @@ fn replique_s_affiche(monde_jeu: &mut MondeJeu, attendue: String) {
         monde_jeu.monde().replique_courante(),
         Some(attendue.as_str()),
         "réplique inattendue"
+    );
+}
+
+#[then("la quête de l'assistant est acceptée")]
+fn quete_de_lassistant_acceptee(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().quete_acceptee("assistant_autonome"),
+        "la quête de l'assistant devrait être acceptée"
+    );
+}
+
+#[then("les 10 composants sont ramassés")]
+fn dix_composants_sont_ramasses(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu
+            .monde()
+            .nombre_objets_ramasses("assistant_autonome"),
+        10
+    );
+}
+
+#[then("l'écran de fin est affiché")]
+fn ecran_de_fin_est_affiche(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().fin_demandee(),
+        "l'écran de fin devrait être demandé"
     );
 }
 

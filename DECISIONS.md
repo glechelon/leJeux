@@ -797,3 +797,21 @@ incrémentaux était l'édition de liens.
   courant. Le benchmark est headless : il ne mesure ni le GPU ni les draw calls.
 - La validation du rendu et de la présentation reste obligatoire sur Windows
   natif ; les FPS moyens sous WSLg ne suffisent pas à conclure sur la charge CPU.
+
+## 2026-12-29 — M4b4 : collecte et fin de démo
+
+- La prairie déclare un PNJ et dix `ObjetQuete` dans le RON. La collecte avec
+  `E` utilise la distance d'interaction dans `Monde`, sans collider Rapier :
+  les objets sont non bloquants et leur état reste testable headless.
+- Le dialogue existant conserve son mode normal pour la ruelle. Un mode de
+  validation de quête distingue collecte en cours, validation disponible et
+  quête terminée ; la fin du dialogue de validation demande l'écran de fin.
+- Le PNJ réutilise `pnj_cyberpunk.glb` comme placeholder, mais son chemin reste
+  dans le RON pour permettre un remplacement sans modifier la logique. Les
+  composants sont des maillages procéduraux avec les couleurs de la palette.
+- L'écran **Démo terminée** a un bouton **Retour au menu**. Le retour reconstruit
+  le menu et le prochain **Jouer** recharge la ruelle, afin de rejouer la démo
+  complète sans état résiduel.
+- Validation visuelle complète par l'utilisateur, y compris le second
+  lancement. Checklist : 18 TU engine, 59 TU game (1 benchmark ignoré), 16
+  scénarios Cucumber (74 steps) et 12 rendus offscreen, tous verts.

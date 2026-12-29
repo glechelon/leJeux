@@ -153,7 +153,23 @@ fn la_prairie_est_enrichie_et_bornee() {
     assert!(scene.vent.vitesse > 0.0, "vent animé");
     assert!(scene.vent.amplitude > 0.0, "vent visible");
     assert!(scene.modeles.is_empty(), "aucun modèle décoratif");
-    assert!(scene.interlocuteurs.is_empty(), "aucun PNJ");
+    assert_eq!(
+        scene.interlocuteurs.len(),
+        1,
+        "le PNJ de la prairie est présent"
+    );
+    let pnj = &scene.interlocuteurs[0];
+    assert_eq!(pnj.quete.as_deref(), Some("assistant_autonome"));
+    let validation = pnj.validation_quete.as_ref().expect("validation de quête");
+    assert_eq!(validation.objets_requis, 10);
+    assert_eq!(scene.objets_quete.len(), 10, "dix composants à ramasser");
+    assert!(
+        scene
+            .objets_quete
+            .iter()
+            .all(|objet| objet.quete == "assistant_autonome"),
+        "tous les objets appartiennent à la même quête"
+    );
     assert!(scene.devantures.is_empty(), "aucune devanture");
     assert!(
         scene.boites.iter().all(|b| !b.visuel),
