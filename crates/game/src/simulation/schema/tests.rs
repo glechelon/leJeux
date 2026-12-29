@@ -9,6 +9,22 @@ fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
 }
 
 #[test]
+fn les_scenes_reelles_chargent_les_definitions() {
+    let palette = Palette::charger().expect("palette réelle");
+    let cyberpunk = SceneDonnees::charger(&palette).expect("scène cyberpunk réelle");
+    assert!(cyberpunk
+        .quetes
+        .iter()
+        .any(|quete| quete.id == "poursuite_rebelle"));
+    let prairie = SceneDonnees::charger_depuis(CHEMIN_PRAIRIE, &palette).expect("prairie réelle");
+    assert_eq!(prairie.objets_quete.len(), 10);
+    assert!(prairie
+        .quetes
+        .iter()
+        .any(|quete| quete.id == "assistant_autonome"));
+}
+
+#[test]
 fn la_scene_embarquee_est_valide() {
     let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(scene.boites.len() >= 8, "ruelle peuplée");
@@ -108,7 +124,7 @@ fn la_quete_et_son_indicateur_sont_declares() {
         .iter()
         .find(|i| i.nom == "PNJ")
         .expect("PNJ présent");
-    assert_eq!(pnj.quete.as_deref(), Some("poursuite_rebelle"));
+    assert_eq!(pnj.quetes, ["poursuite_rebelle"]);
     let indicateur = pnj.indicateur_quete.as_ref().expect("indicateur PNJ");
     assert!(indicateur.taille > 0.0);
     assert!(indicateur.decalage.y > 1.2);
@@ -120,6 +136,25 @@ fn la_quete_et_son_indicateur_sont_declares() {
         .expect("rebelle présent");
     assert_eq!(rebelle.requiert_quete.as_deref(), Some("poursuite_rebelle"));
     assert_eq!(rebelle.repliques_verrouillees, ["Parle d'abord au PNJ."]);
+}
+
+#[test]
+fn les_definitions_de_quete_sont_dans_le_ron_dedie() {
+    let quetes = QuetesDonnees::embarquees().expect("RON des quêtes");
+    assert_eq!(quetes.quetes.len(), 2);
+    let assistant = quetes
+        .quetes
+        .iter()
+        .find(|quete| quete.id == "assistant_autonome")
+        .expect("quête de l'assistant");
+    assert_eq!(assistant.objets_requis, 10);
+    assert_eq!(assistant.repliques_offre.len(), 3);
+    let pursuit = quetes
+        .quetes
+        .iter()
+        .find(|quete| quete.id == "poursuite_rebelle")
+        .expect("quête de poursuite");
+    assert!(!pursuit.repliques_offre.is_empty());
 }
 
 #[test]
@@ -153,7 +188,28 @@ fn la_prairie_est_enrichie_et_bornee() {
     assert!(scene.vent.vitesse > 0.0, "vent animé");
     assert!(scene.vent.amplitude > 0.0, "vent visible");
     assert!(scene.modeles.is_empty(), "aucun modèle décoratif");
-    assert!(scene.interlocuteurs.is_empty(), "aucun PNJ");
+    assert_eq!(
+        scene.interlocuteurs.len(),
+        1,
+        "le PNJ de la prairie est présent"
+    );
+    let pnj = &scene.interlocuteurs[0];
+    assert_eq!(pnj.quetes, ["assistant_autonome"]);
+    let quete = scene
+        .quetes
+        .iter()
+        .find(|quete| quete.id == "assistant_autonome")
+        .expect("définition de la quête de l'assistant");
+    assert_eq!(quete.objets_requis, 10);
+    assert_eq!(quete.repliques_offre.len(), 3);
+    assert_eq!(scene.objets_quete.len(), 10, "dix composants à ramasser");
+    assert!(
+        scene
+            .objets_quete
+            .iter()
+            .all(|objet| objet.quete == "assistant_autonome"),
+        "tous les objets appartiennent à la même quête"
+    );
     assert!(scene.devantures.is_empty(), "aucune devanture");
     assert!(
         scene.boites.iter().all(|b| !b.visuel),

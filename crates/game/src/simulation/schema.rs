@@ -11,6 +11,7 @@ use crate::palette::{CouleurRgb, CouleurRgba, Palette};
 
 pub const CHEMIN_SCENE: &str = "scenes/cyberpunk.ron";
 pub const CHEMIN_PRAIRIE: &str = "scenes/prairie.ron";
+pub const CHEMIN_QUETES: &str = "quêtes.ron";
 
 fn defaut_vrai() -> bool {
     true
@@ -33,6 +34,30 @@ struct DonneesScene {
     modeles: Vec<DonneesModele>,
     #[serde(default)]
     interlocuteurs: Vec<DonneesInterlocuteur>,
+    #[serde(default)]
+    objets_quete: Vec<DonneesObjetQuete>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Quetes", deny_unknown_fields)]
+struct DonneesQuetes {
+    quetes: Vec<DonneesQuete>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "Quete", deny_unknown_fields)]
+struct DonneesQuete {
+    id: String,
+    #[serde(default)]
+    repliques_offre: Vec<String>,
+    #[serde(default)]
+    objets_requis: usize,
+    #[serde(default)]
+    repliques_en_cours: Vec<String>,
+    #[serde(default)]
+    repliques_validation: Vec<String>,
+    #[serde(default)]
+    repliques_terminees: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -143,6 +168,15 @@ struct DonneesIndicateurQuete {
 }
 
 #[derive(Deserialize)]
+#[serde(rename = "ObjetQuete", deny_unknown_fields)]
+struct DonneesObjetQuete {
+    position: [f32; 3],
+    dimensions: [f32; 3],
+    couleur: CouleurRgba,
+    quete: String,
+}
+
+#[derive(Deserialize)]
 #[serde(rename = "Interlocuteur", deny_unknown_fields)]
 struct DonneesInterlocuteur {
     nom: String,
@@ -157,7 +191,7 @@ struct DonneesInterlocuteur {
     #[serde(default)]
     etapes: Vec<DonneesEtapeInterlocuteur>,
     #[serde(default)]
-    quete: Option<String>,
+    quetes: Vec<String>,
     #[serde(default)]
     requiert_quete: Option<String>,
     #[serde(default)]
@@ -187,6 +221,60 @@ pub struct PelouseScene {
     pub nombre_touffes: usize,
     pub couleur: [f32; 4],
     pub rayon_deformation: f32,
+}
+
+#[derive(Clone)]
+pub struct ObjetQueteScene {
+    pub position: Vec3,
+    pub dimensions: Vec3,
+    pub couleur: [f32; 4],
+    pub quete: String,
+}
+
+#[derive(Clone)]
+pub struct QueteScene {
+    pub id: String,
+    pub repliques_offre: Vec<String>,
+    pub objets_requis: usize,
+    pub repliques_en_cours: Vec<String>,
+    pub repliques_validation: Vec<String>,
+    pub repliques_terminees: Vec<String>,
+}
+
+pub struct QuetesDonnees {
+    pub quetes: Vec<QueteScene>,
+}
+
+impl QuetesDonnees {
+    pub fn embarquees() -> anyhow::Result<Self> {
+        Self::analyser(include_str!("../../../../assets/quêtes.ron"))
+    }
+
+    pub fn charger() -> anyhow::Result<Self> {
+        let chemin = engine::graphique::chemin_asset(CHEMIN_QUETES);
+        let texte = std::fs::read_to_string(&chemin)
+            .with_context(|| format!("lecture de {}", chemin.display()))?;
+        Self::analyser(&texte)
+    }
+
+    pub fn analyser(texte: &str) -> anyhow::Result<Self> {
+        let donnees: DonneesQuetes =
+            ron::from_str(texte).map_err(|e| anyhow::anyhow!("quêtes illisibles: {e}"))?;
+        Ok(Self {
+            quetes: donnees
+                .quetes
+                .into_iter()
+                .map(|quete| QueteScene {
+                    id: quete.id,
+                    repliques_offre: quete.repliques_offre,
+                    objets_requis: quete.objets_requis,
+                    repliques_en_cours: quete.repliques_en_cours,
+                    repliques_validation: quete.repliques_validation,
+                    repliques_terminees: quete.repliques_terminees,
+                })
+                .collect(),
+        })
+    }
 }
 
 pub struct Sol {
@@ -223,7 +311,7 @@ pub struct InterlocuteurScene {
     pub repliques: Vec<String>,
     pub repliques_verrouillees: Vec<String>,
     pub etapes: Vec<EtapeInterlocuteurScene>,
-    pub quete: Option<String>,
+    pub quetes: Vec<String>,
     pub requiert_quete: Option<String>,
     pub indicateur_quete: Option<IndicateurQueteScene>,
 }
@@ -261,6 +349,8 @@ pub struct SceneDonnees {
     pub devantures: Vec<DevantureScene>,
     pub modeles: Vec<ModeleScene>,
     pub interlocuteurs: Vec<InterlocuteurScene>,
+    pub objets_quete: Vec<ObjetQueteScene>,
+    pub quetes: Vec<QueteScene>,
 }
 
 impl SceneDonnees {
@@ -273,6 +363,14 @@ impl SceneDonnees {
     }
 
     pub fn analyser(texte: &str, palette: &Palette) -> anyhow::Result<Self> {
+        Self::analyser_avec_definitions(texte, palette, QuetesDonnees::embarquees()?)
+    }
+
+    pub fn analyser_avec_definitions(
+        texte: &str,
+        palette: &Palette,
+        quetes: QuetesDonnees,
+    ) -> anyhow::Result<Self> {
         let donnees: DonneesScene =
             ron::from_str(texte).map_err(|e| anyhow::anyhow!("scène illisible: {e}"))?;
         Ok(Self {
@@ -363,12 +461,18 @@ impl SceneDonnees {
                                 capture: e.capture,
                             })
                             .collect(),
-                        quete: i.quete.clone(),
+                        quetes: i.quetes.clone(),
                         requiert_quete: i.requiert_quete.clone(),
                         indicateur_quete,
                     })
                 })
                 .collect::<anyhow::Result<Vec<_>>>()?,
+            objets_quete: donnees
+                .objets_quete
+                .iter()
+                .map(|objet| ObjetQueteScene::depuis(objet, palette))
+                .collect::<anyhow::Result<Vec<_>>>()?,
+            quetes: quetes.quetes,
         })
     }
 
@@ -380,7 +484,7 @@ impl SceneDonnees {
         let chemin = engine::graphique::chemin_asset(chemin_scene);
         let texte = std::fs::read_to_string(&chemin)
             .with_context(|| format!("lecture de {}", chemin.display()))?;
-        Self::analyser(&texte, palette)
+        Self::analyser_avec_definitions(&texte, palette, QuetesDonnees::charger()?)
     }
 }
 
@@ -417,6 +521,20 @@ impl PelouseScene {
             nombre_touffes: donnees.nombre_touffes,
             couleur: palette.rgba(&donnees.couleur)?,
             rayon_deformation: donnees.rayon_deformation,
+        })
+    }
+}
+
+impl ObjetQueteScene {
+    fn depuis(donnees: &DonneesObjetQuete, palette: &Palette) -> anyhow::Result<Self> {
+        if donnees.dimensions.iter().any(|dimension| *dimension <= 0.0) {
+            anyhow::bail!("les dimensions d'un objet de quête doivent être positives");
+        }
+        Ok(Self {
+            position: donnees.position.into(),
+            dimensions: donnees.dimensions.into(),
+            couleur: palette.rgba(&donnees.couleur)?,
+            quete: donnees.quete.clone(),
         })
     }
 }

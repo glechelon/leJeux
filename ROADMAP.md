@@ -291,12 +291,17 @@ amas / 672 cônes sans baisse de FPS soutenue observée. Checklist : 18 TU
 engine, 57 TU game, 15 scénarios Cucumber (66 steps) et 11 rendus offscreen —
 tous verts, clippy/fmt sans avertissement.
 
-#### M4b4 — Quête de l'assistant et fin de démo ⬜
+#### M4b4 — Quête de l'assistant et fin de démo ✅ *(terminé 2026-12-29)*
 Ajouter dans la prairie un PNJ qui demande de ramasser 10 objets pour
 reconstituer l'« assistant autonome basique ». Implémenter la collecte, la
 validation auprès du PNJ, la fin de la démo et le retour au menu.
 **Critère :** les 10 objets sont ramassables, la quête se valide auprès du
 PNJ et la démo se termine par un retour au menu.
+**Vérifié en conditions réelles :** collecte avec `E`, compteur `n/10`,
+validation après les 10 objets, écran **Démo terminée**, retour au menu et
+second lancement depuis la ruelle validés par l'utilisateur. Checklist : 18 TU
+engine, 61 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et
+12 rendus offscreen — tous verts, clippy/fmt sans avertissement.
 
 **Critère global M4b :** la démo complète de 5-10 minutes est jouable de bout
 en bout : menu → quête du rebelle → capture → prairie enrichie → quête des

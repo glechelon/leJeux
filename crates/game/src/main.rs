@@ -32,7 +32,7 @@ fn main() {
     let donnees_menu = MenuDonnees::charger(&palette).expect("chargement du menu");
 
     engine::application::demarrer(
-        "Le Jeux — M4b3",
+        "Le Jeux — M4b4",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
         Box::new(move |contexte, camera, entrees, dt| {
             if menu_actif {
@@ -61,6 +61,11 @@ fn main() {
                 );
                 if jouer_demande {
                     menu_actif = false;
+                    jouer_demande = false;
+                    transition = Transition::nouvelle();
+                    pas_fixe = PasFixe::nouveau(DT);
+                    donnees_scene =
+                        SceneDonnees::charger(&palette).expect("chargement de la scène cyberpunk");
                     scene = Some(construire_scene(&donnees_scene, contexte));
                     monde = Some(Monde::nouveau(&donnees_scene));
                     *camera = CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0);
@@ -88,8 +93,10 @@ fn main() {
                 monde = Some(Monde::nouveau(&donnees_scene));
             }
 
-            let scene = scene.as_mut().expect("scène initialisée");
-            let monde = monde.as_mut().expect("monde initialisé");
+            let scene_slot = &mut scene;
+            let monde_slot = &mut monde;
+            let scene = scene_slot.as_mut().expect("scène initialisée");
+            let monde = monde_slot.as_mut().expect("monde initialisé");
 
             if !transition.active() {
                 let entrees_jeu = vers_entrees(entrees);
@@ -109,6 +116,7 @@ fn main() {
                     monde.interagir();
                 }
             }
+            scene.synchroniser_objets(&monde.etat_objets());
             scene.synchroniser_interlocuteurs(&monde.etats_interlocuteurs());
 
             camera.definir_cible(
@@ -126,13 +134,26 @@ fn main() {
                     monde.interlocuteur_courant().map(str::to_owned),
                 )
             };
-            let invite = nom_interactif.filter(|_| replique.is_none());
+            let fin = monde.fin_demandee();
+            let invite = if fin {
+                None
+            } else {
+                nom_interactif.filter(|_| replique.is_none())
+            };
+            let objet_a_portee = !transition.active()
+                && !fin
+                && invite.is_none()
+                && replique.is_none()
+                && monde.objet_a_portee();
+            let progression = monde.progression_quete_active();
             let capture = monde.capture_demandee();
             let opacite = transition.opacite();
+            let mut retour_menu_demande = false;
+            let quetes_acceptees = monde.ids_quetes_acceptees();
 
             contexte.rendre(
                 camera,
-                &scene.maillages(monde.position_joueur(), monde.ids_acceptees()),
+                &scene.maillages(monde.position_joueur(), &quetes_acceptees),
                 Some(|ctx: &egui::Context| {
                     if let Some(nom) = &invite {
                         egui::Area::new(egui::Id::new("invite_interactif"))
@@ -142,6 +163,28 @@ fn main() {
                                     ui,
                                     &format!("E : parler au {nom}"),
                                     couleur_pour_nom(nom),
+                                );
+                            });
+                    }
+                    if objet_a_portee {
+                        egui::Area::new(egui::Id::new("invite_objet"))
+                            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+                            .show(ctx, |ui| {
+                                cadre_texte(
+                                    ui,
+                                    "E : ramasser un composant",
+                                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                                );
+                            });
+                    }
+                    if let Some((ramasses, requis)) = progression {
+                        egui::Area::new(egui::Id::new("progression_quete"))
+                            .anchor(egui::Align2::LEFT_TOP, [12.0, 12.0])
+                            .show(ctx, |ui| {
+                                cadre_texte(
+                                    ui,
+                                    &format!("Composants : {ramasses}/{requis}"),
+                                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
                                 );
                             });
                     }
@@ -176,11 +219,23 @@ fn main() {
                     if capture {
                         afficher_capture(ctx);
                     }
+                    if fin {
+                        afficher_fin(ctx, &mut retour_menu_demande);
+                    }
                     if opacite > 0.0 {
                         afficher_fondu(ctx, opacite);
                     }
                 }),
             );
+            if retour_menu_demande {
+                menu_actif = true;
+                menu = None;
+                *scene_slot = None;
+                *monde_slot = None;
+                jouer_demande = false;
+                transition = Transition::nouvelle();
+                pas_fixe = PasFixe::nouveau(DT);
+            }
         }),
     )
     .expect("boucle d'application");
@@ -267,6 +322,38 @@ fn afficher_menu(ctx: &egui::Context, jouer_demande: &mut bool) {
                     *jouer_demande = true;
                 }
             });
+        });
+}
+
+fn afficher_fin(ctx: &egui::Context, retour_menu: &mut bool) {
+    egui::Area::new(egui::Id::new("fin_demande"))
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(egui::Color32::from_black_alpha(220))
+                .stroke(egui::Stroke::new(
+                    2.0_f32,
+                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                ))
+                .corner_radius(10.0)
+                .inner_margin(24.0)
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new("Démo terminée")
+                            .color(egui::Color32::WHITE)
+                            .strong()
+                            .size(32.0),
+                    );
+                    ui.label(
+                        egui::RichText::new("L'assistant autonome basique est reconstitué !")
+                            .color(egui::Color32::LIGHT_GRAY)
+                            .size(18.0),
+                    );
+                    ui.add_space(12.0);
+                    if ui.button("Retour au menu").clicked() {
+                        *retour_menu = true;
+                    }
+                });
         });
 }
 

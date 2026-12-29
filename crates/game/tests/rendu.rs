@@ -473,6 +473,36 @@ fn la_prairie_est_rendue() {
     );
 }
 
+fn les_objets_de_quete_disparaissent_apres_ramassage() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
+    let mut scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
+        .expect("construction de la prairie");
+    let position_objet = donnees.objets_quete[0].position;
+    let mut camera = CameraOrbitale::nouvelle(position_objet, 1.5);
+    camera.definir_cible(position_objet);
+    let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let image_avant = harnais.rendre(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &HashSet::new()),
+    );
+
+    scene.synchroniser_objets(&vec![true; donnees.objets_quete.len()]);
+    let image_apres = harnais.rendre(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &HashSet::new()),
+    );
+    assert!(
+        compter_octets_differents(&image_avant, &image_apres) > 20,
+        "le composant ramassé doit disparaitre du rendu"
+    );
+}
+
 fn quad_pour_transparence(couleur: [f32; 4], z: f32) -> (Vec<Sommet>, Vec<u16>) {
     let positions = [
         [-1.0, -1.0, z],
@@ -602,6 +632,8 @@ fn main() {
     println!("rendu: ciel étoilé et néons — ok");
     la_prairie_est_rendue();
     println!("rendu: prairie et soleil — ok");
+    les_objets_de_quete_disparaissent_apres_ramassage();
+    println!("rendu: objets de quête — ok");
     la_transparence_melange_les_couleurs();
     println!("rendu: transparence — ok");
     l_indicateur_quete_est_rendu();

@@ -797,3 +797,38 @@ incrémentaux était l'édition de liens.
   courant. Le benchmark est headless : il ne mesure ni le GPU ni les draw calls.
 - La validation du rendu et de la présentation reste obligatoire sur Windows
   natif ; les FPS moyens sous WSLg ne suffisent pas à conclure sur la charge CPU.
+
+## 2026-12-29 — M4b4 : collecte et fin de démo
+
+- La prairie déclare un PNJ et dix `ObjetQuete` dans le RON. La collecte avec
+  `E` utilise la distance d'interaction dans `Monde`, sans collider Rapier :
+  les objets sont non bloquants et leur état reste testable headless.
+- Le dialogue existant conserve son mode normal pour la ruelle. Un mode de
+  validation de quête distingue collecte en cours, validation disponible et
+  quête terminée ; la fin du dialogue de validation demande l'écran de fin.
+- Le PNJ réutilise `pnj_cyberpunk.glb` comme placeholder, mais son chemin reste
+  dans le RON pour permettre un remplacement sans modifier la logique. Les
+  composants sont des maillages procéduraux avec les couleurs de la palette.
+- L'écran **Démo terminée** a un bouton **Retour au menu**. Le retour reconstruit
+  le menu et le prochain **Jouer** recharge la ruelle, afin de rejouer la démo
+  complète sans état résiduel.
+- Validation visuelle complète par l'utilisateur, y compris le second
+  lancement. Checklist : 18 TU engine, 59 TU game (1 benchmark ignoré), 16
+  scénarios Cucumber (74 steps) et 12 rendus offscreen, tous verts.
+
+## 2026-12-29 — Revue M4b4 : définitions et état des quêtes
+
+- Les répliques de quête sont centralisées dans `assets/quêtes.ron`, avec leur
+  identifiant, leur offre, leur progression, leur validation et leur nombre
+  d'objets requis. Les scenes ne déclarent plus les répliques de quête dans le
+  PNJ ; seules ses répliques ambiantes y restent.
+- Les interlocuteurs utilisent `quetes: Vec<String>` pour référencer les
+  définitions. `Monde` contient une `BTreeMap<String, Quete>` plutôt que des
+  ensembles ambigus `ids_acceptees` et `ids_terminees`.
+- `Quete` encapsule la définition, l'acceptation, la terminaison et l'ensemble
+  des objets ramassés. La progression et la collecte ne sont plus des vecteurs
+  globaux séparés du monde.
+- Les tests unitaires, Cucumber et offscreen restent verts après le refactor.
+  Le parcours complet a été validé visuellement après cette correction :
+  61 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
+  rendus offscreen.

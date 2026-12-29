@@ -34,10 +34,17 @@ struct TouffeVisuelle {
     etat: pelouse::EtatTouffe,
 }
 
+struct ObjetVisuel {
+    maillage: Maillage,
+    position: Vec3,
+}
+
 pub struct Scene {
     pub joueur: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
+    objets_quete: Vec<ObjetVisuel>,
+    objets_ramasses: Vec<bool>,
     touffes: Vec<TouffeVisuelle>,
     vent: VentScene,
     temps_vent: f32,
@@ -126,6 +133,18 @@ impl Scene {
             boites.push((maillage, boite.centre));
         }
 
+        let mut objets_quete = Vec::new();
+        for objet in &scene.objets_quete {
+            let (sommets, indices) = geometrie::geometrie_cube(objet.dimensions, objet.couleur);
+            let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+            maillage.definir_contour(queue, false);
+            objets_quete.push(ObjetVisuel {
+                maillage,
+                position: objet.position,
+            });
+        }
+        let objets_ramasses = vec![false; objets_quete.len()];
+
         let mut devantures = Vec::new();
         let mut ponctuelles = Vec::new();
         for devanture in &scene.devantures {
@@ -208,7 +227,7 @@ impl Scene {
             .enumerate()
             .filter_map(|(index, i)| {
                 let indicateur = i.indicateur_quete.as_ref()?;
-                let quete = i.quete.as_ref()?;
+                let quete = i.quetes.first()?;
                 let couleur = [
                     indicateur.couleur[0],
                     indicateur.couleur[1],
@@ -234,6 +253,8 @@ impl Scene {
             joueur,
             sol,
             boites,
+            objets_quete,
+            objets_ramasses,
             touffes,
             vent: scene.vent,
             temps_vent: 0.0,
@@ -292,6 +313,12 @@ impl Scene {
         }
     }
 
+    pub fn synchroniser_objets(&mut self, etats: &[bool]) {
+        if etats.len() == self.objets_ramasses.len() {
+            self.objets_ramasses.copy_from_slice(etats);
+        }
+    }
+
     pub fn synchroniser_interlocuteurs(&mut self, etats: &[(Vec3, f32)]) {
         if self.interlocuteurs.len() != etats.len() {
             return;
@@ -313,6 +340,12 @@ impl Scene {
         let mut rendus = vec![(&self.sol, Mat4::IDENTITY)];
         for (maillage, centre) in &self.boites {
             rendus.push((maillage, Mat4::from_translation(*centre)));
+        }
+        for (index, objet) in self.objets_quete.iter().enumerate() {
+            if self.objets_ramasses.get(index).copied().unwrap_or(false) {
+                continue;
+            }
+            rendus.push((&objet.maillage, Mat4::from_translation(objet.position)));
         }
         for touffe in &self.touffes {
             let monde = pelouse::transformation(
