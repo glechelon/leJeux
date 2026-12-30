@@ -47,14 +47,10 @@ Un script exécute la checklist complète et rend un verdict :
 - Les choix structurants (nouvelle dépendance, architecture) se discutent
   AVANT, pas dans le commit.
 
-## Refactos d'orchestration et de présentation
+## Refactos d'architecture
 
-- Extraire les vues, actions et closures egui trop longues en fonctions
-  nommées dès le déplacement du code, pas seulement après la review.
-- Surveiller `clippy::large_enum_variant` pour les grands états GPU/simulation
-  dans une enum ; prévoir une indirection sans masquer l'avertissement.
-- Relire la cohérence des noms d'API avec leur contexte (`afficher_*`,
-  `presenter`) et vérifier tous les appels avant de créer la PR.
+Charger le skill `refacto` pour les extractions de sous-systèmes, les
+définitions RON et l'orchestration de la présentation.
 
 ## Jalons visuels et décor
 
