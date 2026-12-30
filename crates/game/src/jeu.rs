@@ -124,66 +124,21 @@ impl Jeu {
             ModeJeu::Menu => return,
         };
 
-        if !pause && self.transition.mettre_a_jour(dt as f32) {
-            let ancienne_session = self
-                .session
-                .take()
-                .expect("session active pendant la transition");
-            let donnees_scene = SceneDonnees::charger_depuis(CHEMIN_PRAIRIE, &self.palette)
-                .expect("chargement de la prairie");
-            self.session = Some(Box::new(SessionPartie::changer_scene(
-                *ancienne_session,
-                donnees_scene,
-                contexte,
-            )));
+        if !pause {
+            self.avancer_transition(contexte, dt as f32);
         }
 
         let action = {
             let session = self.session.as_mut().expect("session initialisée");
-
             if !pause && !self.transition.active() {
-                let entrees_jeu = vers_entrees(entrees);
-                let nombre_pas = self.pas_fixe.avancer(dt as f32);
-                for _ in 0..nombre_pas {
-                    session.monde.mettre_a_jour(DT, &entrees_jeu);
-                    session.scene.mettre_a_jour_animations(
-                        DT,
-                        session.monde.vitesse_horizontale_joueur(),
-                        session.monde.joueur_au_sol(),
-                        session.monde.orientation_joueur(),
-                    );
-                    let zones_actives = session.monde.pelouses_actives();
-                    session.scene.mettre_a_jour_pelouses(
-                        DT,
-                        session.monde.position_joueur(),
-                        &zones_actives,
-                    );
-                }
-
-                if entrees.interagir {
-                    session.monde.interagir();
-                }
+                avancer_simulation(&mut self.pas_fixe, session, entrees, dt as f32);
             }
-
-            let mut fin_evenement = false;
-            if !pause {
-                for evenement in session.monde.consommer_evenements() {
-                    match evenement {
-                        EvenementJeu::CaptureDemandee => self.transition.demarrer(),
-                        EvenementJeu::FinDemandee => fin_evenement = true,
-                        EvenementJeu::QueteAcceptee(_)
-                        | EvenementJeu::ObjetRamasse { .. }
-                        | EvenementJeu::QueteTerminee(_) => {}
-                    }
-                }
-            }
-
-            let etats_objets = session.monde.etat_objets();
-            let etats_interlocuteurs = session.monde.etats_interlocuteurs();
-            session.scene.synchroniser_objets(&etats_objets);
-            session
-                .scene
-                .synchroniser_interlocuteurs(&etats_interlocuteurs);
+            let fin_evenement = if pause {
+                false
+            } else {
+                traiter_evenements(&mut self.transition, session)
+            };
+            synchroniser_scene(session);
 
             presentation::afficher_partie(
                 contexte,
@@ -195,7 +150,27 @@ impl Jeu {
                 dt as f32,
             )
         };
+        self.appliquer_action_partie(action);
+    }
 
+    fn avancer_transition(&mut self, contexte: &mut ContexteGraphique, dt: f32) {
+        if !self.transition.mettre_a_jour(dt) {
+            return;
+        }
+        let ancienne_session = self
+            .session
+            .take()
+            .expect("session active pendant la transition");
+        let donnees_scene = SceneDonnees::charger_depuis(CHEMIN_PRAIRIE, &self.palette)
+            .expect("chargement de la prairie");
+        self.session = Some(Box::new(SessionPartie::changer_scene(
+            *ancienne_session,
+            donnees_scene,
+            contexte,
+        )));
+    }
+
+    fn appliquer_action_partie(&mut self, action: ActionPartie) {
         match action {
             ActionPartie::Aucune => {}
             ActionPartie::RevenirAuMenu => self.revenir_au_menu(),
@@ -223,6 +198,56 @@ impl Jeu {
     fn demander_sortie(&mut self) {
         self.quitter_demande = true;
     }
+}
+
+fn avancer_simulation(
+    pas_fixe: &mut PasFixe,
+    session: &mut SessionPartie,
+    entrees: &EntreesClavier,
+    dt: f32,
+) {
+    let entrees_jeu = vers_entrees(entrees);
+    let nombre_pas = pas_fixe.avancer(dt);
+    for _ in 0..nombre_pas {
+        session.monde.mettre_a_jour(DT, &entrees_jeu);
+        session.scene.mettre_a_jour_animations(
+            DT,
+            session.monde.vitesse_horizontale_joueur(),
+            session.monde.joueur_au_sol(),
+            session.monde.orientation_joueur(),
+        );
+        let zones_actives = session.monde.pelouses_actives();
+        session
+            .scene
+            .mettre_a_jour_pelouses(DT, session.monde.position_joueur(), &zones_actives);
+    }
+
+    if entrees.interagir {
+        session.monde.interagir();
+    }
+}
+
+fn traiter_evenements(transition: &mut Transition, session: &mut SessionPartie) -> bool {
+    let mut fin_evenement = false;
+    for evenement in session.monde.consommer_evenements() {
+        match evenement {
+            EvenementJeu::CaptureDemandee => transition.demarrer(),
+            EvenementJeu::FinDemandee => fin_evenement = true,
+            EvenementJeu::QueteAcceptee(_)
+            | EvenementJeu::ObjetRamasse { .. }
+            | EvenementJeu::QueteTerminee(_) => {}
+        }
+    }
+    fin_evenement
+}
+
+fn synchroniser_scene(session: &mut SessionPartie) {
+    let etats_objets = session.monde.etat_objets();
+    let etats_interlocuteurs = session.monde.etats_interlocuteurs();
+    session.scene.synchroniser_objets(&etats_objets);
+    session
+        .scene
+        .synchroniser_interlocuteurs(&etats_interlocuteurs);
 }
 
 fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
