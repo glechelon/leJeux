@@ -912,3 +912,16 @@ incrémentaux était l'édition de liens.
 - Validation visuelle complète par l'utilisateur. Checklist : 19 TU engine,
   71 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
   rendus offscreen, tous verts.
+
+## 2026-12-30 — Refacto C : GestionnaireJoueur
+
+- `Joueur` devient `GestionnaireJoueur` dans `simulation/joueur.rs`. Le
+  `KinematicCharacterController`, le corps, le collider, l’orientation, les
+  vitesses et le double-appui sont regroupés dans ce gestionnaire.
+- `Monde` conserve l’unique `PhysicsWorld` Rapier, les autres corps, les
+  capteurs et les façades `*_joueur` pour masquer la physique. Aucun second
+  monde physique ni wrapper supplémentaire n’est introduit.
+- Les tests de mouvement, collisions, téléportation et Cucumber restent
+  inchangés. Déplacement, orientation, caméra et dialogues validés visuellement
+  sans régression. Checklist : 19 TU engine, 71 TU game, 16 scénarios et 12
+  rendus offscreen, tous verts.

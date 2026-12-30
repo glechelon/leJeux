@@ -39,6 +39,8 @@ flowchart LR
 - `Monde` orchestre les interactions et expose `GestionnaireQuetes` et
   `GestionnaireInterlocuteurs` ; `Jeu` consomme `FileEvenements` pour les
   transitions et la fin de démo.
+- `GestionnaireJoueur` possède le contrôleur Rapier et l’état du joueur ;
+  `Monde` conserve l’unique `PhysicsWorld` et les façades de mouvement.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
