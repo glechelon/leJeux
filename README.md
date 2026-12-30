@@ -32,8 +32,8 @@ flowchart LR
   sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
   base** et **48 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
-- `Monde` délègue les quêtes à `GestionnaireQuetes` ; les transitions et la fin
-  de démo consomment `FileEvenements`.
+- `Monde` orchestre les interactions et expose `GestionnaireQuetes` en lecture ;
+  les transitions et la fin de démo consomment `FileEvenements`.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).

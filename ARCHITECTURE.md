@@ -55,9 +55,10 @@ Les définitions de quête et leurs répliques sont centralisées dans
 `assets/quêtes.ron`. `GestionnaireQuetes` charge ce fichier et expose les API
 d’acceptation, terminaison, collecte et progression. Il conserve les états entre
 les scenes et est réinitialisé à une nouvelle partie. `TypeQuete` distingue
-collecte et poursuite ; `Quete` porte l’état de chaque quête. `Monde` délègue ces
-opérations au gestionnaire et expose une `FileEvenements` (`VecDeque`) consommée
-par `main` pour les transitions et la fin de démo. `Scene` reçoit les
+collecte et poursuite ; `Quete` porte l’état de chaque quête. `Monde` orchestre
+les interactions et expose le gestionnaire en lecture, sans délégations passives.
+Une `FileEvenements` (`VecDeque`) est consommée par `main` pour les transitions
+et la fin de démo. `Scene` reçoit les
 identifiants des quêtes acceptées pour afficher ou masquer les indicateurs néon.
 La collecte avec `E` reste dans la simulation pure, sans collider.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs

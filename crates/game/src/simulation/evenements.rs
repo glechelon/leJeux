@@ -19,7 +19,7 @@ impl FileEvenements {
         self.evenements.push_back(evenement);
     }
 
-    pub fn vider(&mut self) -> Vec<EvenementJeu> {
+    pub fn consommer(&mut self) -> Vec<EvenementJeu> {
         self.evenements.drain(..).collect()
     }
 
@@ -39,7 +39,7 @@ mod tests {
         file.pousser(EvenementJeu::CaptureDemandee);
 
         assert_eq!(
-            file.vider(),
+            file.consommer(),
             vec![
                 EvenementJeu::QueteAcceptee("assistant".to_owned()),
                 EvenementJeu::CaptureDemandee,

@@ -355,7 +355,10 @@ fn replique_s_affiche(monde_jeu: &mut MondeJeu, attendue: String) {
 #[then("la quête de l'assistant est acceptée")]
 fn quete_de_lassistant_acceptee(monde_jeu: &mut MondeJeu) {
     assert!(
-        monde_jeu.monde().quete_acceptee("assistant_autonome"),
+        monde_jeu
+            .monde()
+            .gestionnaire_quetes()
+            .quete_acceptee("assistant_autonome"),
         "la quête de l'assistant devrait être acceptée"
     );
 }
@@ -365,8 +368,9 @@ fn dix_composants_sont_ramasses(monde_jeu: &mut MondeJeu) {
     assert_eq!(
         monde_jeu
             .monde()
-            .nombre_objets_ramasses("assistant_autonome"),
-        10
+            .gestionnaire_quetes()
+            .progression("assistant_autonome"),
+        Some((10, 10))
     );
 }
 
@@ -381,7 +385,10 @@ fn ecran_de_fin_est_affiche(monde_jeu: &mut MondeJeu) {
 #[then("la quête du rebelle est acceptée")]
 fn quete_du_rebelle_acceptee(monde_jeu: &mut MondeJeu) {
     assert!(
-        monde_jeu.monde().quete_acceptee("poursuite_rebelle"),
+        monde_jeu
+            .monde()
+            .gestionnaire_quetes()
+            .quete_acceptee("poursuite_rebelle"),
         "la quête devrait être acceptée"
     );
 }

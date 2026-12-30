@@ -91,7 +91,7 @@ fn main() {
             if transition.mettre_a_jour(dt as f32) {
                 let quetes = monde
                     .take()
-                    .map(Monde::into_gestionnaire)
+                    .map(Monde::into_gestionnaire_quetes)
                     .expect("gestionnaire de quêtes lors du changement de scene");
                 donnees_scene = SceneDonnees::charger_depuis(
                     game::simulation::schema::CHEMIN_PRAIRIE,
@@ -126,7 +126,7 @@ fn main() {
                 }
             }
             let mut fin_evenement = false;
-            for evenement in monde.vider_evenements() {
+            for evenement in monde.consommer_evenements() {
                 match evenement {
                     EvenementJeu::CaptureDemandee => transition.demarrer(),
                     EvenementJeu::FinDemandee => fin_evenement = true,
@@ -164,11 +164,11 @@ fn main() {
                 && invite.is_none()
                 && replique.is_none()
                 && monde.objet_a_portee();
-            let progression = monde.progression_quete_active();
+            let progression = monde.gestionnaire_quetes().progression_active();
             let capture = monde.capture_demandee();
             let opacite = transition.opacite();
             let mut retour_menu_demande = false;
-            let quetes_acceptees = monde.ids_quetes_acceptees();
+            let quetes_acceptees = monde.gestionnaire_quetes().ids_quetes_acceptees();
 
             contexte.rendre(
                 camera,
