@@ -377,13 +377,18 @@ et cohérente avec la capture existante.
 **Critère :** les deux interfaces sont utilisables, les indicateurs suivent
 l'état des quêtes et les récompenses sont créditées dans la bonne monnaie.
 
-### M4b7 — Menu et sortie ⬜
+### M4b7 — Menu et sortie ✅ *(terminé 2026-12-30)*
 - Ajouter un bouton **Quitter** dans le menu principal.
 - Remplacer la fermeture directe du jeu par `Échap` en jeu par un menu en
   overlay proposant **Revenir au menu** et **Quitter**.
 **Critère :** le menu principal permet de quitter proprement, `Échap` ouvre
 l'overlay en jeu, et les deux actions de l'overlay sont utilisables et validées
 visuellement. Le retour au menu ne conserve aucun état résiduel de la partie.
+**Vérifié en conditions réelles :** boutons du menu, overlay et reprise avec
+`Échap`, retour au menu et sorties validés visuellement. `Échap` n'a aucun effet
+dans le menu principal ; la croix conserve la sortie directe. Checklist : 19 TU
+engine, 71 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
+rendus offscreen, tous verts.
 
 ## M5 — Chat IA cyberpunk ⬜
 - **Étape 1 — chat** : touche `C`, avec des menus déroulants pour analyser une

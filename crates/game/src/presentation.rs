@@ -11,6 +11,20 @@ use crate::transition::Transition;
 const COULEUR_PNJ_UI: egui::Color32 = egui::Color32::from_rgb(0x4d, 0xc8, 0xd8);
 const COULEUR_REBELLE_UI: egui::Color32 = egui::Color32::from_rgb(0xe8, 0x8a, 0x5a);
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActionMenu {
+    Aucune,
+    Jouer,
+    Quitter,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActionPartie {
+    Aucune,
+    RevenirAuMenu,
+    Quitter,
+}
+
 struct VuePartie {
     invite: Option<String>,
     objet_a_portee: bool,
@@ -19,6 +33,7 @@ struct VuePartie {
     replique: Option<String>,
     capture: bool,
     fin: bool,
+    pause: bool,
     opacite: f32,
 }
 
@@ -40,19 +55,19 @@ pub fn afficher_menu(
     camera: &mut CameraOrbitale,
     menu: &mut Menu,
     dt: f32,
-) -> bool {
+) -> ActionMenu {
     menu.mettre_a_jour(dt);
     camera.definir_cible(menu.cible());
     let maillages = menu.maillages();
-    let mut jouer_demande = false;
+    let mut action = ActionMenu::Aucune;
     contexte.presenter(
         camera,
         &maillages,
         Some(|ctx: &egui::Context| {
-            afficher_ecran_menu(ctx, &mut jouer_demande);
+            action = afficher_ecran_menu(ctx);
         }),
     );
-    jouer_demande
+    action
 }
 
 pub fn afficher_partie(
@@ -61,14 +76,15 @@ pub fn afficher_partie(
     session: &SessionPartie,
     transition: &Transition,
     fin_evenement: bool,
+    pause: bool,
     dt: f32,
-) -> bool {
+) -> ActionPartie {
     let monde = &session.monde;
     camera.definir_cible(monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75));
     camera.suivre_azimut(monde.orientation_joueur() + std::f32::consts::PI, dt);
     definir_bornes_camera(camera, &session.donnees);
 
-    let (nom_interactif, replique, nom_courant) = if transition.active() {
+    let (nom_interactif, replique, nom_courant) = if transition.active() || pause {
         (None, None, None)
     } else {
         (
@@ -78,20 +94,21 @@ pub fn afficher_partie(
         )
     };
     let fin = monde.fin_demandee() || fin_evenement;
-    let invite = if fin {
+    let invite = if fin || pause {
         None
     } else {
         nom_interactif.filter(|_| replique.is_none())
     };
     let objet_a_portee = !transition.active()
         && !fin
+        && !pause
         && invite.is_none()
         && replique.is_none()
         && monde.objet_a_portee();
     let progression = monde.gestionnaire_quetes().progression_active();
     let capture = monde.capture_demandee();
     let opacite = transition.opacite();
-    let mut retour_menu_demande = false;
+    let mut action = ActionPartie::Aucune;
     let quetes_acceptees = monde.gestionnaire_quetes().ids_quetes_acceptees();
     let maillages = session
         .scene
@@ -104,6 +121,7 @@ pub fn afficher_partie(
         replique,
         capture,
         fin,
+        pause,
         opacite,
     };
 
@@ -111,10 +129,10 @@ pub fn afficher_partie(
         camera,
         &maillages,
         Some(|ctx: &egui::Context| {
-            afficher_interface_partie(ctx, &vue, &mut retour_menu_demande);
+            afficher_interface_partie(ctx, &vue, &mut action);
         }),
     );
-    retour_menu_demande
+    action
 }
 
 fn definir_bornes_camera(camera: &mut CameraOrbitale, donnees: &SceneDonnees) {
@@ -138,17 +156,20 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     }
 }
 
-fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, retour_menu_demande: &mut bool) {
+fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, action: &mut ActionPartie) {
     afficher_invites(ctx, vue);
     afficher_dialogue(ctx, vue.nom_courant.as_deref(), vue.replique.as_deref());
     if vue.capture {
         afficher_capture(ctx);
     }
     if vue.fin {
-        afficher_fin(ctx, retour_menu_demande);
+        afficher_fin(ctx, action);
     }
     if vue.opacite > 0.0 {
         afficher_fondu(ctx, vue.opacite);
+    }
+    if vue.pause {
+        afficher_pause(ctx, action);
     }
 }
 
@@ -216,7 +237,8 @@ fn afficher_dialogue(ctx: &egui::Context, nom: Option<&str>, texte: Option<&str>
         });
 }
 
-fn afficher_ecran_menu(ctx: &egui::Context, jouer_demande: &mut bool) {
+fn afficher_ecran_menu(ctx: &egui::Context) -> ActionMenu {
+    let mut action = ActionMenu::Aucune;
     egui::Area::new(egui::Id::new("menu_principal"))
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
@@ -233,29 +255,37 @@ fn afficher_ecran_menu(ctx: &egui::Context, jouer_demande: &mut bool) {
                         .size(16.0),
                 );
                 ui.add_space(18.0);
-                let bouton = ui.add_sized(
-                    [190.0, 52.0],
-                    egui::Button::new(
-                        egui::RichText::new("Jouer")
-                            .color(egui::Color32::WHITE)
-                            .strong()
-                            .size(24.0),
-                    )
-                    .fill(egui::Color32::from_rgb(0x24, 0x65, 0x46))
-                    .stroke(egui::Stroke::new(
-                        2.0_f32,
-                        egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
-                    ))
-                    .corner_radius(10.0),
-                );
-                if bouton.clicked() {
-                    *jouer_demande = true;
+                if bouton_menu(ui, "Jouer").clicked() {
+                    action = ActionMenu::Jouer;
+                }
+                ui.add_space(12.0);
+                if bouton_menu(ui, "Quitter").clicked() {
+                    action = ActionMenu::Quitter;
                 }
             });
         });
+    action
 }
 
-fn afficher_fin(ctx: &egui::Context, retour_menu: &mut bool) {
+fn bouton_menu(ui: &mut egui::Ui, texte: &str) -> egui::Response {
+    ui.add_sized(
+        [190.0, 52.0],
+        egui::Button::new(
+            egui::RichText::new(texte)
+                .color(egui::Color32::WHITE)
+                .strong()
+                .size(24.0),
+        )
+        .fill(egui::Color32::from_rgb(0x24, 0x65, 0x46))
+        .stroke(egui::Stroke::new(
+            2.0_f32,
+            egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+        ))
+        .corner_radius(10.0),
+    )
+}
+
+fn afficher_fin(ctx: &egui::Context, action: &mut ActionPartie) {
     egui::Area::new(egui::Id::new("fin_demande"))
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
@@ -281,8 +311,42 @@ fn afficher_fin(ctx: &egui::Context, retour_menu: &mut bool) {
                     );
                     ui.add_space(12.0);
                     if ui.button("Retour au menu").clicked() {
-                        *retour_menu = true;
+                        *action = ActionPartie::RevenirAuMenu;
                     }
+                });
+        });
+}
+
+fn afficher_pause(ctx: &egui::Context, action: &mut ActionPartie) {
+    egui::Area::new(egui::Id::new("menu_pause"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(egui::Color32::from_black_alpha(220))
+                .stroke(egui::Stroke::new(
+                    2.0_f32,
+                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                ))
+                .corner_radius(10.0)
+                .inner_margin(24.0)
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new("Pause")
+                            .color(egui::Color32::WHITE)
+                            .strong()
+                            .size(32.0),
+                    );
+                    ui.add_space(12.0);
+                    if ui.button("Revenir au menu").clicked() {
+                        *action = ActionPartie::RevenirAuMenu;
+                    }
+                    ui.add_space(8.0);
+                    if ui.button("Quitter").clicked() {
+                        *action = ActionPartie::Quitter;
+                    }
+                    ui.add_space(8.0);
+                    ui.label("Échap : reprendre");
                 });
         });
 }

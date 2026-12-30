@@ -35,7 +35,8 @@ après M4b4 ; ils ne sont pas présents dans la démo actuelle.
 | Entrée | Comportement | État |
 |---|---|---|
 | `E` | Parler à un interlocuteur à portée, faire avancer le dialogue ou ramasser un composant à proximité. | ✅ |
-| `Échap` | Fermer l'application. | ✅ |
+| `Échap` en partie | Ouvrir ou fermer l'overlay **Pause**. | ✅ M4b7 |
+| `Échap` dans le menu | Aucun effet. | ✅ M4b7 |
 | `F3` | Afficher ou masquer le compteur FPS. | ✅ |
 
 ### Commandes à venir
@@ -52,7 +53,9 @@ après M4b4 ; ils ne sont pas présents dans la démo actuelle.
 ### Menu initial — ✅
 
 Un diorama 3D animé dans une bulle présente le jeu. Le bouton **Jouer** lance la
-ruelle cyberpunk et le personnage contrôlable.
+ruelle cyberpunk et le personnage contrôlable ; **Quitter** ferme l'application.
+`Échap` n'a aucun effet dans ce menu. En partie, il ouvre un overlay **Pause**
+avec **Revenir au menu** et **Quitter**, et le referme pour reprendre.
 
 ### Ruelle cyberpunk — ✅
 

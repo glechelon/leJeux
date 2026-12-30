@@ -894,3 +894,21 @@ incrémentaux était l'édition de liens.
   PNJ de la prairie reste identique. Checklist finale : 18 TU engine, 68 TU
   game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12 rendus
   offscreen, tous verts.
+
+## 2026-12-30 — M4b7 : menu, pause et demandes de sortie
+
+- `engine::application` ne ferme plus la fenêtre sur `Échap`. La touche devient
+  un front unitaire transmis au jeu, y compris si egui consomme l'événement.
+  La croix de fenêtre conserve la sortie directe.
+- La callback de rendu renvoie `ActionApplication::{Continuer, Quitter}` afin
+  que les boutons du menu et de l'overlay demandent une sortie sans rendre
+  `engine` dépendant du jeu.
+- `Jeu` sépare l'état pur `ModeJeu` des ressources GPU `Menu` et
+  `SessionPartie`. En partie, `Échap` bascule la pause et réinitialise le pas
+  fixe pour éviter un rattrapage après la reprise. Dans le menu principal,
+  `Échap` n'a aucun effet.
+- L'overlay propose **Revenir au menu** et **Quitter**. Le retour au menu
+  détruit la session et recharge une partie fraîche au prochain **Jouer**.
+- Validation visuelle complète par l'utilisateur. Checklist : 19 TU engine,
+  71 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
+  rendus offscreen, tous verts.
