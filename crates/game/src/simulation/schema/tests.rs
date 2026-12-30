@@ -3,10 +3,15 @@
 use super::*;
 use crate::palette::Palette;
 use crate::simulation::gestions::{GestionnaireQuetes, QuetesDonnees, TypeQuete};
+use crate::simulation::interlocuteurs::GestionnaireInterlocuteurs;
 
 fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
     let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
     SceneDonnees::analyser(texte, &palette)
+}
+
+fn interlocuteurs_embarques() -> GestionnaireInterlocuteurs {
+    GestionnaireInterlocuteurs::embarquees().expect("interlocuteurs embarqués")
 }
 
 #[test]
@@ -18,6 +23,11 @@ fn les_scenes_reelles_chargent_les_definitions() {
     let definitions = GestionnaireQuetes::charger().expect("RON des quêtes réelle");
     assert!(definitions.definition("poursuite_rebelle").is_some());
     assert!(definitions.definition("assistant_autonome").is_some());
+    let interlocuteurs =
+        GestionnaireInterlocuteurs::charger().expect("RON des interlocuteurs réelle");
+    assert!(interlocuteurs.definition("pnj_ruelle").is_some());
+    assert!(interlocuteurs.definition("pnj_prairie").is_some());
+    assert!(interlocuteurs.definition("rebelle_ruelle").is_some());
 }
 
 #[test]
@@ -26,7 +36,10 @@ fn la_scene_embarquee_est_valide() {
     assert!(scene.boites.len() >= 8, "ruelle peuplée");
     assert!(!scene.modeles.is_empty(), "au moins un modèle glTF placé");
     assert!(
-        scene.interlocuteurs.iter().any(|i| i.nom == "Rebelle"),
+        scene
+            .interlocuteurs
+            .iter()
+            .any(|i| i.id == "rebelle_ruelle"),
         "le rebelle du scénario est placé"
     );
 }
@@ -88,26 +101,29 @@ fn la_ruelle_texturee_a_ses_limites_invisibles() {
 #[test]
 fn la_sequence_du_rebelle_est_declaree() {
     let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
-    let rebelle = scene
+    assert!(scene
         .interlocuteurs
         .iter()
-        .find(|i| i.nom == "Rebelle")
+        .any(|placement| placement.id == "rebelle_ruelle"));
+    let rebelle = interlocuteurs_embarques();
+    let definition = rebelle
+        .definition("rebelle_ruelle")
         .expect("rebelle présent");
     assert_eq!(
-        rebelle.etapes.len(),
+        definition.etapes.len(),
         2,
         "deux étapes après le dialogue initial"
     );
     assert!(
-        !rebelle.etapes[0].capture,
+        !definition.etapes[0].capture,
         "la première étape ne capture pas"
     );
     assert!(
-        rebelle.etapes[1].capture,
+        definition.etapes[1].capture,
         "la dernière étape capture le joueur"
     );
     assert!(
-        rebelle.etapes.iter().all(|e| !e.repliques.is_empty()),
+        definition.etapes.iter().all(|e| !e.repliques.is_empty()),
         "chaque étape a ses répliques"
     );
 }
@@ -118,17 +134,19 @@ fn la_quete_et_son_indicateur_sont_declares() {
     let pnj = scene
         .interlocuteurs
         .iter()
-        .find(|i| i.nom == "PNJ")
+        .find(|placement| placement.id == "pnj_ruelle")
         .expect("PNJ présent");
-    assert_eq!(pnj.quetes, ["poursuite_rebelle"]);
+    let definitions = interlocuteurs_embarques();
+    let definition_pnj = definitions
+        .definition("pnj_ruelle")
+        .expect("définition PNJ");
+    assert_eq!(definition_pnj.quetes, ["poursuite_rebelle"]);
     let indicateur = pnj.indicateur_quete.as_ref().expect("indicateur PNJ");
     assert!(indicateur.taille > 0.0);
     assert!(indicateur.decalage.y > 1.2);
 
-    let rebelle = scene
-        .interlocuteurs
-        .iter()
-        .find(|i| i.nom == "Rebelle")
+    let rebelle = definitions
+        .definition("rebelle_ruelle")
         .expect("rebelle présent");
     assert_eq!(rebelle.requiert_quete.as_deref(), Some("poursuite_rebelle"));
     assert_eq!(rebelle.repliques_verrouillees, ["Parle d'abord au PNJ."]);
@@ -194,7 +212,12 @@ fn la_prairie_est_enrichie_et_bornee() {
         "le PNJ de la prairie est présent"
     );
     let pnj = &scene.interlocuteurs[0];
-    assert_eq!(pnj.quetes, ["assistant_autonome"]);
+    assert_eq!(pnj.id, "pnj_prairie");
+    let interlocuteurs = interlocuteurs_embarques();
+    let definition_pnj = interlocuteurs
+        .definition("pnj_prairie")
+        .expect("définition du PNJ de prairie");
+    assert_eq!(definition_pnj.quetes, ["assistant_autonome"]);
     let definitions = QuetesDonnees::embarquees().expect("RON des quêtes");
     let quete = definitions
         .quetes

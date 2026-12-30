@@ -202,7 +202,7 @@ fn le_rebelle_est_detecte_a_portee_et_pas_ailleurs() {
     let position_rebelle = scene
         .interlocuteurs
         .iter()
-        .find(|i| i.nom == "Rebelle")
+        .find(|i| i.id == "rebelle_ruelle")
         .expect("rebelle placé")
         .position;
     let mut monde = Monde::nouveau(&scene);
@@ -231,7 +231,7 @@ fn le_rebelle_bloque_le_passage() {
     let position_rebelle = scene
         .interlocuteurs
         .iter()
-        .find(|i| i.nom == "Rebelle")
+        .find(|i| i.id == "rebelle_ruelle")
         .expect("rebelle placé")
         .position;
     let mut monde = Monde::nouveau(&scene);

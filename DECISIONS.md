@@ -866,3 +866,31 @@ incrémentaux était l'édition de liens.
 - Validation visuelle du parcours complet et d'une nouvelle partie. Checklist :
   18 TU engine, 65 TU game (1 benchmark ignoré), 16 scénarios Cucumber
   (74 steps) et 12 rendus offscreen, tous verts.
+
+## 2026-12-30 — Refacto B : GestionnaireInterlocuteurs
+
+- `assets/interlocuteurs.ron` centralise les définitions stables des PNJ et du
+  rebelle : identifiants, nom affiché, modèle, répliques, quêtes et étapes.
+  Les IDs `pnj_ruelle`, `pnj_prairie` et `rebelle_ruelle` distinguent les deux
+  PNJ qui partagent le nom affiché `PNJ`.
+- Les scenes ne déclarent que les placements par identifiant, leur transformation
+  initiale et leur indicateur. `Scene` résout les définitions pour charger les
+  modèles et construire les animations.
+- `GestionnaireInterlocuteurs` possède les instances, les étapes et les dialogues.
+  `Monde` conserve le joueur, Rapier, les objets et les quêtes, puis synchronise
+  les colliders à partir des déplacements retournés par le gestionnaire.
+- `SessionPartie` transmet les deux gestionnaires lors du changement de scene :
+  les définitions sont réutilisées et les placements sont réinitialisés pour la
+  nouvelle scene. Le placeholder du modèle du PNJ de la prairie est inchangé.
+- Aucun bus réactif ou nouvelle dépendance. Checklist après implémentation :
+  18 TU engine, 68 TU game (1 benchmark ignoré), 16 scénarios Cucumber
+  (74 steps) et 12 rendus offscreen, tous verts. La validation visuelle reste
+  le critère de clôture du jalon.
+
+## 2026-12-30 — Refacto B : validation visuelle
+
+- Les dialogues, les déplacements du rebelle, la capture et la quête de la
+  prairie ont été validés visuellement par l'utilisateur. Le placeholder du
+  PNJ de la prairie reste identique. Checklist finale : 18 TU engine, 68 TU
+  game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12 rendus
+  offscreen, tous verts.

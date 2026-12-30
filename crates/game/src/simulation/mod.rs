@@ -1,5 +1,6 @@
 pub mod evenements;
 pub mod gestions;
+pub mod interlocuteurs;
 pub mod joueur;
 pub mod quete;
 pub mod schema;
@@ -11,7 +12,8 @@ pub const DEMI_HAUTEUR_PERSONNAGE: f32 = HAUTEUR_PERSONNAGE / 2.0;
 pub const RAYON_PERSONNAGE: f32 = 0.3;
 pub const ORIENTATION_INITIALE_JOUEUR: f32 = std::f32::consts::PI;
 
-pub use monde::{Entrees, Interlocuteur, Monde, GRAVITE, PORTEE_INTERACTION};
+pub use interlocuteurs::{Interlocuteur, PORTEE_INTERACTION};
+pub use monde::{Entrees, Monde, GRAVITE};
 
 #[cfg(test)]
 mod tests;

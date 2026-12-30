@@ -10,6 +10,7 @@ use anyhow::Context;
 use glam::{Mat4, Vec3};
 
 use crate::animation::{AnglesPieces, AnimationPersonnage};
+use crate::simulation::interlocuteurs::GestionnaireInterlocuteurs;
 use crate::simulation::schema::{SceneDonnees, VentScene};
 use crate::simulation::{DEMI_HAUTEUR_PERSONNAGE, ORIENTATION_INITIALE_JOUEUR};
 use engine::graphique::{
@@ -60,6 +61,7 @@ pub struct Scene {
 impl Scene {
     pub fn construire(
         scene: &SceneDonnees,
+        interlocuteurs: &GestionnaireInterlocuteurs,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         dispositions: &Dispositions,
@@ -197,57 +199,67 @@ impl Scene {
             modeles.push((gltf, modele.position, modele.rotation_y));
         }
 
-        let interlocuteurs = scene
-            .interlocuteurs
-            .iter()
-            .filter_map(|i| i.modele.as_ref().map(|chemin| (i, chemin)))
-            .map(|(i, chemin)| {
-                ModeleGltf::charger(&chemin_asset(chemin), device, queue, dispositions).map(
-                    |modele| {
-                        let monde = Mat4::from_translation(i.position)
-                            * Mat4::from_rotation_y(i.rotation_y);
-                        (modele, monde)
-                    },
-                )
-            })
-            .collect::<anyhow::Result<Vec<_>>>()?;
+        let mut interlocuteurs_visuels = Vec::new();
+        for placement in &scene.interlocuteurs {
+            let definition = interlocuteurs.definition(&placement.id).ok_or_else(|| {
+                anyhow::anyhow!("interlocuteur inconnu dans la scène: {}", placement.id)
+            })?;
+            let Some(chemin) = definition.modele.as_ref() else {
+                continue;
+            };
+            let modele = ModeleGltf::charger(&chemin_asset(chemin), device, queue, dispositions)
+                .with_context(|| format!("chargement du modèle {}", chemin))?;
+            let monde = Mat4::from_translation(placement.position)
+                * Mat4::from_rotation_y(placement.rotation_y);
+            interlocuteurs_visuels.push((modele, monde));
+        }
 
         let animation_joueur = AnimationPersonnage::nouvelle(ORIENTATION_INITIALE_JOUEUR);
         let animations_interlocuteurs = scene
             .interlocuteurs
             .iter()
-            .filter(|i| i.modele.is_some())
-            .map(|i| AnimationPersonnage::nouvelle(i.rotation_y))
+            .filter(|placement| {
+                interlocuteurs
+                    .definition(&placement.id)
+                    .is_some_and(|definition| definition.modele.is_some())
+            })
+            .map(|placement| AnimationPersonnage::nouvelle(placement.rotation_y))
             .collect();
 
-        let indicateurs_quete = scene
-            .interlocuteurs
-            .iter()
-            .filter(|i| i.modele.is_some())
-            .enumerate()
-            .filter_map(|(index, i)| {
-                let indicateur = i.indicateur_quete.as_ref()?;
-                let quete = i.quetes.first()?;
-                let couleur = [
-                    indicateur.couleur[0],
-                    indicateur.couleur[1],
-                    indicateur.couleur[2],
-                    1.0,
-                ];
-                let (sommets, indices) =
-                    geometrie::geometrie_exclamation(indicateur.taille, couleur);
-                let maillage =
-                    Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
-                maillage.definir_emission(queue, true);
-                maillage.definir_contour(queue, false);
-                Some(IndicateurQueteVisuel {
-                    quete: quete.clone(),
-                    interlocuteur: index,
-                    maillage,
-                    decalage: indicateur.decalage,
-                })
-            })
-            .collect();
+        let mut indicateurs_quete = Vec::new();
+        let mut index_visible = 0;
+        for placement in &scene.interlocuteurs {
+            let definition = interlocuteurs.definition(&placement.id).ok_or_else(|| {
+                anyhow::anyhow!("interlocuteur inconnu dans la scène: {}", placement.id)
+            })?;
+            if definition.modele.is_none() {
+                continue;
+            }
+            let index = index_visible;
+            index_visible += 1;
+            let Some(indicateur) = placement.indicateur_quete.as_ref() else {
+                continue;
+            };
+            let Some(quete) = definition.quetes.first() else {
+                continue;
+            };
+            let couleur = [
+                indicateur.couleur[0],
+                indicateur.couleur[1],
+                indicateur.couleur[2],
+                1.0,
+            ];
+            let (sommets, indices) = geometrie::geometrie_exclamation(indicateur.taille, couleur);
+            let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+            maillage.definir_emission(queue, true);
+            maillage.definir_contour(queue, false);
+            indicateurs_quete.push(IndicateurQueteVisuel {
+                quete: quete.clone(),
+                interlocuteur: index,
+                maillage,
+                decalage: indicateur.decalage,
+            });
+        }
 
         Ok(Self {
             joueur,
@@ -260,7 +272,7 @@ impl Scene {
             temps_vent: 0.0,
             devantures,
             modeles,
-            interlocuteurs,
+            interlocuteurs: interlocuteurs_visuels,
             indicateurs_quete,
             ambiance,
             animation_joueur,

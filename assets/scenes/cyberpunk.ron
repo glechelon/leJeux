@@ -73,55 +73,21 @@ Scene(
         ),
     ],
     interlocuteurs: [
-        Interlocuteur(
-            nom: "PNJ",
+        PlacementInterlocuteur(
+            id: "pnj_ruelle",
             position: (3.0, 0.0, -1.0),
             rotation_y_degres: -30.0,
-            modele: Some("modeles/pnj_cyberpunk.glb"),
-            quetes: ["poursuite_rebelle"],
             indicateur_quete: Some(IndicateurQuete(
                 decalage: (0.0, 1.55, 0.0),
                 taille: 0.22,
                 couleur: "indicateur_quete_neon",
             )),
-            repliques: [
-                "Bienvenue dans la ruelle, nouveau.",
-                "Les néons s'éteignent à l'aube.",
-            ],
         ),
-        Interlocuteur(
-            nom: "Rebelle",
+        PlacementInterlocuteur(
+            id: "rebelle_ruelle",
             position: (-1.2, 0.0, -3.5),
             rotation_y_degres: 15.0,
-            modele: Some("modeles/rebelle.glb"),
-            requiert_quete: Some("poursuite_rebelle"),
-            repliques_verrouillees: [
-                "Parle d'abord au PNJ.",
-            ],
-            repliques: [
-                "Tu veux du travail ? Reste à ma portée.",
-                "Les patrouilles des néons font le tour au sud.",
-                "Ne dis rien à personne. Compris ?",
-            ],
-            etapes: [
-                EtapeInterlocuteur(
-                    position: (2.5, 0.0, -6.5),
-                    rotation_y_degres: -45.0,
-                    repliques: [
-                        "Tu me suis ? Bien, ça fait deux.",
-                        "Les néons ne verront rien.",
-                    ],
-                ),
-                EtapeInterlocuteur(
-                    position: (-2.5, 0.0, 5.5),
-                    rotation_y_degres: 120.0,
-                    repliques: [
-                        "C'est fini, tu ne sors plus d'ici.",
-                        "Tu es capturé !",
-                    ],
-                    capture: true,
-                ),
-            ],
+            indicateur_quete: None,
         ),
     ],
 )

@@ -1,0 +1,62 @@
+Interlocuteurs(
+    interlocuteurs: [
+        InterlocuteurDefinition(
+            id: "pnj_ruelle",
+            nom: "PNJ",
+            modele: Some("modeles/pnj_cyberpunk.glb"),
+            repliques: [
+                "Bienvenue dans la ruelle, nouveau.",
+                "Les néons s'éteignent à l'aube.",
+            ],
+            repliques_verrouillees: [],
+            etapes: [],
+            quetes: ["poursuite_rebelle"],
+            requiert_quete: None,
+        ),
+        InterlocuteurDefinition(
+            id: "rebelle_ruelle",
+            nom: "Rebelle",
+            modele: Some("modeles/rebelle.glb"),
+            repliques: [
+                "Tu veux du travail ? Reste à ma portée.",
+                "Les patrouilles des néons font le tour au sud.",
+                "Ne dis rien à personne. Compris ?",
+            ],
+            repliques_verrouillees: [
+                "Parle d'abord au PNJ.",
+            ],
+            etapes: [
+                EtapeInterlocuteur(
+                    position: (2.5, 0.0, -6.5),
+                    rotation_y_degres: -45.0,
+                    repliques: [
+                        "Tu me suis ? Bien, ça fait deux.",
+                        "Les néons ne verront rien.",
+                    ],
+                    capture: false,
+                ),
+                EtapeInterlocuteur(
+                    position: (-2.5, 0.0, 5.5),
+                    rotation_y_degres: 120.0,
+                    repliques: [
+                        "C'est fini, tu ne sors plus d'ici.",
+                        "Tu es capturé !",
+                    ],
+                    capture: true,
+                ),
+            ],
+            quetes: [],
+            requiert_quete: Some("poursuite_rebelle"),
+        ),
+        InterlocuteurDefinition(
+            id: "pnj_prairie",
+            nom: "PNJ",
+            modele: Some("modeles/pnj_cyberpunk.glb"),
+            repliques: [],
+            repliques_verrouillees: [],
+            etapes: [],
+            quetes: ["assistant_autonome"],
+            requiert_quete: None,
+        ),
+    ],
+)

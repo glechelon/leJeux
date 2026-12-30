@@ -5,53 +5,19 @@ use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 use super::evenements::{EvenementJeu, FileEvenements};
-use super::gestions::{GestionnaireQuetes, TypeQuete};
+use super::gestions::GestionnaireQuetes;
+use super::interlocuteurs::{
+    DeplacementInterlocuteur, GestionnaireInterlocuteurs, ResultatInteraction,
+};
 use super::joueur;
 use super::schema;
 use super::DEMI_HAUTEUR_PERSONNAGE;
 
 pub const GRAVITE: f32 = 20.0;
-pub const PORTEE_INTERACTION: f32 = 2.0;
-
-pub struct EtapeInterlocuteur {
-    pub position: Vec3,
-    pub rotation_y: f32,
-    pub repliques: Vec<String>,
-    pub capture: bool,
-}
-
-pub struct Interlocuteur {
-    pub nom: String,
-    pub position: Vec3,
-    pub rotation_y: f32,
-    pub repliques: Vec<String>,
-    pub repliques_verrouillees: Vec<String>,
-    pub etapes: Vec<EtapeInterlocuteur>,
-    pub quetes: Vec<String>,
-    pub requiert_quete: Option<String>,
-    pub etape_courante: Option<usize>,
-    a_modele: bool,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ModeDialogue {
-    Normal,
-    QueteEnCours,
-    QueteAValider,
-    QueteTerminee,
-}
 
 struct Objet {
     position: Vec3,
     quete: String,
-}
-
-struct Dialogue {
-    interlocuteur: usize,
-    index: usize,
-    etape: Option<usize>,
-    mode: ModeDialogue,
-    repliques: Vec<String>,
 }
 
 struct EtatPelouse {
@@ -71,13 +37,12 @@ pub struct Monde {
     physique: MondePhysique,
     controleur: KinematicCharacterController,
     joueur: joueur::Joueur,
-    interlocuteurs: Vec<Interlocuteur>,
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     pelouses: Vec<EtatPelouse>,
     gestionnaire_quetes: GestionnaireQuetes,
+    gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
     file_evenements: FileEvenements,
     objets: Vec<Objet>,
-    dialogue: Option<Dialogue>,
     capture_demandee: bool,
     fin_demandee: bool,
 }
@@ -86,13 +51,28 @@ impl Monde {
     pub fn nouveau(scene: &schema::SceneDonnees) -> Self {
         let gestionnaire_quetes =
             GestionnaireQuetes::embarquees().expect("RON des quêtes embarquées");
-        Self::nouveau_avec_gestionnaire(scene, gestionnaire_quetes)
+        let gestionnaire_interlocuteurs =
+            GestionnaireInterlocuteurs::embarquees().expect("RON des interlocuteurs embarqués");
+        Self::nouveau_avec_gestionnaires(scene, gestionnaire_quetes, gestionnaire_interlocuteurs)
     }
 
     pub fn nouveau_avec_gestionnaire(
         scene: &schema::SceneDonnees,
         gestionnaire_quetes: GestionnaireQuetes,
     ) -> Self {
+        let gestionnaire_interlocuteurs =
+            GestionnaireInterlocuteurs::embarquees().expect("RON des interlocuteurs embarqués");
+        Self::nouveau_avec_gestionnaires(scene, gestionnaire_quetes, gestionnaire_interlocuteurs)
+    }
+
+    pub fn nouveau_avec_gestionnaires(
+        scene: &schema::SceneDonnees,
+        gestionnaire_quetes: GestionnaireQuetes,
+        mut gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
+    ) -> Self {
+        gestionnaire_interlocuteurs
+            .installer_scene(&scene.interlocuteurs)
+            .expect("placements d'interlocuteurs valides");
         let mut physique = MondePhysique::new();
 
         let corps_interlocuteurs = schema::installer_scene(scene, &mut physique);
@@ -100,31 +80,6 @@ impl Monde {
         let joueur =
             joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
 
-        let interlocuteurs = scene
-            .interlocuteurs
-            .iter()
-            .map(|i| Interlocuteur {
-                nom: i.nom.clone(),
-                position: i.position,
-                rotation_y: i.rotation_y,
-                repliques: i.repliques.clone(),
-                repliques_verrouillees: i.repliques_verrouillees.clone(),
-                quetes: i.quetes.clone(),
-                requiert_quete: i.requiert_quete.clone(),
-                etapes: i
-                    .etapes
-                    .iter()
-                    .map(|e| EtapeInterlocuteur {
-                        position: e.position,
-                        rotation_y: e.rotation_y,
-                        repliques: e.repliques.clone(),
-                        capture: e.capture,
-                    })
-                    .collect(),
-                etape_courante: None,
-                a_modele: i.modele.is_some(),
-            })
-            .collect();
         let objets = scene
             .objets_quete
             .iter()
@@ -138,7 +93,6 @@ impl Monde {
             physique,
             controleur: KinematicCharacterController::default(),
             joueur,
-            interlocuteurs,
             corps_interlocuteurs,
             pelouses: colliders_pelouses
                 .into_iter()
@@ -148,20 +102,28 @@ impl Monde {
                 })
                 .collect(),
             gestionnaire_quetes,
+            gestionnaire_interlocuteurs,
             file_evenements: FileEvenements::default(),
             objets,
-            dialogue: None,
             capture_demandee: false,
             fin_demandee: false,
         }
     }
 
+    pub fn into_gestionnaires(self) -> (GestionnaireQuetes, GestionnaireInterlocuteurs) {
+        (self.gestionnaire_quetes, self.gestionnaire_interlocuteurs)
+    }
+
     pub fn into_gestionnaire_quetes(self) -> GestionnaireQuetes {
-        self.gestionnaire_quetes
+        self.into_gestionnaires().0
     }
 
     pub fn gestionnaire_quetes(&self) -> &GestionnaireQuetes {
         &self.gestionnaire_quetes
+    }
+
+    pub fn gestionnaire_interlocuteurs(&self) -> &GestionnaireInterlocuteurs {
+        &self.gestionnaire_interlocuteurs
     }
 
     pub fn consommer_evenements(&mut self) -> Vec<EvenementJeu> {
@@ -176,16 +138,8 @@ impl Monde {
             .deplacer(&mut self.physique, &self.controleur, entrees, dt);
         self.physique.step();
         self.mettre_a_jour_pelouses();
-        if let Some(dialogue) = &self.dialogue {
-            let hors_portee = self
-                .interlocuteurs
-                .get(dialogue.interlocuteur)
-                .map(|i| !self.dans_portee(i))
-                .unwrap_or(true);
-            if hors_portee {
-                self.dialogue = None;
-            }
-        }
+        self.gestionnaire_interlocuteurs
+            .fermer_dialogue_hors_portee(self.position_joueur());
     }
 
     pub fn position_joueur(&self) -> Vec3 {
@@ -241,37 +195,12 @@ impl Monde {
             .collect()
     }
 
-    fn quete_requise_non_acceptee(&self, interlocuteur: &Interlocuteur) -> bool {
-        interlocuteur
-            .requiert_quete
-            .as_deref()
-            .is_some_and(|id| !self.gestionnaire_quetes.quete_acceptee(id))
-    }
-
     pub fn etats_interlocuteurs(&self) -> Vec<(Vec3, f32)> {
-        self.interlocuteurs
-            .iter()
-            .filter(|i| i.a_modele)
-            .map(|i| (i.position, i.rotation_y))
-            .collect()
+        self.gestionnaire_interlocuteurs.etats()
     }
 
     pub fn teleporter_joueur(&mut self, position: Vec3) {
         self.joueur.teleporter(&mut self.physique, position);
-    }
-
-    fn dans_portee(&self, interlocuteur: &Interlocuteur) -> bool {
-        let ecart = self.position_joueur() - interlocuteur.position;
-        ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_INTERACTION * PORTEE_INTERACTION
-    }
-
-    fn indice_interactif_a_portee(&self) -> Option<usize> {
-        self.interlocuteurs.iter().position(|i| self.dans_portee(i))
-    }
-
-    pub fn interactif_a_portee(&self) -> Option<&str> {
-        self.indice_interactif_a_portee()
-            .map(|indice| self.interlocuteurs[indice].nom.as_str())
     }
 
     fn indice_objet_a_portee(&self) -> Option<usize> {
@@ -285,7 +214,9 @@ impl Monde {
             })
             .find(|(_, objet)| {
                 let ecart = position_joueur - objet.position;
-                ecart.x * ecart.x + ecart.z * ecart.z < PORTEE_INTERACTION * PORTEE_INTERACTION
+                ecart.x * ecart.x + ecart.z * ecart.z
+                    < super::interlocuteurs::PORTEE_INTERACTION
+                        * super::interlocuteurs::PORTEE_INTERACTION
             })
             .map(|(index, _)| index)
     }
@@ -295,57 +226,27 @@ impl Monde {
     }
 
     pub fn position_interlocuteur(&self, nom: &str) -> Option<Vec3> {
-        self.interlocuteurs
-            .iter()
-            .find(|i| i.nom == nom)
-            .map(|i| i.position)
+        self.gestionnaire_interlocuteurs.position(nom)
     }
 
-    fn mode_pour(&self, interlocuteur: &Interlocuteur) -> ModeDialogue {
-        let Some(id) = interlocuteur.quetes.first() else {
-            return ModeDialogue::Normal;
-        };
-        let Some(definition) = self.gestionnaire_quetes.definition(id) else {
-            return ModeDialogue::Normal;
-        };
-        if !self.gestionnaire_quetes.quete_acceptee(id) {
-            return ModeDialogue::Normal;
-        }
-        let TypeQuete::Collecte { objets_requis } = definition.type_quete else {
-            return ModeDialogue::Normal;
-        };
-        if self.gestionnaire_quetes.quete_terminee(id) {
-            return ModeDialogue::QueteTerminee;
-        }
-        let (ramasses, _) = self
-            .gestionnaire_quetes
-            .progression(id)
-            .unwrap_or((0, objets_requis));
-        if ramasses >= objets_requis {
-            ModeDialogue::QueteAValider
-        } else {
-            ModeDialogue::QueteEnCours
-        }
+    pub fn interactif_a_portee(&self) -> Option<&str> {
+        self.gestionnaire_interlocuteurs
+            .interactif_a_portee(self.position_joueur())
     }
 
     pub fn interagir(&mut self) {
         if self.capture_demandee || self.fin_demandee {
             return;
         }
-        if self.dialogue.is_some() {
-            self.avancer_dialogue();
-        } else if let Some(indice) = self.indice_interactif_a_portee() {
-            let etape = self.interlocuteurs[indice].etape_courante;
-            let mode = self.mode_pour(&self.interlocuteurs[indice]);
-            let repliques = self.repliques_initiales(indice, etape, mode);
-            self.dialogue = Some(Dialogue {
-                interlocuteur: indice,
-                index: 0,
-                etape,
-                mode,
-                repliques,
-            });
-        } else if let Some(indice) = self.indice_objet_a_portee() {
+        let position_joueur = self.position_joueur();
+        if let Some(resultat) = self
+            .gestionnaire_interlocuteurs
+            .interagir(position_joueur, &mut self.gestionnaire_quetes)
+        {
+            self.appliquer_resultat_interaction(resultat);
+            return;
+        }
+        if let Some(indice) = self.indice_objet_a_portee() {
             let id_quete = self.objets[indice].quete.clone();
             if let Some(evenement) = self.gestionnaire_quetes.ramasser(&id_quete, indice) {
                 self.file_evenements.pousser(evenement);
@@ -353,155 +254,41 @@ impl Monde {
         }
     }
 
-    fn avancer_dialogue(&mut self) {
-        let Some(dialogue) = self.dialogue.take() else {
-            return;
-        };
-        let prochain_index = dialogue.index + 1;
-        if prochain_index < dialogue.repliques.len() {
-            self.dialogue = Some(Dialogue {
-                index: prochain_index,
-                ..dialogue
-            });
-        } else {
-            self.terminer_dialogue(dialogue);
-        }
-    }
-
-    fn repliques_initiales(
-        &self,
-        indice: usize,
-        etape: Option<usize>,
-        mode: ModeDialogue,
-    ) -> Vec<String> {
-        let Some(interlocuteur) = self.interlocuteurs.get(indice) else {
-            return Vec::new();
-        };
-        if mode != ModeDialogue::Normal {
-            return self.repliques_de_quete(interlocuteur, mode);
-        }
-        if etape.is_none() && self.quete_requise_non_acceptee(interlocuteur) {
-            return interlocuteur.repliques_verrouillees.clone();
-        }
-        if let Some(indice_etape) = etape {
-            return interlocuteur
-                .etapes
-                .get(indice_etape)
-                .map(|etape| etape.repliques.clone())
-                .unwrap_or_default();
-        }
-        let mut repliques = interlocuteur.repliques.clone();
-        if let Some(id) = interlocuteur.quetes.first() {
-            if let Some(definition) = self.gestionnaire_quetes.definition(id) {
-                if !self.gestionnaire_quetes.quete_acceptee(id) {
-                    repliques.extend(definition.repliques_offre.clone());
-                }
-            }
-        }
-        repliques
-    }
-
-    fn repliques_de_quete(&self, interlocuteur: &Interlocuteur, mode: ModeDialogue) -> Vec<String> {
-        let Some(id) = interlocuteur.quetes.first() else {
-            return Vec::new();
-        };
-        let Some(definition) = self.gestionnaire_quetes.definition(id) else {
-            return Vec::new();
-        };
-        match mode {
-            ModeDialogue::QueteEnCours => definition.repliques_en_cours.clone(),
-            ModeDialogue::QueteAValider => definition.repliques_validation.clone(),
-            ModeDialogue::QueteTerminee => definition.repliques_terminees.clone(),
-            ModeDialogue::Normal => Vec::new(),
-        }
-    }
-
-    fn terminer_dialogue(&mut self, dialogue: Dialogue) {
-        if dialogue.mode != ModeDialogue::Normal {
-            if dialogue.mode == ModeDialogue::QueteAValider {
-                let id_quete = self
-                    .interlocuteurs
-                    .get(dialogue.interlocuteur)
-                    .and_then(|interlocuteur| interlocuteur.quetes.first().cloned());
-                if let Some(id_quete) = id_quete {
-                    if let Some(evenement) = self.gestionnaire_quetes.terminer(&id_quete) {
-                        self.file_evenements.pousser(evenement);
-                        self.file_evenements.pousser(EvenementJeu::FinDemandee);
-                        self.fin_demandee = true;
-                    }
-                }
-            }
-            return;
-        }
-        let verrouillee = self
-            .interlocuteurs
-            .get(dialogue.interlocuteur)
-            .map(|i| self.quete_requise_non_acceptee(i))
-            .unwrap_or(true);
-        let mut destination = None;
-        let mut capture = false;
-        let mut quete_a_accepter = None;
-        if !verrouillee {
-            let interlocuteur = &mut self.interlocuteurs[dialogue.interlocuteur];
-            match dialogue.etape {
-                None => {
-                    quete_a_accepter = interlocuteur.quetes.first().cloned();
-                    if !interlocuteur.etapes.is_empty() {
-                        interlocuteur.etape_courante = Some(0);
-                        let etape = &interlocuteur.etapes[0];
-                        destination = Some((etape.position, etape.rotation_y));
-                    }
-                }
-                Some(indice) => {
-                    if interlocuteur.etapes[indice].capture {
-                        capture = true;
-                    } else if indice + 1 < interlocuteur.etapes.len() {
-                        interlocuteur.etape_courante = Some(indice + 1);
-                        let etape = &interlocuteur.etapes[indice + 1];
-                        destination = Some((etape.position, etape.rotation_y));
-                    }
-                }
-            }
-        }
-
-        if let Some(id_quete) = quete_a_accepter {
-            if let Some(evenement) = self.gestionnaire_quetes.accepter(&id_quete) {
-                self.file_evenements.pousser(evenement);
-            }
+    fn appliquer_resultat_interaction(&mut self, resultat: ResultatInteraction) {
+        let ResultatInteraction {
+            evenements,
+            capture,
+            fin,
+            deplacement,
+        } = resultat;
+        for evenement in evenements {
+            self.file_evenements.pousser(evenement);
         }
         if capture {
             self.capture_demandee = true;
-            self.file_evenements.pousser(EvenementJeu::CaptureDemandee);
         }
-        if let Some((position, rotation_y)) = destination {
-            self.deplacer_interlocuteur(dialogue.interlocuteur, position, rotation_y);
+        if fin {
+            self.fin_demandee = true;
+        }
+        if let Some(deplacement) = deplacement {
+            self.synchroniser_collider_interlocuteur(deplacement);
         }
     }
 
-    fn deplacer_interlocuteur(&mut self, indice: usize, position: Vec3, rotation_y: f32) {
-        {
-            let interlocuteur = &mut self.interlocuteurs[indice];
-            interlocuteur.position = position;
-            interlocuteur.rotation_y = rotation_y;
-        }
-        if let Some(corps) = self.corps_interlocuteurs.get(indice).copied() {
-            self.physique.bodies[corps]
-                .set_translation(position + Vec3::Y * DEMI_HAUTEUR_PERSONNAGE, true);
+    fn synchroniser_collider_interlocuteur(&mut self, deplacement: DeplacementInterlocuteur) {
+        if let Some(corps) = self.corps_interlocuteurs.get(deplacement.index).copied() {
+            self.physique.bodies[corps].set_translation(
+                deplacement.position + Vec3::Y * DEMI_HAUTEUR_PERSONNAGE,
+                true,
+            );
         }
     }
 
     pub fn replique_courante(&self) -> Option<&str> {
-        let dialogue = self.dialogue.as_ref()?;
-        dialogue.repliques.get(dialogue.index).map(String::as_str)
+        self.gestionnaire_interlocuteurs.replique_courante()
     }
 
     pub fn interlocuteur_courant(&self) -> Option<&str> {
-        let dialogue = self.dialogue.as_ref()?;
-        Some(
-            self.interlocuteurs
-                .get(dialogue.interlocuteur)?
-                .nom
-                .as_str(),
-        )
+        self.gestionnaire_interlocuteurs.interlocuteur_courant()
     }
 }

@@ -63,6 +63,12 @@ Une `FileEvenements` (`VecDeque`) est consommée par `Jeu` pour les transitions
 et la fin de démo. `Scene` reçoit les
 identifiants des quêtes acceptées pour afficher ou masquer les indicateurs néon.
 La collecte avec `E` reste dans la simulation pure, sans collider.
+Les définitions des interlocuteurs sont centralisées dans
+`assets/interlocuteurs.ron`. `GestionnaireInterlocuteurs` charge ce fichier,
+résout les placements des scenes par identifiant et conserve les instances,
+les étapes et les dialogues. `Monde` délègue ces opérations au gestionnaire ;
+il conserve le joueur, Rapier, les objets et la synchronisation des colliders.
+`SessionPartie` transmet les gestionnaires entre les scenes.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
 Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
 de mouvement. `Monde` expose les zones actives ; `game::scene::pelouse` calcule
@@ -94,8 +100,9 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues et orchestration des sous-systèmes |
 | `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
+| `game::simulation::interlocuteurs` | `GestionnaireInterlocuteurs` : définitions RON, placements, instances, étapes et dialogues |
 | `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `Jeu`/scène/UI |
-| `game::simulation::schema` | Définition déclarative des scenes, dialogues, objets, indicateurs et zones de pelouse |
+| `game::simulation::schema` | Définition déclarative des scenes, placements d’interlocuteurs, objets, indicateurs et zones de pelouse |
 | `game::simulation::quete` | État encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
 | `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête et indicateurs néon |
 | `game::scene::pelouse` | Disposition déterministe, état de déformation et transformations CPU des touffes |
