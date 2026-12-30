@@ -11,18 +11,21 @@ Deux crates, dépendance unidirectionnelle `game` → `engine` :
 ```mermaid
 flowchart LR
     E["Entrées (clavier, souris)"] --> A["application (engine)<br/>boucle winit"]
-    A --> M["menu (game)<br/>menu.ron + diorama + Jouer"]
-    M --> G["graphique (engine)<br/>wgpu : pipeline, textures, glTF"]
-    A --> S["simulation (game)<br/>pas fixe + rapier3d<br/>headless, pure, testable"]
+    A --> J["jeu (game)<br/>orchestration + pas fixe"]
+    J --> M["menu (game)<br/>menu.ron + diorama"]
+    J --> S["session (game)<br/>Monde + scene + RON"]
     S --> V["scene (game)<br/>maillages visuels"]
+    J --> P["presentation (game)<br/>caméra + egui"]
+    M --> G["graphique (engine)<br/>wgpu : pipeline, textures, glTF"]
     V --> G
-    A --> G
-    D["Dialogues (egui)"] --> G
+    P --> G
     G --> F[("Fenêtre")]
 ```
 
 - **La simulation est headless et pure** : pas de GPU, testable unitairement
   et en scénarios Gherkin (cucumber).
+- `main.rs` est un point d’entrée ; `jeu` orchestre, `session` possède la
+  partie active et `presentation` gère la caméra et l’interface.
 - **Le rendu vit à la frontière** (`engine::graphique`) : le jeu ne touche
   pas wgpu/winit directement.
 - **La scène RON est la source de vérité** du visuel ET de la physique
@@ -33,7 +36,7 @@ flowchart LR
   base** et **48 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
 - `Monde` orchestre les interactions et expose `GestionnaireQuetes` en lecture ;
-  les transitions et la fin de démo consomment `FileEvenements`.
+  `Jeu` consomme `FileEvenements` pour les transitions et la fin de démo.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -47,13 +50,17 @@ indicateurs, inventaire et modes de combat.
 sequenceDiagram
     participant O as Système
     participant A as application (winit)
-    participant S as simulation (game)
+    participant J as jeu (game)
+    participant S as session/simulation (game)
+    participant P as presentation (game)
     participant G as graphique (wgpu)
     O->>A: Événement (clavier, souris)
-    Note over A: accumulateur à pas fixe (60 Hz)<br/>indépendant du FPS
-    A->>S: mettre_a_jour(dt) × pas fixes
+    A->>J: image(dt, entrées)
+    Note over J: accumulateur à pas fixe (60 Hz)<br/>indépendant du FPS
+    J->>S: mettre_a_jour(dt) × pas fixes
     S->>S: physique.step() (rapier3d)
-    A->>G: rendre(camera, maillages)
+    J->>P: caméra, maillages et interface
+    P->>G: rendre(camera, maillages)
     G->>G: passe de rendu wgpu
     G->>O: image présentée
 ```
@@ -195,7 +202,7 @@ La scène tient en **deux types de fichiers qui se répondent** :
 - **`assets/quêtes.ron`** — définitions centralisées des quêtes : identifiants,
   type (`Collecte` ou `Poursuite`), répliques et progression. `GestionnaireQuetes`
   charge ce fichier et conserve les états entre les scenes ; `FileEvenements`
-  transporte les notifications vers `main`/scène/UI sans dépendance réactive.
+  transporte les notifications vers `Jeu`/scène/UI sans dépendance réactive.
 - **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
   fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,

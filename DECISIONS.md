@@ -849,3 +849,20 @@ incrémentaux était l'édition de liens.
 - Validation visuelle complète du parcours M4b4 et d'une nouvelle partie.
   Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré), 16 scénarios
   Cucumber (74 steps) et 12 rendus offscreen, tous verts.
+
+## 2026-12-30 — Refacto D : orchestration du jeu et présentation
+
+- `main.rs` ne contient plus que l'initialisation du logger, de `Jeu` et de la
+  boucle moteur. `Jeu` possède le mode menu/partie, les pas fixes, les
+  événements et la transition.
+- `SessionPartie` réunit `Monde`, `Scene` et `SceneDonnees`. Le changement
+  ruelle → prairie consomme l'ancien monde pour transmettre
+  `GestionnaireQuetes` à la nouvelle session.
+- `Presentation` regroupe la caméra de jeu, les interfaces egui, les fondus et
+  l'appel au rendu. Les demandes `Jouer` et `Retour au menu` remontent à `Jeu`.
+- `Menu` et `Transition` restent des modules existants : pas de
+  `GestionnaireMenu` ou `GestionnaireTransition` sans besoin supplémentaire.
+  Aucun bus réactif ou nouvelle dépendance n'est introduit.
+- Validation visuelle du parcours complet et d'une nouvelle partie. Checklist :
+  18 TU engine, 65 TU game (1 benchmark ignoré), 16 scénarios Cucumber
+  (74 steps) et 12 rendus offscreen, tous verts.

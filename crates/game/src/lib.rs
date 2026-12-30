@@ -1,6 +1,9 @@
 pub mod animation;
+pub mod jeu;
 pub mod menu;
 pub mod palette;
+pub mod presentation;
 pub mod scene;
+pub mod session;
 pub mod simulation;
 pub mod transition;
