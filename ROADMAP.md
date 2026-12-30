@@ -316,7 +316,7 @@ La gestion des quêtes est extraite de `Monde` sans changement de gameplay.
 `GestionnaireQuetes` charge le RON et expose les API d’état, avec persistance
 entre la ruelle et la prairie et réinitialisation à une nouvelle partie.
 `TypeQuete` distingue collecte et poursuite ; `FileEvenements` (`VecDeque`)
-remonte les événements vers `main`/scène/UI sans dépendance réactive.
+remonte les événements vers `Jeu`/scène/UI sans dépendance réactive.
 **Vérifié en conditions réelles :** parcours M4b4 complet et nouvelle partie
 validés visuellement. Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré),
 16 scénarios Cucumber (74 steps) et 12 rendus offscreen — tous verts.
@@ -332,6 +332,18 @@ Consolider l’API position/orientation/téléportation autour du `joueur.rs`
 existant, sans créer de wrapper inutile.
 **Critère à définir :** frontières avec la physique Rapier et les tests de
 mouvement.
+
+### Refacto D — Orchestration du jeu et présentation ✅ *(terminé 2026-12-30)*
+`main.rs` devient un point d’entrée. `Jeu` coordonne le mode menu/partie, les
+pas fixes et les événements ; `SessionPartie` réunit `Monde`, `Scene` et les
+données RON ; `Presentation` gère la caméra, l’interface et le rendu.
+`Menu` et `Transition` restent des modules existants, sans gestionnaire
+supplémentaire.
+**Critère :** parcours menu → ruelle → prairie → fin → menu validé visuellement,
+checklist complète verte et absence de régression de gameplay.
+**Vérifié en conditions réelles :** parcours complet et nouvelle partie validés
+visuellement. Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré),
+16 scénarios Cucumber (74 steps) et 12 rendus offscreen — tous verts.
 
 ### Choix différés
 - Bus d’événements avec abonnements et rxRust ne sont pas retenus pour Refacto

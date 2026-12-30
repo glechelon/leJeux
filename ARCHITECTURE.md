@@ -31,8 +31,9 @@ crates/
 La simulation (`game::simulation`) vit sans GPU : un `Monde` headless avance
 par pas de temps fixes (1/60 s) à partir d'entrées abstraites (`Entrees`),
 et expose des positions. Le rendu (`game::scene`) construit des maillages
-wgpu et lit ces positions. La boucle (`game::main`) ne fait que le câblage :
-entrées clavier → simulation → positions → rendu. C'est ce qui permet les
+wgpu et lit ces positions. La boucle (`game::jeu`) coordonne le câblage :
+entrées clavier → simulation → positions → rendu. `main` se limite à
+l'initialisation. C'est ce qui permet les
 TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 
 Les dimensions communes du personnage (1,2 m, rayon 0,3 m) sont définies
@@ -42,8 +43,9 @@ compose les rotations locales des nœuds à la frontière visuelle. Les séquenc
 de dialogue peuvent déplacer les interlocuteurs : la simulation expose leurs
 positions et rotations, synchronisées avec la scène et les colliders (M4a).
 `game::transition` est une machine à états pure pour le fondu et le changement
-de scène ; `main` recharge le RON et reconstruit la scène à l'opacité maximale.
-`main` affiche d'abord `game::menu`, puis le clic **Jouer** initialise la ruelle.
+de scène ; `Jeu` recharge le RON et reconstruit la scène à l'opacité maximale.
+`Jeu` affiche d'abord `game::menu` via `game::presentation`, puis le clic
+**Jouer** initialise la ruelle dans `game::session`.
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
 `assets/palette.ron` est chargé une fois par `game::palette` ; les schémas
@@ -57,7 +59,7 @@ d’acceptation, terminaison, collecte et progression. Il conserve les états en
 les scenes et est réinitialisé à une nouvelle partie. `TypeQuete` distingue
 collecte et poursuite ; `Quete` porte l’état de chaque quête. `Monde` orchestre
 les interactions et expose le gestionnaire en lecture, sans délégations passives.
-Une `FileEvenements` (`VecDeque`) est consommée par `main` pour les transitions
+Une `FileEvenements` (`VecDeque`) est consommée par `Jeu` pour les transitions
 et la fin de démo. `Scene` reçoit les
 identifiants des quêtes acceptées pour afficher ou masquer les indicateurs néon.
 La collecte avec `E` reste dans la simulation pure, sans collider.
@@ -84,12 +86,15 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
 | `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation explicite pour le joueur, testable headless |
 | `game::palette` | Chargement de `assets/palette.ron` et résolution des couleurs RGB/RGBA, rôles/alias ou valeurs inline |
+| `game::jeu` | Orchestration du mode menu/partie, pas fixe, événements et transitions |
+| `game::session` | Session active : `Monde`, `Scene`, données RON et changement de scène avec persistance des quêtes |
+| `game::presentation` | Caméra de jeu, interface egui, fondus et appel au rendu |
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
 | `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues et orchestration des sous-systèmes |
 | `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
-| `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `main`/scène/UI |
+| `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `Jeu`/scène/UI |
 | `game::simulation::schema` | Définition déclarative des scenes, dialogues, objets, indicateurs et zones de pelouse |
 | `game::simulation::quete` | État encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
 | `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête et indicateurs néon |
