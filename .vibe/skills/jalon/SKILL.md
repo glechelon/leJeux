@@ -47,6 +47,15 @@ Un script exécute la checklist complète et rend un verdict :
 - Les choix structurants (nouvelle dépendance, architecture) se discutent
   AVANT, pas dans le commit.
 
+## Refactos d'orchestration et de présentation
+
+- Extraire les vues, actions et closures egui trop longues en fonctions
+  nommées dès le déplacement du code, pas seulement après la review.
+- Surveiller `clippy::large_enum_variant` pour les grands états GPU/simulation
+  dans une enum ; prévoir une indirection sans masquer l'avertissement.
+- Relire la cohérence des noms d'API avec leur contexte (`afficher_*`,
+  `presenter`) et vérifier tous les appels avant de créer la PR.
+
 ## Jalons visuels et décor
 
 - Après tout déplacement de décor, de quad ou de collision, mettre à jour les
