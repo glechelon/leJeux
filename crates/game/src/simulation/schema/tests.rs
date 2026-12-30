@@ -45,6 +45,26 @@ fn la_scene_embarquee_est_valide() {
 }
 
 #[test]
+fn les_deux_traces_sont_placees_aux_anciennes_positions_du_rebelle() {
+    let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
+    assert_eq!(scene.traces_poursuite.len(), 2);
+    assert_eq!(scene.traces_poursuite[0].id, "trace_rebelle_1");
+    assert_eq!(
+        scene.traces_poursuite[0].position,
+        Vec3::new(-1.2, 0.0, -3.5)
+    );
+    assert_eq!(scene.traces_poursuite[1].id, "trace_rebelle_2");
+    assert_eq!(
+        scene.traces_poursuite[1].position,
+        Vec3::new(2.5, 0.0, -6.5)
+    );
+    assert!(scene
+        .traces_poursuite
+        .iter()
+        .all(|trace| trace.nombre_particules > 0 && trace.rayon_scan > 0.0));
+}
+
+#[test]
 fn la_nuit_et_les_devantures_sont_declarees() {
     let scene = analyser_scene(SceneDonnees::embarquee()).expect("scène cyberpunk");
     assert!(!scene.ambiance.jour, "la ruelle reste nocturne");
@@ -126,6 +146,18 @@ fn la_sequence_du_rebelle_est_declaree() {
         definition.etapes.iter().all(|e| !e.repliques.is_empty()),
         "chaque étape a ses répliques"
     );
+    assert_eq!(
+        definition.etapes[0].trace_requise.as_deref(),
+        Some("trace_rebelle_1")
+    );
+    assert_eq!(
+        definition.etapes[1].trace_requise.as_deref(),
+        Some("trace_rebelle_2")
+    );
+    assert!(definition
+        .etapes
+        .iter()
+        .all(|etape| !etape.repliques_trace_requise.is_empty()));
 }
 
 #[test]

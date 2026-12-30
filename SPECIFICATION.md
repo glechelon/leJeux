@@ -1,8 +1,8 @@
 # Le Jeux — Notice de la démo
 
-> **✅** signifie implémenté et validé ; **⬜** signifie planifié, mais pas
-> encore implémenté. La roadmap porte les jalons ; cette notice décrit
-> l'expérience de jeu et ses comportements attendus.
+> **✅** signifie implémenté et validé ; **⬜** signifie planifié. La roadmap
+> porte les jalons ; cette notice décrit l'expérience de jeu et ses comportements
+> attendus.
 
 ## Présentation
 
@@ -34,7 +34,7 @@ après M4b4 ; ils ne sont pas présents dans la démo actuelle.
 
 | Entrée | Comportement | État |
 |---|---|---|
-| `E` | Parler à un interlocuteur à portée, faire avancer le dialogue ou ramasser un composant à proximité. | ✅ |
+| `E` | Parler, faire avancer un dialogue, analyser une trace active ou ramasser un composant à proximité. | ✅ |
 | `Échap` en partie | Ouvrir ou fermer l'overlay **Pause**. | ✅ M4b7 |
 | `Échap` dans le menu | Aucun effet. | ✅ M4b7 |
 | `F3` | Afficher ou masquer le compteur FPS. | ✅ |
@@ -90,12 +90,14 @@ se met à jour. La validation auprès du PNJ est refusée avant les 10 objets.
 Après le dialogue de validation, un écran **Démo terminée** propose un bouton
 **Retour au menu**. Un nouveau clic sur **Jouer** recharge la ruelle.
 
-### Poursuite enrichie — ⬜ M4b5
+### Poursuite enrichie — ✅ M4b5
 
-Entre les téléportations, le joueur devra trouver une trace, l'analyser,
-récupérer la position du rebelle, lui parler puis le voir s'enfuir. Les phases
-d'analyse et de récupération de position seront intercalées avec la séquence
-existante.
+Deux résidus électromagnétiques en suspension marquent les anciennes positions
+du rebelle. `E` déclenche depuis le joueur un scan automatique : un anneau
+lumineux horizontal se déplace vers la trace puis balaye la zone de haut en bas
+trois fois. À la fin, un message révèle la position du rebelle. Sans cette
+analyse, son dialogue ne fait pas avancer la poursuite. Les deux analyses sont
+intercalées entre les fuites, puis le dialogue final capture le joueur.
 
 ## Quêtes et indicateurs
 
@@ -145,6 +147,6 @@ existante.
 | Quête du rebelle et capture | ✅ M4b2 |
 | Prairie solarpunk enrichie, vent et déformation | ✅ M4b3 |
 | Quête de l'assistant, collecte et fin de démo | ✅ M4b4 |
-| Poursuite enrichie | ⬜ M4b5 |
+| Poursuite enrichie | ✅ M4b5 |
 | Journal, inventaire, indicateurs et récompenses | ⬜ M4b6 |
 | Chat IA et combats | ⬜ M5 |

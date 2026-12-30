@@ -166,6 +166,39 @@ pub(crate) fn geometrie_plan(
     (sommets, indices)
 }
 
+pub(crate) fn geometrie_anneau(
+    rayon_interieur: f32,
+    rayon_exterieur: f32,
+    segments: usize,
+    couleur: [f32; 4],
+) -> (Vec<Sommet>, Vec<u16>) {
+    let mut sommets = Vec::with_capacity(segments * 6);
+    let mut indices = Vec::with_capacity(segments * 6);
+    for segment in 0..segments {
+        let angle_a = segment as f32 * TAU / segments as f32;
+        let angle_b = (segment + 1) as f32 * TAU / segments as f32;
+        let point =
+            |rayon: f32, angle: f32| Vec3::new(rayon * angle.cos(), 0.0, rayon * angle.sin());
+        let interieur_a = point(rayon_interieur, angle_a);
+        let interieur_b = point(rayon_interieur, angle_b);
+        let exterieur_a = point(rayon_exterieur, angle_a);
+        let exterieur_b = point(rayon_exterieur, angle_b);
+        let base = sommets.len() as u16;
+        for position in [
+            interieur_a,
+            exterieur_b,
+            exterieur_a,
+            interieur_a,
+            interieur_b,
+            exterieur_b,
+        ] {
+            sommets.push(Sommet::nouveau(position, Vec3::Y, couleur, [0.0, 0.0]));
+        }
+        indices.extend([base, base + 1, base + 2, base + 3, base + 4, base + 5]);
+    }
+    (sommets, indices)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,5 +252,19 @@ mod tests {
             .map(|sommet| sommet.position[1])
             .fold(f32::NEG_INFINITY, f32::max);
         assert!(barre_min > point_max);
+    }
+
+    #[test]
+    fn lanneau_est_horizontal_et_ses_triangles_regardent_le_haut() {
+        let (sommets, indices) = geometrie_anneau(0.8, 1.0, 8, [0.1, 0.8, 1.0, 1.0]);
+        assert_eq!(sommets.len(), 48);
+        assert_eq!(indices.len(), 48);
+        assert!(sommets.iter().all(|sommet| sommet.position[1] == 0.0));
+        for triangle in indices.chunks_exact(3) {
+            let a = Vec3::from(sommets[triangle[0] as usize].position);
+            let b = Vec3::from(sommets[triangle[1] as usize].position);
+            let c = Vec3::from(sommets[triangle[2] as usize].position);
+            assert!((b - a).cross(c - a).normalize().y > 0.99);
+        }
     }
 }

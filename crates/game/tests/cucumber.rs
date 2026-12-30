@@ -202,6 +202,23 @@ fn teleporte_pres_du_rebelle(monde_jeu: &mut MondeJeu) {
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
+#[when("il se téléporte à la trace active")]
+fn teleporte_a_la_trace_active(monde_jeu: &mut MondeJeu) {
+    let position = monde_jeu
+        .monde()
+        .position_trace_active()
+        .expect("une trace active est disponible");
+    monde_jeu
+        .monde()
+        .teleporter_joueur(glam::Vec3::new(position.x, 0.6, position.z));
+    monde_jeu.simuler(0.1, Entrees::default());
+}
+
+#[when(regex = r"il attend (\d+(?:\.\d+)?) secondes?")]
+fn attend(monde_jeu: &mut MondeJeu, secondes: f32) {
+    monde_jeu.simuler(secondes, Entrees::default());
+}
+
 #[when("il s'éloigne du rebelle")]
 fn eloigne_du_rebelle(monde_jeu: &mut MondeJeu) {
     let position_rebelle = monde_jeu
@@ -260,6 +277,14 @@ fn capture_du_joueur(monde_jeu: &mut MondeJeu) {
     assert!(
         monde_jeu.monde().capture_demandee(),
         "la capture devrait être déclenchée"
+    );
+}
+
+#[then("la position du rebelle est révélée")]
+fn position_rebelle_revelee(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().message_analyse().is_some(),
+        "l analyse de la trace devrait révéler la position"
     );
 }
 

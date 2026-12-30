@@ -34,7 +34,7 @@ flowchart LR
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - `assets/palette.ron` est la source unique des couleurs, organisée en
   sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
-  base** et **48 rôles/alias** ; les scenes acceptent aussi les valeurs
+  base** et **49 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
 - `Monde` orchestre les interactions et expose `GestionnaireQuetes` et
   `GestionnaireInterlocuteurs` ; `Jeu` consomme `FileEvenements` pour les
@@ -81,9 +81,9 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
   reste prioritaire pendant 1 seconde après une orbite manuelle, et le zoom
   reste manuel.
 - Les positions de caméra sont bornées depuis les dimensions du sol RON.
-- **`E`** parle, fait avancer un dialogue ou ramasse un composant à proximité.
-  La quête de l'assistant affiche son progression `n/10`, puis un écran de fin
-  permet de revenir au menu.
+- **`E`** parle, fait avancer un dialogue, analyse une trace active ou ramasse
+  un composant à proximité. La quête de l'assistant affiche son progression
+  `n/10`, puis un écran de fin permet de revenir au menu.
 
 ## Menu et sortie (M4b7)
 
@@ -93,6 +93,15 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 - L'overlay propose **Revenir au menu** et **Quitter**. Le retour au menu
   détruit la session et réinitialise la partie.
 - La croix de la fenêtre conserve la fermeture directe de l'application.
+
+## Poursuite enrichie (M4b5)
+
+- Deux résidus électromagnétiques en suspension marquent les anciennes positions
+  du rebelle. `E` déclenche un scan automatique avec un anneau horizontal qui
+  balaye la zone de haut en bas.
+- La position du rebelle n'est révélée qu'après le scan ; sans cette analyse,
+  ses dialogues ne font pas avancer la poursuite. La capture reste en fin de
+  séquence. Le parcours complet a été validé visuellement par l'utilisateur.
 
 ## Pipeline de rendu
 
@@ -202,9 +211,10 @@ la vérification visuelle dans le jeu.
 Les scenes et leurs définitions tiennent en **plusieurs fichiers qui se répondent** :
 
 - **`assets/scenes/cyberpunk.ron`** — la **source de vérité des placements de
-  la ruelle** : sol, murs, décor, positions, collisions et modèles utilisés.
-  Les PNJ et le rebelle y sont référencés par identifiant. Ce fichier pilote
-  à la fois le **visuel** et la **physique** : une position changée dans le
+  la ruelle** : sol, murs, décor, positions, collisions, modèles et traces de
+  poursuite utilisés. Les PNJ et le rebelle y sont référencés par identifiant.
+  Ce fichier pilote à la fois le **visuel** et la **physique** : une position
+  changée dans le
   RON déplace le modèle à l'écran ET son collider.
 - **`assets/scenes/prairie.ron`** — la prairie solarpunk enrichie de M4b3/M4b4 :
   zones de pelouse denses avec cônes low-poly, vent CPU et déformation au
@@ -213,8 +223,9 @@ Les scenes et leurs définitions tiennent en **plusieurs fichiers qui se répond
   les bords du monde conservent leurs collisions invisibles.
 - **`assets/interlocuteurs.ron`** — définitions des PNJ et du rebelle :
   identifiants stables, nom affiché, modèle, répliques, quêtes et étapes de
-  dialogue. `GestionnaireInterlocuteurs` charge ce fichier et résout les
-  placements des scenes. Le modèle du PNJ de la prairie reste un placeholder
+  dialogue, traces requises et répliques de position inconnue.
+  `GestionnaireInterlocuteurs` charge ce fichier et résout les placements des
+  scenes. Le modèle du PNJ de la prairie reste un placeholder
   à remplacer indépendamment de cette organisation.
 - **`assets/quêtes.ron`** — définitions centralisées des quêtes : identifiants,
   type (`Collecte` ou `Poursuite`), répliques et progression. `GestionnaireQuetes`

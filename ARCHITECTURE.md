@@ -58,7 +58,7 @@ exécute `ActionApplication::Quitter` ; la croix conserve la sortie directe.
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
 `assets/palette.ron` est chargé une fois par `game::palette` ; les schémas
-résolvent les 44 couleurs de base, les 48 rôles/alias ou les valeurs inline
+résolvent les 44 couleurs de base, les 49 rôles/alias ou les valeurs inline
 avant de produire les données pures partagées.
 Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
 vers l'avant, avec blending et sans écriture de profondeur (M4b1).
@@ -78,6 +78,11 @@ résout les placements des scenes par identifiant et conserve les instances,
 les étapes et les dialogues. `Monde` délègue ces opérations au gestionnaire ;
 il conserve le gestionnaire du joueur, Rapier, les objets et la synchronisation des colliders.
 `SessionPartie` transmet les gestionnaires entre les scenes.
+Les traces de poursuite sont déclarées dans `assets/scenes/cyberpunk.ron` et
+les étapes du rebelle référencent la trace à analyser. `Monde` avance le scan
+en temps fixe, enregistre la trace dans `GestionnaireQuetes` et expose la
+visibilité ainsi que le message de position révélée. `Scene` dessine les
+particules et l'anneau de scan en CPU, sans modifier la simulation pure.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
 Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
 de mouvement. `Monde` expose les zones actives ; `game::scene::pelouse` calcule
@@ -112,9 +117,9 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
 | `game::simulation::interlocuteurs` | `GestionnaireInterlocuteurs` : définitions RON, placements, instances, étapes et dialogues |
 | `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `Jeu`/scène/UI |
-| `game::simulation::schema` | Définition déclarative des scenes, placements d’interlocuteurs, objets, indicateurs et zones de pelouse |
+| `game::simulation::schema` | Définition déclarative des scenes, placements d’interlocuteurs, objets, traces, indicateurs et zones de pelouse |
 | `game::simulation::quete` | État encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
-| `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête et indicateurs néon |
+| `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête, traces et scan lumineux, indicateurs néon |
 | `game::scene::pelouse` | Disposition déterministe, état de déformation et transformations CPU des touffes |
 | `game::scene::vent` | Calcul pur de l'oscillation du vent |
 | `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |

@@ -7,7 +7,7 @@ use game::palette::Palette;
 use game::scene::Scene;
 use game::simulation::interlocuteurs::GestionnaireInterlocuteurs;
 use game::simulation::schema::SceneDonnees;
-use game::simulation::DEMI_HAUTEUR_PERSONNAGE;
+use game::simulation::{ScanPoursuite, DEMI_HAUTEUR_PERSONNAGE};
 use glam::{Mat4, Vec3};
 
 fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
@@ -641,6 +641,71 @@ fn l_indicateur_quete_est_rendu() {
     );
 }
 
+fn les_traces_et_le_scan_sont_rendus() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let donnees = analyser_scene(SceneDonnees::embarquee()).expect("scène embarquée");
+    let position_trace = donnees.traces_poursuite[0].position;
+    let mut scene = scene_de_test(&device, &queue, harnais.dispositions());
+    let cible = position_trace + Vec3::Y * 0.7;
+    let mut camera = CameraOrbitale::nouvelle(cible, 3.0);
+    camera.definir_cible(cible);
+    let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let ids = HashSet::new();
+    let image_masquee = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+
+    scene.synchroniser_traces(&[true, false]);
+    let image_trace = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    assert!(
+        compter_octets_differents(&image_masquee, &image_trace) > 20,
+        "les particules de la trace doivent être visibles"
+    );
+
+    scene.synchroniser_scan(Some(ScanPoursuite {
+        quete: "poursuite_rebelle".to_owned(),
+        trace: "trace_rebelle_1".to_owned(),
+        position_depart: position_joueur,
+        temps: 0.9,
+    }));
+    let image_scan = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    assert!(
+        compter_octets_differents(&image_trace, &image_scan) > 20,
+        "l’anneau de scan doit modifier le rendu"
+    );
+
+    scene.synchroniser_traces(&[false, false]);
+    scene.synchroniser_scan(None);
+    let image_apres_analyse = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    assert!(
+        compter_octets_differents(&image_trace, &image_apres_analyse) > 20,
+        "la trace analysée doit disparaitre du rendu"
+    );
+}
+
 fn main() {
     le_personnage_est_rendu_au_centre_de_l_ecran();
     println!("rendu: personnage au centre — ok");
@@ -664,6 +729,8 @@ fn main() {
     println!("rendu: transparence — ok");
     l_indicateur_quete_est_rendu();
     println!("rendu: indicateur de quête — ok");
+    les_traces_et_le_scan_sont_rendus();
+    println!("rendu: traces et scan — ok");
     le_menu_est_anime_et_rendu();
     println!("rendu: menu animé et bulle — ok");
 }

@@ -27,6 +27,9 @@ pub enum ActionPartie {
 
 struct VuePartie {
     invite: Option<String>,
+    trace_a_portee: bool,
+    scan_en_cours: bool,
+    message_analyse: Option<String>,
     objet_a_portee: bool,
     progression: Option<(usize, usize)>,
     nom_courant: Option<String>,
@@ -99,12 +102,26 @@ pub fn afficher_partie(
     } else {
         nom_interactif.filter(|_| replique.is_none())
     };
+    let trace_a_portee = !transition.active()
+        && !fin
+        && !pause
+        && invite.is_none()
+        && replique.is_none()
+        && monde.trace_a_portee();
+    let scan_en_cours = !transition.active() && !pause && monde.scan_en_cours().is_some();
     let objet_a_portee = !transition.active()
         && !fin
         && !pause
         && invite.is_none()
         && replique.is_none()
+        && !trace_a_portee
+        && !scan_en_cours
         && monde.objet_a_portee();
+    let message_analyse = if transition.active() || pause {
+        None
+    } else {
+        monde.message_analyse().map(str::to_owned)
+    };
     let progression = monde.gestionnaire_quetes().progression_active();
     let capture = monde.capture_demandee();
     let opacite = transition.opacite();
@@ -115,6 +132,9 @@ pub fn afficher_partie(
         .maillages(monde.position_joueur(), &quetes_acceptees);
     let vue = VuePartie {
         invite,
+        trace_a_portee,
+        scan_en_cours,
+        message_analyse,
         objet_a_portee,
         progression,
         nom_courant,
@@ -158,6 +178,7 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
 
 fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, action: &mut ActionPartie) {
     afficher_invites(ctx, vue);
+    afficher_message_analyse(ctx, vue.message_analyse.as_deref());
     afficher_dialogue(ctx, vue.nom_courant.as_deref(), vue.replique.as_deref());
     if vue.capture {
         afficher_capture(ctx);
@@ -179,6 +200,27 @@ fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
             .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
             .show(ctx, |ui| {
                 cadre_texte(ui, &format!("E : parler au {nom}"), couleur_pour_nom(nom));
+            });
+    }
+    if vue.scan_en_cours {
+        egui::Area::new(egui::Id::new("invite_scan"))
+            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+            .show(ctx, |ui| {
+                cadre_texte(
+                    ui,
+                    "Analyse électromagnétique en cours...",
+                    egui::Color32::from_rgb(0x4d, 0xc8, 0xd8),
+                );
+            });
+    } else if vue.trace_a_portee {
+        egui::Area::new(egui::Id::new("invite_trace"))
+            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+            .show(ctx, |ui| {
+                cadre_texte(
+                    ui,
+                    "E : analyser la trace",
+                    egui::Color32::from_rgb(0x4d, 0xc8, 0xd8),
+                );
             });
     }
     if vue.objet_a_portee {
@@ -203,6 +245,17 @@ fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
                 );
             });
     }
+}
+
+fn afficher_message_analyse(ctx: &egui::Context, texte: Option<&str>) {
+    let Some(texte) = texte else {
+        return;
+    };
+    egui::Area::new(egui::Id::new("message_analyse"))
+        .anchor(egui::Align2::CENTER_TOP, [0.0, 64.0])
+        .show(ctx, |ui| {
+            cadre_texte(ui, texte, egui::Color32::from_rgb(0x4d, 0xc8, 0xd8));
+        });
 }
 
 fn afficher_dialogue(ctx: &egui::Context, nom: Option<&str>, texte: Option<&str>) {

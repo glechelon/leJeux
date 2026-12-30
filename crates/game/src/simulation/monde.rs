@@ -6,13 +6,28 @@ use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 use super::evenements::{EvenementJeu, FileEvenements};
 use super::gestions::GestionnaireQuetes;
 use super::interlocuteurs::{
-    DeplacementInterlocuteur, GestionnaireInterlocuteurs, ResultatInteraction,
+    DeplacementInterlocuteur, GestionnaireInterlocuteurs, ResultatInteraction, TraceCourante,
 };
 use super::joueur::GestionnaireJoueur;
 use super::schema;
 use super::DEMI_HAUTEUR_PERSONNAGE;
 
 pub const GRAVITE: f32 = 20.0;
+const DUREE_SCAN: f32 = 1.8;
+
+#[derive(Clone, Debug)]
+pub struct ScanPoursuite {
+    pub quete: String,
+    pub trace: String,
+    pub position_depart: Vec3,
+    pub temps: f32,
+}
+
+impl ScanPoursuite {
+    pub fn progression(&self) -> f32 {
+        (self.temps / DUREE_SCAN).clamp(0.0, 1.0)
+    }
+}
 
 struct Objet {
     position: Vec3,
@@ -41,6 +56,9 @@ pub struct Monde {
     gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
     file_evenements: FileEvenements,
     objets: Vec<Objet>,
+    traces_poursuite: Vec<schema::TracePoursuiteScene>,
+    scan: Option<ScanPoursuite>,
+    message_analyse: Option<String>,
     capture_demandee: bool,
     fin_demandee: bool,
 }
@@ -104,6 +122,9 @@ impl Monde {
             gestionnaire_interlocuteurs,
             file_evenements: FileEvenements::default(),
             objets,
+            traces_poursuite: scene.traces_poursuite.clone(),
+            scan: None,
+            message_analyse: None,
             capture_demandee: false,
             fin_demandee: false,
         }
@@ -133,6 +154,7 @@ impl Monde {
         if self.capture_demandee || self.fin_demandee {
             return;
         }
+        self.avancer_scan(dt);
         self.gestionnaire_joueur
             .deplacer(&mut self.physique, entrees, dt);
         self.physique.step();
@@ -194,6 +216,94 @@ impl Monde {
             .collect()
     }
 
+    fn trace_courante_active(&self) -> Option<(usize, TraceCourante)> {
+        let courante = self.gestionnaire_interlocuteurs.trace_courante()?;
+        if self
+            .gestionnaire_quetes
+            .trace_analysee(&courante.quete, &courante.trace)
+        {
+            return None;
+        }
+        let index = self
+            .traces_poursuite
+            .iter()
+            .position(|trace| trace.id == courante.trace)?;
+        Some((index, courante))
+    }
+
+    pub fn position_trace_active(&self) -> Option<Vec3> {
+        self.trace_courante_active()
+            .map(|(index, _)| self.traces_poursuite[index].position)
+    }
+
+    pub fn etats_traces(&self) -> Vec<bool> {
+        let mut etats = vec![false; self.traces_poursuite.len()];
+        if let Some((index, _)) = self.trace_courante_active() {
+            etats[index] = true;
+        }
+        etats
+    }
+
+    fn trace_a_portee_active(&self) -> Option<(usize, TraceCourante)> {
+        let (index, courante) = self.trace_courante_active()?;
+        let position_joueur = self.position_joueur();
+        let position_trace = self.traces_poursuite[index].position;
+        let ecart = position_joueur - position_trace;
+        (ecart.x * ecart.x + ecart.z * ecart.z
+            < super::interlocuteurs::PORTEE_INTERACTION * super::interlocuteurs::PORTEE_INTERACTION)
+            .then_some((index, courante))
+    }
+
+    pub fn trace_a_portee(&self) -> bool {
+        self.trace_a_portee_active().is_some()
+    }
+
+    pub fn scan_en_cours(&self) -> Option<&ScanPoursuite> {
+        self.scan.as_ref()
+    }
+
+    pub fn message_analyse(&self) -> Option<&str> {
+        self.message_analyse.as_deref()
+    }
+
+    fn demarrer_scan(&mut self, index: usize, courante: TraceCourante) {
+        self.scan = Some(ScanPoursuite {
+            quete: courante.quete,
+            trace: self.traces_poursuite[index].id.clone(),
+            position_depart: self.position_joueur(),
+            temps: 0.0,
+        });
+        self.message_analyse = None;
+    }
+
+    fn avancer_scan(&mut self, dt: f32) {
+        let Some(scan) = &mut self.scan else {
+            return;
+        };
+        scan.temps += dt.max(0.0);
+        if scan.temps < DUREE_SCAN {
+            return;
+        }
+        let Some(scan) = self.scan.take() else {
+            return;
+        };
+        let Some(trace) = self
+            .traces_poursuite
+            .iter()
+            .find(|trace| trace.id == scan.trace)
+            .cloned()
+        else {
+            return;
+        };
+        if let Some(evenement) = self
+            .gestionnaire_quetes
+            .analyser_trace(&scan.quete, &scan.trace)
+        {
+            self.message_analyse = Some(trace.replique_analyse);
+            self.file_evenements.pousser(evenement);
+        }
+    }
+
     pub fn etats_interlocuteurs(&self) -> Vec<(Vec3, f32)> {
         self.gestionnaire_interlocuteurs.etats()
     }
@@ -235,15 +345,20 @@ impl Monde {
     }
 
     pub fn interagir(&mut self) {
-        if self.capture_demandee || self.fin_demandee {
+        if self.capture_demandee || self.fin_demandee || self.scan.is_some() {
             return;
         }
+        self.message_analyse = None;
         let position_joueur = self.position_joueur();
         if let Some(resultat) = self
             .gestionnaire_interlocuteurs
             .interagir(position_joueur, &mut self.gestionnaire_quetes)
         {
             self.appliquer_resultat_interaction(resultat);
+            return;
+        }
+        if let Some((indice, courante)) = self.trace_a_portee_active() {
+            self.demarrer_scan(indice, courante);
             return;
         }
         if let Some(indice) = self.indice_objet_a_portee() {

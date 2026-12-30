@@ -7,6 +7,7 @@ pub struct Quete {
     pub acceptee: bool,
     pub terminee: bool,
     pub objets_ramasses: HashSet<usize>,
+    pub traces_analysees: HashSet<String>,
 }
 
 impl Quete {
@@ -16,6 +17,7 @@ impl Quete {
             acceptee: false,
             terminee: false,
             objets_ramasses: HashSet::new(),
+            traces_analysees: HashSet::new(),
         }
     }
 
@@ -23,6 +25,7 @@ impl Quete {
         self.acceptee = false;
         self.terminee = false;
         self.objets_ramasses.clear();
+        self.traces_analysees.clear();
     }
 
     pub fn progression(&self) -> Option<(usize, usize)> {

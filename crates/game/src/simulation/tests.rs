@@ -68,6 +68,22 @@ fn dialoguer_rebelle(monde: &mut Monde, nombre_repliques: usize) {
     }
 }
 
+fn analyser_trace_courante(monde: &mut Monde) {
+    let position = monde.position_trace_active().expect("trace active");
+    monde.teleporter_joueur(Vec3::new(position.x, DEMI_HAUTEUR_PERSONNAGE, position.z));
+    for _ in 0..3 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert!(monde.trace_a_portee(), "trace à portée");
+    monde.interagir();
+    assert!(monde.scan_en_cours().is_some(), "scan démarré");
+    for _ in 0..120 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert!(monde.scan_en_cours().is_none(), "scan terminé");
+    assert!(monde.message_analyse().is_some(), "position révélée");
+}
+
 #[test]
 fn le_personnage_avance_vers_le_nord() {
     let mut monde = monde_neuf();
@@ -351,7 +367,7 @@ fn le_rebelle_dialogue_aussi() {
 }
 
 #[test]
-fn la_sequence_du_rebelle_fait_trois_dialogues_puis_capture() {
+fn les_traces_intercalent_les_deplacements_puis_la_capture() {
     let mut monde = monde_neuf();
     let position_initiale = monde
         .position_interlocuteur("Rebelle")
@@ -364,6 +380,7 @@ fn la_sequence_du_rebelle_fait_trois_dialogues_puis_capture() {
     assert_ne!(position_etape_1, position_initiale);
     assert!(!monde.capture_demandee());
 
+    analyser_trace_courante(&mut monde);
     dialoguer_rebelle(&mut monde, 2);
     let position_etape_2 = monde
         .position_interlocuteur("Rebelle")
@@ -371,11 +388,38 @@ fn la_sequence_du_rebelle_fait_trois_dialogues_puis_capture() {
     assert_ne!(position_etape_2, position_etape_1);
     assert!(!monde.capture_demandee());
 
+    analyser_trace_courante(&mut monde);
     dialoguer_rebelle(&mut monde, 2);
     assert!(monde.capture_demandee());
     assert!(monde
         .consommer_evenements()
         .contains(&EvenementJeu::CaptureDemandee));
+}
+
+#[test]
+fn le_rebelle_ne_fuit_pas_sans_analyse_de_trace() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    let position = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle après sa première fuite");
+    monde.teleporter_joueur(position + Vec3::new(1.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
+    for _ in 0..3 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+
+    monde.interagir();
+    assert_eq!(
+        monde.replique_courante(),
+        Some("Sa position est inconnue. Trouve et analyse une trace.")
+    );
+    monde.interagir();
+    assert_eq!(
+        monde.position_interlocuteur("Rebelle"),
+        Some(position),
+        "le rebelle ne doit pas avancer sans analyse"
+    );
+    assert!(!monde.capture_demandee());
 }
 
 #[test]

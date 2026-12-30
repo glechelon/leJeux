@@ -367,11 +367,17 @@ visuellement. Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré),
 
 ## Suite après M4b4
 
-### M4b5 — Poursuite du rebelle enrichie ⬜
-Intercaler entre les téléportations actuelles : trouver une trace, l'analyser,
-récupérer la position du rebelle, lui parler puis le voir s'enfuir.
+### M4b5 — Poursuite du rebelle enrichie ✅ *(terminé 2026-12-30)*
+Intercaler deux traces électromagnétiques entre les téléportations : particules
+en suspension aux anciennes positions du rebelle, scan automatique avec `E` et
+anneau horizontal de haut en bas, puis position révélée avant de lui parler et
+le voir s'enfuir. La capture existe toujours à la fin.
 **Critère :** chaque phase d'analyse et de récupération de position est jouable
 et cohérente avec la capture existante.
+**Vérifié en conditions réelles :** parcours des deux traces, scans, positions
+révélées, fuites et capture validés visuellement par l'utilisateur. Checklist :
+19 TU engine, 75 TU game (1 benchmark ignoré), 16 scénarios Cucumber (82 steps)
+et 13 rendus offscreen, tous verts.
 
 ### M4b6 — Journal, inventaire et récompenses ⬜
 - `J` ouvre le journal de quête ; `I` ouvre l'inventaire des objets ramassés.

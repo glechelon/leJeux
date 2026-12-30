@@ -72,6 +72,29 @@ Scene(
             demi_dimensions_collision: None,
         ),
     ],
+    // Résidus électromagnétiques laissés aux anciennes positions du rebelle.
+    traces_poursuite: [
+        TracePoursuite(
+            id: "trace_rebelle_1",
+            position: (-1.2, 0.0, -3.5),
+            rayon: 0.45,
+            hauteur: 1.4,
+            nombre_particules: 10,
+            rayon_scan: 1.2,
+            couleur: "trace_electromagnetique",
+            replique_analyse: "Position révélée : le rebelle se trouve au nord-est de la ruelle.",
+        ),
+        TracePoursuite(
+            id: "trace_rebelle_2",
+            position: (2.5, 0.0, -6.5),
+            rayon: 0.45,
+            hauteur: 1.4,
+            nombre_particules: 10,
+            rayon_scan: 1.2,
+            couleur: "trace_electromagnetique",
+            replique_analyse: "Position révélée : le rebelle se trouve au sud-ouest de la ruelle.",
+        ),
+    ],
     interlocuteurs: [
         PlacementInterlocuteur(
             id: "pnj_ruelle",

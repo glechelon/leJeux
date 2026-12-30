@@ -28,15 +28,23 @@ Fonctionnalité: Contact avec le rebelle
     Et il appuie sur E
     Alors la réplique « Tu veux du travail ? Reste à ma portée. » s'affiche
 
-  Scénario: Trois dialogues avec le rebelle puis capture du joueur
+  Scénario: Deux analyses de traces intercalent les fuites puis la capture
     Étant donné un personnage au point de départ
     Quand il accepte la quête du PNJ
     Et il se téléporte à côté du rebelle
     Et il appuie sur E 4 fois
     Alors le rebelle s'est déplacé
+    Quand il se téléporte à la trace active
+    Et il appuie sur E
+    Et il attend 2 secondes
+    Alors la position du rebelle est révélée
     Quand il se téléporte à côté du rebelle
     Et il appuie sur E 3 fois
     Alors le rebelle s'est encore déplacé
+    Quand il se téléporte à la trace active
+    Et il appuie sur E
+    Et il attend 2 secondes
+    Alors la position du rebelle est révélée
     Quand il se téléporte à côté du rebelle
     Et il appuie sur E 3 fois
     Alors le joueur est capturé
