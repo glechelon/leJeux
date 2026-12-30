@@ -21,6 +21,16 @@ Ne jamais prétendre qu'une fonctionnalité fonctionne sans l'avoir vérifiée.
 Un test non exécuté est un test échoué. Ne pas modifier la spécification
 pour combler un écart.
 
+## Sous-agents
+
+- Déléguer l'exploration et la review en lecture seule, puis consolider leurs
+  constats sans refaire leurs recherches.
+- Un seul agent modifie le code à la fois ; aucun sous-agent ne committe ni
+  ne pousse.
+- Le sous-agent `reviewer` du projet relit les fichiers et signale les
+  régressions, responsabilités floues et tests manquants, sans les corriger.
+- La validation structurante et la vérification visuelle restent humaines.
+
 ## Vérifications avant clôture (toutes obligatoires)
 
 Un script exécute la checklist complète et rend un verdict :
