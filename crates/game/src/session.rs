@@ -2,6 +2,7 @@ use engine::graphique::ContexteGraphique;
 
 use crate::scene::Scene;
 use crate::simulation::gestions::GestionnaireQuetes;
+use crate::simulation::interlocuteurs::GestionnaireInterlocuteurs;
 use crate::simulation::schema::SceneDonnees;
 use crate::simulation::Monde;
 
@@ -14,7 +15,14 @@ pub struct SessionPartie {
 impl SessionPartie {
     pub fn nouvelle(donnees: SceneDonnees, contexte: &mut ContexteGraphique) -> Self {
         let gestionnaire_quetes = GestionnaireQuetes::charger().expect("chargement des quêtes");
-        Self::nouvelle_avec_gestionnaire(donnees, gestionnaire_quetes, contexte)
+        let gestionnaire_interlocuteurs =
+            GestionnaireInterlocuteurs::charger().expect("chargement des interlocuteurs");
+        Self::nouvelle_avec_gestionnaires(
+            donnees,
+            gestionnaire_quetes,
+            gestionnaire_interlocuteurs,
+            contexte,
+        )
     }
 
     pub fn nouvelle_avec_gestionnaire(
@@ -22,8 +30,28 @@ impl SessionPartie {
         gestionnaire_quetes: GestionnaireQuetes,
         contexte: &mut ContexteGraphique,
     ) -> Self {
-        let scene = construire_scene(&donnees, contexte);
-        let monde = Monde::nouveau_avec_gestionnaire(&donnees, gestionnaire_quetes);
+        let gestionnaire_interlocuteurs =
+            GestionnaireInterlocuteurs::embarquees().expect("interlocuteurs embarqués");
+        Self::nouvelle_avec_gestionnaires(
+            donnees,
+            gestionnaire_quetes,
+            gestionnaire_interlocuteurs,
+            contexte,
+        )
+    }
+
+    pub fn nouvelle_avec_gestionnaires(
+        donnees: SceneDonnees,
+        gestionnaire_quetes: GestionnaireQuetes,
+        gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
+        contexte: &mut ContexteGraphique,
+    ) -> Self {
+        let scene = construire_scene(&donnees, &gestionnaire_interlocuteurs, contexte);
+        let monde = Monde::nouveau_avec_gestionnaires(
+            &donnees,
+            gestionnaire_quetes,
+            gestionnaire_interlocuteurs,
+        );
         Self {
             monde,
             scene,
@@ -37,17 +65,26 @@ impl SessionPartie {
             scene: ancienne_scene,
             ..
         } = self;
-        let gestionnaire_quetes = monde.into_gestionnaire_quetes();
-        let nouvelle_session =
-            Self::nouvelle_avec_gestionnaire(donnees, gestionnaire_quetes, contexte);
+        let (gestionnaire_quetes, gestionnaire_interlocuteurs) = monde.into_gestionnaires();
+        let nouvelle_session = Self::nouvelle_avec_gestionnaires(
+            donnees,
+            gestionnaire_quetes,
+            gestionnaire_interlocuteurs,
+            contexte,
+        );
         drop(ancienne_scene);
         nouvelle_session
     }
 }
 
-fn construire_scene(donnees: &SceneDonnees, contexte: &mut ContexteGraphique) -> Scene {
+fn construire_scene(
+    donnees: &SceneDonnees,
+    interlocuteurs: &GestionnaireInterlocuteurs,
+    contexte: &mut ContexteGraphique,
+) -> Scene {
     let construite = Scene::construire(
         donnees,
+        interlocuteurs,
         &contexte.device,
         &contexte.queue,
         contexte.dispositions(),

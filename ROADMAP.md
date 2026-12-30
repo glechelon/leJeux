@@ -321,11 +321,20 @@ remonte les événements vers `Jeu`/scène/UI sans dépendance réactive.
 validés visuellement. Checklist : 18 TU engine, 65 TU game (1 benchmark ignoré),
 16 scénarios Cucumber (74 steps) et 12 rendus offscreen — tous verts.
 
-### Refacto B — GestionnaireInterlocuteurs ⬜ *(piste à cadrer)*
+### Refacto B — GestionnaireInterlocuteurs ✅ *(terminé 2026-12-30)*
 Séparer les définitions des PNJ de leurs placements dans les scenes, avec des
-références par identifiant et une API dédiée pour `Monde`.
-**Critère à définir :** limites entre définition, placement, dialogue et
-colliders, puis validation visuelle des dialogues et de la capture.
+références par identifiant et une API dédiée pour `Monde`. Les définitions,
+les répliques et les étapes sont dans `assets/interlocuteurs.ron` ;
+`GestionnaireInterlocuteurs` conserve les instances et les dialogues, tandis
+que `Monde` garde la physique Rapier et synchronise les colliders. Le
+placeholder du modèle du PNJ de la prairie est conservé.
+**Critère :** les dialogues, les déplacements du rebelle, la capture et la
+quête de la prairie restent fonctionnels ; les identifiants inconnus sont
+refusés et le parcours visuel est validé.
+**Vérifié en conditions réelles :** dialogues, déplacements du rebelle,
+capture et quête de la prairie validés visuellement. Checklist : 18 TU engine,
+68 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
+rendus offscreen — tous verts.
 
 ### Refacto C — GestionnaireJoueur ⬜ *(piste à cadrer)*
 Consolider l’API position/orientation/téléportation autour du `joueur.rs`

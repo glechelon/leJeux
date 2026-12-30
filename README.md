@@ -28,15 +28,17 @@ flowchart LR
   partie active et `presentation` gère la caméra et l’interface.
 - **Le rendu vit à la frontière** (`engine::graphique`) : le jeu ne touche
   pas wgpu/winit directement.
-- **La scène RON est la source de vérité** du visuel ET de la physique
-  (positions, collisions, modèles, répliques des PNJ).
+- **Les scenes RON sont la source de vérité** des placements, du visuel ET de
+  la physique (positions, collisions). Les définitions des PNJ et leurs
+  répliques sont centralisées dans `assets/interlocuteurs.ron`.
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - `assets/palette.ron` est la source unique des couleurs, organisée en
   sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
   base** et **48 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
-- `Monde` orchestre les interactions et expose `GestionnaireQuetes` en lecture ;
-  `Jeu` consomme `FileEvenements` pour les transitions et la fin de démo.
+- `Monde` orchestre les interactions et expose `GestionnaireQuetes` et
+  `GestionnaireInterlocuteurs` ; `Jeu` consomme `FileEvenements` pour les
+  transitions et la fin de démo.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -144,7 +146,7 @@ les matte paintings sont exclus du marqueur de contour.
 | glam | maths 3D (vecteurs, matrices) |
 | bytemuck | transfert des données vertex vers le GPU |
 | gltf | import de modèles 3D, décodage des textures inclus |
-| ron | fichier de scène : source de vérité visuel + physique |
+| ron | scenes, placements et définitions de gameplay : source de vérité visuelle + physique |
 | egui (+ wgpu/winit) | interface : invites, boîte de dialogue |
 | anyhow | remontée des erreurs |
 | cucumber | tests BDD en français (Gherkin) |
@@ -186,19 +188,23 @@ la vérification visuelle dans le jeu.
 
 ## Scène et modèles (RON + glTF)
 
-La scène tient en **deux types de fichiers qui se répondent** :
+Les scenes et leurs définitions tiennent en **plusieurs fichiers qui se répondent** :
 
-- **`assets/scenes/cyberpunk.ron`** — la **source de vérité de la ruelle** :
-  sol, murs, décor, positions, collisions, modèles utilisés, PNJ/rebelle et
-  leurs répliques. Ce fichier pilote à la fois le **visuel** et la
-  **physique** : une position changée dans le RON déplace le modèle à
-  l'écran ET son collider.
+- **`assets/scenes/cyberpunk.ron`** — la **source de vérité des placements de
+  la ruelle** : sol, murs, décor, positions, collisions et modèles utilisés.
+  Les PNJ et le rebelle y sont référencés par identifiant. Ce fichier pilote
+  à la fois le **visuel** et la **physique** : une position changée dans le
+  RON déplace le modèle à l'écran ET son collider.
 - **`assets/scenes/prairie.ron`** — la prairie solarpunk enrichie de M4b3/M4b4 :
   zones de pelouse denses avec cônes low-poly, vent CPU et déformation au
-  passage, PNJ de la quête de l'assistant et 10 composants à ramasser avec
-  `E`. Les zones utilisent des capteurs Rapier non bloquants ; les bords du
-  monde conservent leurs collisions invisibles. Le chemin du modèle du PNJ
-  reste dans ce fichier pour faciliter son remplacement.
+  passage, placement du PNJ de la quête de l'assistant et 10 composants à
+  ramasser avec `E`. Les zones utilisent des capteurs Rapier non bloquants ;
+  les bords du monde conservent leurs collisions invisibles.
+- **`assets/interlocuteurs.ron`** — définitions des PNJ et du rebelle :
+  identifiants stables, nom affiché, modèle, répliques, quêtes et étapes de
+  dialogue. `GestionnaireInterlocuteurs` charge ce fichier et résout les
+  placements des scenes. Le modèle du PNJ de la prairie reste un placeholder
+  à remplacer indépendamment de cette organisation.
 - **`assets/quêtes.ron`** — définitions centralisées des quêtes : identifiants,
   type (`Collecte` ou `Poursuite`), répliques et progression. `GestionnaireQuetes`
   charge ce fichier et conserve les états entre les scenes ; `FileEvenements`
@@ -238,10 +244,11 @@ Détails pratiques :
 - Depuis M3i, les personnages font **1,2 m** et sont répartis en nœuds
   rigides (`torse`, `tete`, `bras_*`, `jambe_*`) avec leurs pivots pour M3j.
   Les dimensions des colliders sont partagées dans `game::simulation`.
-- Les interlocuteurs acceptent des `etapes` optionnelles dans le RON pour
-  enchaîner dialogues, déplacements et capture (M4a), ainsi que des quêtes et
-  indicateurs optionnels (M4b2). Les positions et
-  rotations sont synchronisées avec la scène visuelle et Rapier.
+- Les définitions d’interlocuteurs acceptent des `etapes` optionnelles dans
+  `interlocuteurs.ron` pour enchaîner dialogues, déplacements et capture
+  (M4a), ainsi que des quêtes. Les placements et indicateurs optionnels
+  restent dans les scenes (M4b2). Les positions et rotations sont
+  synchronisées avec la scène visuelle et Rapier.
 - Après la capture, `game::transition` déroule le fondu et charge
   `prairie.ron` lorsque l'écran est noir ; la simulation est figée pendant
   la transition.

@@ -27,18 +27,15 @@ Scene(
     devantures: [],
     modeles: [],
     interlocuteurs: [
-        Interlocuteur(
-            nom: "PNJ",
+        PlacementInterlocuteur(
+            id: "pnj_prairie",
             position: (0.0, 0.0, 4.5),
             rotation_y_degres: 180.0,
-            modele: Some("modeles/pnj_cyberpunk.glb"),
-            quetes: ["assistant_autonome"],
             indicateur_quete: Some(IndicateurQuete(
                 decalage: (0.0, 1.55, 0.0),
                 taille: 0.22,
                 couleur: "indicateur_quete_neon",
             )),
-            repliques: [],
         ),
     ],
     objets_quete: [

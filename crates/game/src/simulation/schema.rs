@@ -1,3 +1,4 @@
+use super::interlocuteurs::{IndicateurQuete, PlacementInterlocuteur};
 use super::{DEMI_HAUTEUR_PERSONNAGE, RAYON_PERSONNAGE};
 use anyhow::Context;
 use glam::Vec3;
@@ -32,7 +33,7 @@ struct DonneesScene {
     #[serde(default)]
     modeles: Vec<DonneesModele>,
     #[serde(default)]
-    interlocuteurs: Vec<DonneesInterlocuteur>,
+    interlocuteurs: Vec<DonneesPlacementInterlocuteur>,
     #[serde(default)]
     objets_quete: Vec<DonneesObjetQuete>,
 }
@@ -125,18 +126,6 @@ struct DonneesModele {
 }
 
 #[derive(Deserialize)]
-#[serde(rename = "EtapeInterlocuteur", deny_unknown_fields)]
-struct DonneesEtapeInterlocuteur {
-    position: [f32; 3],
-    #[serde(default)]
-    rotation_y_degres: f32,
-    #[serde(default)]
-    repliques: Vec<String>,
-    #[serde(default)]
-    capture: bool,
-}
-
-#[derive(Deserialize)]
 #[serde(rename = "IndicateurQuete", deny_unknown_fields)]
 struct DonneesIndicateurQuete {
     decalage: [f32; 3],
@@ -154,23 +143,12 @@ struct DonneesObjetQuete {
 }
 
 #[derive(Deserialize)]
-#[serde(rename = "Interlocuteur", deny_unknown_fields)]
-struct DonneesInterlocuteur {
-    nom: String,
+#[serde(rename = "PlacementInterlocuteur", deny_unknown_fields)]
+struct DonneesPlacementInterlocuteur {
+    id: String,
     position: [f32; 3],
     #[serde(default)]
     rotation_y_degres: f32,
-    modele: Option<String>,
-    #[serde(default)]
-    repliques: Vec<String>,
-    #[serde(default)]
-    repliques_verrouillees: Vec<String>,
-    #[serde(default)]
-    etapes: Vec<DonneesEtapeInterlocuteur>,
-    #[serde(default)]
-    quetes: Vec<String>,
-    #[serde(default)]
-    requiert_quete: Option<String>,
     #[serde(default)]
     indicateur_quete: Option<DonneesIndicateurQuete>,
 }
@@ -221,32 +199,6 @@ pub struct ModeleScene {
     pub demi_dimensions_collision: Option<Vec3>,
 }
 
-pub struct EtapeInterlocuteurScene {
-    pub position: Vec3,
-    pub rotation_y: f32,
-    pub repliques: Vec<String>,
-    pub capture: bool,
-}
-
-pub struct IndicateurQueteScene {
-    pub decalage: Vec3,
-    pub taille: f32,
-    pub couleur: [f32; 3],
-}
-
-pub struct InterlocuteurScene {
-    pub nom: String,
-    pub position: Vec3,
-    pub rotation_y: f32,
-    pub modele: Option<String>,
-    pub repliques: Vec<String>,
-    pub repliques_verrouillees: Vec<String>,
-    pub etapes: Vec<EtapeInterlocuteurScene>,
-    pub quetes: Vec<String>,
-    pub requiert_quete: Option<String>,
-    pub indicateur_quete: Option<IndicateurQueteScene>,
-}
-
 pub struct AmbianceScene {
     pub ambiant: Vec3,
     pub astre_direction: Vec3,
@@ -279,7 +231,7 @@ pub struct SceneDonnees {
     pub ambiance: AmbianceScene,
     pub devantures: Vec<DevantureScene>,
     pub modeles: Vec<ModeleScene>,
-    pub interlocuteurs: Vec<InterlocuteurScene>,
+    pub interlocuteurs: Vec<PlacementInterlocuteur>,
     pub objets_quete: Vec<ObjetQueteScene>,
 }
 
@@ -354,37 +306,22 @@ impl SceneDonnees {
             interlocuteurs: donnees
                 .interlocuteurs
                 .iter()
-                .map(|i| -> anyhow::Result<InterlocuteurScene> {
+                .map(|i| -> anyhow::Result<PlacementInterlocuteur> {
                     let indicateur_quete = i
                         .indicateur_quete
                         .as_ref()
                         .map(|indicateur| {
-                            Ok::<IndicateurQueteScene, anyhow::Error>(IndicateurQueteScene {
+                            Ok::<IndicateurQuete, anyhow::Error>(IndicateurQuete {
                                 decalage: indicateur.decalage.into(),
                                 taille: indicateur.taille,
                                 couleur: palette.rgb(&indicateur.couleur)?,
                             })
                         })
                         .transpose()?;
-                    Ok(InterlocuteurScene {
-                        nom: i.nom.clone(),
+                    Ok(PlacementInterlocuteur {
+                        id: i.id.clone(),
                         position: i.position.into(),
                         rotation_y: i.rotation_y_degres.to_radians(),
-                        modele: i.modele.clone(),
-                        repliques: i.repliques.clone(),
-                        repliques_verrouillees: i.repliques_verrouillees.clone(),
-                        etapes: i
-                            .etapes
-                            .iter()
-                            .map(|e| EtapeInterlocuteurScene {
-                                position: e.position.into(),
-                                rotation_y: e.rotation_y_degres.to_radians(),
-                                repliques: e.repliques.clone(),
-                                capture: e.capture,
-                            })
-                            .collect(),
-                        quetes: i.quetes.clone(),
-                        requiert_quete: i.requiert_quete.clone(),
                         indicateur_quete,
                     })
                 })

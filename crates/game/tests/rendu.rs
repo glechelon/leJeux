@@ -5,6 +5,7 @@ use engine::graphique::{HarnaisOffscreen, Maillage, ModeleGltf, RotationsLocales
 use game::menu::MenuDonnees;
 use game::palette::Palette;
 use game::scene::Scene;
+use game::simulation::interlocuteurs::GestionnaireInterlocuteurs;
 use game::simulation::schema::SceneDonnees;
 use game::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use glam::{Mat4, Vec3};
@@ -17,6 +18,10 @@ fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
 fn analyser_menu(texte: &str) -> anyhow::Result<MenuDonnees> {
     let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
     MenuDonnees::analyser(texte, &palette)
+}
+
+fn interlocuteurs_embarques() -> GestionnaireInterlocuteurs {
+    GestionnaireInterlocuteurs::embarquees().expect("interlocuteurs embarqués")
 }
 
 fn quete_acceptee_pour_test() -> HashSet<String> {
@@ -62,7 +67,9 @@ fn scene_de_test(
     dispositions: &engine::graphique::Dispositions,
 ) -> Scene {
     let donnees = analyser_scene(SceneDonnees::embarquee()).expect("scène embarquée");
-    Scene::construire(&donnees, device, queue, dispositions).expect("construction de la scène")
+    let interlocuteurs = interlocuteurs_embarques();
+    Scene::construire(&donnees, &interlocuteurs, device, queue, dispositions)
+        .expect("construction de la scène")
 }
 
 fn est_bleu_glt(p: [u8; 4]) -> bool {
@@ -137,11 +144,16 @@ fn le_rebelle_change_de_position_visuellement() {
     let harnais = HarnaisOffscreen::nouveau(&device);
     let mut scene = scene_de_test(&device, &queue, harnais.dispositions());
     let donnees = analyser_scene(SceneDonnees::embarquee()).expect("scène embarquée");
+    let definitions = interlocuteurs_embarques();
     let etats_initiaux: Vec<(Vec3, f32)> = donnees
         .interlocuteurs
         .iter()
-        .filter(|i| i.modele.is_some())
-        .map(|i| (i.position, i.rotation_y))
+        .filter(|placement| {
+            definitions
+                .definition(&placement.id)
+                .is_some_and(|definition| definition.modele.is_some())
+        })
+        .map(|placement| (placement.position, placement.rotation_y))
         .collect();
     let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
     let cible = Vec3::new(-1.2, 0.6, -3.5);
@@ -390,8 +402,15 @@ fn la_prairie_est_rendue() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
     let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
-    let mut scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
-        .expect("construction de la prairie");
+    let interlocuteurs = interlocuteurs_embarques();
+    let mut scene = Scene::construire(
+        &donnees,
+        &interlocuteurs,
+        &device,
+        &queue,
+        harnais.dispositions(),
+    )
+    .expect("construction de la prairie");
     let position = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
     let mut camera = CameraOrbitale::nouvelle(position, 4.0);
     camera.definir_cible(position);
@@ -477,8 +496,15 @@ fn les_objets_de_quete_disparaissent_apres_ramassage() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
     let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
-    let mut scene = Scene::construire(&donnees, &device, &queue, harnais.dispositions())
-        .expect("construction de la prairie");
+    let interlocuteurs = interlocuteurs_embarques();
+    let mut scene = Scene::construire(
+        &donnees,
+        &interlocuteurs,
+        &device,
+        &queue,
+        harnais.dispositions(),
+    )
+    .expect("construction de la prairie");
     let position_objet = donnees.objets_quete[0].position;
     let mut camera = CameraOrbitale::nouvelle(position_objet, 1.5);
     camera.definir_cible(position_objet);
