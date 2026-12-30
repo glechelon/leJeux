@@ -38,6 +38,11 @@ TU, les scénarios cucumber et le rendu offscreen sans fenêtre.
 
 Les dimensions communes du personnage (1,2 m, rayon 0,3 m) sont définies
 dans `game::simulation` pour aligner le modèle, les colliders et la caméra.
+`GestionnaireJoueur` (`simulation/joueur.rs`) possède le corps, le collider,
+le `KinematicCharacterController`, l’orientation et les états de mouvement.
+`Monde` conserve l’unique `PhysicsWorld`, les autres corps et les façades
+`*_joueur` pour masquer Rapier ; il appelle `physique.step()` et gère les
+capteurs et les interactions globales.
 L'animation procédurale vit dans `game::animation`, module pur ; `game::scene`
 compose les rotations locales des nœuds à la frontière visuelle. Les séquences
 de dialogue peuvent déplacer les interlocuteurs : la simulation expose leurs
@@ -71,7 +76,7 @@ Les définitions des interlocuteurs sont centralisées dans
 `assets/interlocuteurs.ron`. `GestionnaireInterlocuteurs` charge ce fichier,
 résout les placements des scenes par identifiant et conserve les instances,
 les étapes et les dialogues. `Monde` délègue ces opérations au gestionnaire ;
-il conserve le joueur, Rapier, les objets et la synchronisation des colliders.
+il conserve le gestionnaire du joueur, Rapier, les objets et la synchronisation des colliders.
 `SessionPartie` transmet les gestionnaires entre les scenes.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
 Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
@@ -102,7 +107,8 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
-| `game::simulation` | Monde physique Rapier, personnage kinematique, gravité, collisions, dialogues et orchestration des sous-systèmes |
+| `game::simulation` | Monde physique Rapier, gravité, collisions, dialogues et orchestration des sous-systèmes |
+| `game::simulation::joueur` | `GestionnaireJoueur` : corps, collider, contrôleur Rapier, orientation et mouvement |
 | `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
 | `game::simulation::interlocuteurs` | `GestionnaireInterlocuteurs` : définitions RON, placements, instances, étapes et dialogues |
 | `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `Jeu`/scène/UI |

@@ -1,5 +1,4 @@
 use glam::Vec3;
-use rapier3d::control::KinematicCharacterController;
 use rapier3d::dynamics::RigidBodyHandle;
 use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
@@ -9,7 +8,7 @@ use super::gestions::GestionnaireQuetes;
 use super::interlocuteurs::{
     DeplacementInterlocuteur, GestionnaireInterlocuteurs, ResultatInteraction,
 };
-use super::joueur;
+use super::joueur::GestionnaireJoueur;
 use super::schema;
 use super::DEMI_HAUTEUR_PERSONNAGE;
 
@@ -35,8 +34,7 @@ pub struct Entrees {
 
 pub struct Monde {
     physique: MondePhysique,
-    controleur: KinematicCharacterController,
-    joueur: joueur::Joueur,
+    gestionnaire_joueur: GestionnaireJoueur,
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     pelouses: Vec<EtatPelouse>,
     gestionnaire_quetes: GestionnaireQuetes,
@@ -77,8 +75,10 @@ impl Monde {
 
         let corps_interlocuteurs = schema::installer_scene(scene, &mut physique);
         let colliders_pelouses = schema::installer_pelouses(scene, &mut physique);
-        let joueur =
-            joueur::Joueur::nouveau(&mut physique, Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0));
+        let gestionnaire_joueur = GestionnaireJoueur::nouveau(
+            &mut physique,
+            Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0),
+        );
 
         let objets = scene
             .objets_quete
@@ -91,8 +91,7 @@ impl Monde {
 
         Self {
             physique,
-            controleur: KinematicCharacterController::default(),
-            joueur,
+            gestionnaire_joueur,
             corps_interlocuteurs,
             pelouses: colliders_pelouses
                 .into_iter()
@@ -134,8 +133,8 @@ impl Monde {
         if self.capture_demandee || self.fin_demandee {
             return;
         }
-        self.joueur
-            .deplacer(&mut self.physique, &self.controleur, entrees, dt);
+        self.gestionnaire_joueur
+            .deplacer(&mut self.physique, entrees, dt);
         self.physique.step();
         self.mettre_a_jour_pelouses();
         self.gestionnaire_interlocuteurs
@@ -143,11 +142,11 @@ impl Monde {
     }
 
     pub fn position_joueur(&self) -> Vec3 {
-        self.joueur.position(&self.physique)
+        self.gestionnaire_joueur.position(&self.physique)
     }
 
     fn mettre_a_jour_pelouses(&mut self) {
-        let collider_joueur = self.joueur.collider(&self.physique);
+        let collider_joueur = self.gestionnaire_joueur.collider(&self.physique);
         let physique = &self.physique;
         for pelouse in &mut self.pelouses {
             pelouse.active =
@@ -160,22 +159,22 @@ impl Monde {
     }
 
     pub fn orientation_joueur(&self) -> f32 {
-        self.joueur.orientation()
+        self.gestionnaire_joueur.orientation()
     }
 
     pub fn definir_orientation_joueur(&mut self, orientation: f32) {
-        self.joueur.definir_orientation(orientation);
+        self.gestionnaire_joueur.definir_orientation(orientation);
     }
 
     pub fn joueur_au_sol(&self) -> bool {
-        self.joueur.au_sol()
+        self.gestionnaire_joueur.au_sol()
     }
 
     pub fn vitesse_horizontale_joueur(&self) -> Vec3 {
         if self.capture_demandee || self.fin_demandee {
             Vec3::ZERO
         } else {
-            self.joueur.vitesse_horizontale()
+            self.gestionnaire_joueur.vitesse_horizontale()
         }
     }
 
@@ -200,7 +199,8 @@ impl Monde {
     }
 
     pub fn teleporter_joueur(&mut self, position: Vec3) {
-        self.joueur.teleporter(&mut self.physique, position);
+        self.gestionnaire_joueur
+            .teleporter(&mut self.physique, position);
     }
 
     fn indice_objet_a_portee(&self) -> Option<usize> {

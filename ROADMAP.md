@@ -336,11 +336,17 @@ capture et quête de la prairie validés visuellement. Checklist : 18 TU engine,
 68 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
 rendus offscreen — tous verts.
 
-### Refacto C — GestionnaireJoueur ⬜ *(piste à cadrer)*
-Consolider l’API position/orientation/téléportation autour du `joueur.rs`
-existant, sans créer de wrapper inutile.
-**Critère à définir :** frontières avec la physique Rapier et les tests de
-mouvement.
+### Refacto C — GestionnaireJoueur ✅ *(terminé 2026-12-30)*
+`GestionnaireJoueur` dans `simulation/joueur.rs` possède le corps, le collider,
+le `KinematicCharacterController`, l’orientation et les états de mouvement.
+`Monde` conserve l’unique `PhysicsWorld`, les autres corps et les façades
+`*_joueur` pour masquer Rapier, sans wrapper supplémentaire.
+**Critère :** frontières avec la physique Rapier clarifiées et tests de
+mouvement conservés sans adaptation.
+**Vérifié en conditions réelles :** déplacement tank/strafe, orientation,
+caméra et téléportations de dialogue validés sans régression. Checklist :
+19 TU engine, 71 TU game (1 benchmark ignoré), 16 scénarios Cucumber
+(74 steps) et 12 rendus offscreen, tous verts.
 
 ### Refacto D — Orchestration du jeu et présentation ✅ *(terminé 2026-12-30)*
 `main.rs` devient un point d’entrée. `Jeu` coordonne le mode menu/partie, les

@@ -16,8 +16,9 @@ const VITESSE_DEPLACEMENT: f32 = 3.0;
 const VITESSE_ROTATION: f32 = 2.8;
 const DELAI_DOUBLE_APPUI: f32 = 0.3;
 
-pub struct Joueur {
+pub struct GestionnaireJoueur {
     corps: RigidBodyHandle,
+    controleur: KinematicCharacterController,
     vitesse_verticale: f32,
     vitesse_horizontale: Vec3,
     au_sol: bool,
@@ -31,7 +32,7 @@ pub struct Joueur {
     temps: f32,
 }
 
-impl Joueur {
+impl GestionnaireJoueur {
     pub fn nouveau(physique: &mut PhysicsWorld, position: Vec3) -> Self {
         let corps = physique.bodies.insert(
             RigidBodyBuilder::kinematic_position_based()
@@ -49,6 +50,7 @@ impl Joueur {
 
         Self {
             corps,
+            controleur: KinematicCharacterController::default(),
             vitesse_verticale: 0.0,
             vitesse_horizontale: Vec3::ZERO,
             au_sol: false,
@@ -96,13 +98,7 @@ impl Joueur {
         physique.bodies[self.corps].set_translation(position, true);
     }
 
-    pub fn deplacer(
-        &mut self,
-        physique: &mut PhysicsWorld,
-        controleur: &KinematicCharacterController,
-        entrees: &Entrees,
-        dt: f32,
-    ) {
+    pub fn deplacer(&mut self, physique: &mut PhysicsWorld, entrees: &Entrees, dt: f32) {
         self.mettre_a_jour_controles(entrees, dt);
         let direction_horizontale = self.direction_horizontale(entrees);
 
@@ -115,7 +111,7 @@ impl Joueur {
         let deplacement_souhaite = direction_horizontale * VITESSE_DEPLACEMENT * dt
             + Vec3::Y * self.vitesse_verticale * dt;
 
-        let sortie = self.deplacer_forme(physique, controleur, deplacement_souhaite, dt);
+        let sortie = self.deplacer_forme(physique, deplacement_souhaite, dt);
         self.au_sol = sortie.grounded;
         self.vitesse_horizontale = if dt > 0.0 {
             Vec3::new(sortie.translation.x, 0.0, sortie.translation.z) / dt
@@ -180,7 +176,6 @@ impl Joueur {
     fn deplacer_forme(
         &self,
         physique: &PhysicsWorld,
-        controleur: &KinematicCharacterController,
         deplacement_souhaite: Vec3,
         dt: f32,
     ) -> EffectiveCharacterMovement {
@@ -191,7 +186,8 @@ impl Joueur {
                 .exclude_rigid_body(self.corps)
                 .exclude_sensors(),
         );
-        controleur.move_shape(dt, &requetes, forme, &pose, deplacement_souhaite, |_| {})
+        self.controleur
+            .move_shape(dt, &requetes, forme, &pose, deplacement_souhaite, |_| {})
     }
 
     fn forme<'a>(&self, physique: &'a PhysicsWorld) -> &'a dyn rapier3d::geometry::Shape {
