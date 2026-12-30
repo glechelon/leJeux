@@ -48,13 +48,13 @@ impl Jeu {
         dt: f64,
     ) {
         if matches!(&self.mode, ModeJeu::Menu { .. }) {
-            self.image_menu(contexte, camera, dt);
+            self.afficher_menu(contexte, camera, dt);
         } else {
-            self.image_partie(contexte, camera, entrees, dt);
+            self.afficher_partie(contexte, camera, entrees, dt);
         }
     }
 
-    fn image_menu(
+    fn afficher_menu(
         &mut self,
         contexte: &mut ContexteGraphique,
         camera: &mut CameraOrbitale,
@@ -75,7 +75,7 @@ impl Jeu {
                 *menu = Some(Box::new(construit));
             }
             let menu = menu.as_mut().expect("menu initialisé");
-            presentation::image_menu(contexte, camera, menu, dt as f32)
+            presentation::afficher_menu(contexte, camera, menu, dt as f32)
         };
 
         if !jouer_demande {
@@ -93,7 +93,7 @@ impl Jeu {
         };
     }
 
-    fn image_partie(
+    fn afficher_partie(
         &mut self,
         contexte: &mut ContexteGraphique,
         camera: &mut CameraOrbitale,
@@ -159,7 +159,7 @@ impl Jeu {
             .scene
             .synchroniser_interlocuteurs(&etats_interlocuteurs);
 
-        let retour_menu_demande = presentation::image_partie(
+        let retour_menu_demande = presentation::afficher_partie(
             contexte,
             camera,
             session,

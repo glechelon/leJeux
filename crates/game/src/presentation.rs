@@ -4,8 +4,23 @@ use glam::Vec3;
 
 use crate::menu::Menu;
 use crate::session::SessionPartie;
+use crate::simulation::schema::SceneDonnees;
 use crate::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use crate::transition::Transition;
+
+const COULEUR_PNJ_UI: egui::Color32 = egui::Color32::from_rgb(0x4d, 0xc8, 0xd8);
+const COULEUR_REBELLE_UI: egui::Color32 = egui::Color32::from_rgb(0xe8, 0x8a, 0x5a);
+
+struct VuePartie {
+    invite: Option<String>,
+    objet_a_portee: bool,
+    progression: Option<(usize, usize)>,
+    nom_courant: Option<String>,
+    replique: Option<String>,
+    capture: bool,
+    fin: bool,
+    opacite: f32,
+}
 
 pub fn initialiser_menu(
     menu: &Menu,
@@ -20,7 +35,7 @@ pub fn initialiser_partie(camera: &mut CameraOrbitale) {
     *camera = CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0);
 }
 
-pub fn image_menu(
+pub fn afficher_menu(
     contexte: &mut ContexteGraphique,
     camera: &mut CameraOrbitale,
     menu: &mut Menu,
@@ -30,17 +45,17 @@ pub fn image_menu(
     camera.definir_cible(menu.cible());
     let maillages = menu.maillages();
     let mut jouer_demande = false;
-    contexte.rendre(
+    contexte.presenter(
         camera,
         &maillages,
         Some(|ctx: &egui::Context| {
-            afficher_menu(ctx, &mut jouer_demande);
+            afficher_ecran_menu(ctx, &mut jouer_demande);
         }),
     );
     jouer_demande
 }
 
-pub fn image_partie(
+pub fn afficher_partie(
     contexte: &mut ContexteGraphique,
     camera: &mut CameraOrbitale,
     session: &SessionPartie,
@@ -81,86 +96,28 @@ pub fn image_partie(
     let maillages = session
         .scene
         .maillages(monde.position_joueur(), &quetes_acceptees);
+    let vue = VuePartie {
+        invite,
+        objet_a_portee,
+        progression,
+        nom_courant,
+        replique,
+        capture,
+        fin,
+        opacite,
+    };
 
-    contexte.rendre(
+    contexte.presenter(
         camera,
         &maillages,
         Some(|ctx: &egui::Context| {
-            if let Some(nom) = &invite {
-                egui::Area::new(egui::Id::new("invite_interactif"))
-                    .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
-                    .show(ctx, |ui| {
-                        cadre_texte(ui, &format!("E : parler au {nom}"), couleur_pour_nom(nom));
-                    });
-            }
-            if objet_a_portee {
-                egui::Area::new(egui::Id::new("invite_objet"))
-                    .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
-                    .show(ctx, |ui| {
-                        cadre_texte(
-                            ui,
-                            "E : ramasser un composant",
-                            egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
-                        );
-                    });
-            }
-            if let Some((ramasses, requis)) = progression {
-                egui::Area::new(egui::Id::new("progression_quete"))
-                    .anchor(egui::Align2::LEFT_TOP, [12.0, 12.0])
-                    .show(ctx, |ui| {
-                        cadre_texte(
-                            ui,
-                            &format!("Composants : {ramasses}/{requis}"),
-                            egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
-                        );
-                    });
-            }
-            if let (Some(nom), Some(texte)) = (&nom_courant, &replique) {
-                egui::Area::new(egui::Id::new("dialogue"))
-                    .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -40.0])
-                    .show(ctx, |ui| {
-                        egui::Frame::NONE
-                            .fill(egui::Color32::from_black_alpha(190))
-                            .stroke(egui::Stroke::new(1.5_f32, couleur_pour_nom(nom)))
-                            .corner_radius(8.0)
-                            .inner_margin(14.0)
-                            .show(ui, |ui| {
-                                ui.label(
-                                    egui::RichText::new(nom)
-                                        .color(couleur_pour_nom(nom))
-                                        .strong(),
-                                );
-                                ui.label(
-                                    egui::RichText::new(texte)
-                                        .color(egui::Color32::WHITE)
-                                        .size(20.0),
-                                );
-                                ui.label(
-                                    egui::RichText::new("E : continuer")
-                                        .color(egui::Color32::LIGHT_GRAY)
-                                        .small(),
-                                );
-                            });
-                    });
-            }
-            if capture {
-                afficher_capture(ctx);
-            }
-            if fin {
-                afficher_fin(ctx, &mut retour_menu_demande);
-            }
-            if opacite > 0.0 {
-                afficher_fondu(ctx, opacite);
-            }
+            afficher_interface_partie(ctx, &vue, &mut retour_menu_demande);
         }),
     );
     retour_menu_demande
 }
 
-fn definir_bornes_camera(
-    camera: &mut CameraOrbitale,
-    donnees: &crate::simulation::schema::SceneDonnees,
-) {
+fn definir_bornes_camera(camera: &mut CameraOrbitale, donnees: &SceneDonnees) {
     let demi_dimensions = donnees.sol.demi_dimensions;
     let marge = 0.5;
     camera.definir_bornes(
@@ -173,9 +130,6 @@ fn definir_bornes_camera(
     );
 }
 
-const COULEUR_PNJ_UI: egui::Color32 = egui::Color32::from_rgb(0x4d, 0xc8, 0xd8);
-const COULEUR_REBELLE_UI: egui::Color32 = egui::Color32::from_rgb(0xe8, 0x8a, 0x5a);
-
 fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     if nom == "PNJ" {
         COULEUR_PNJ_UI
@@ -184,7 +138,85 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     }
 }
 
-fn afficher_menu(ctx: &egui::Context, jouer_demande: &mut bool) {
+fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, retour_menu_demande: &mut bool) {
+    afficher_invites(ctx, vue);
+    afficher_dialogue(ctx, vue.nom_courant.as_deref(), vue.replique.as_deref());
+    if vue.capture {
+        afficher_capture(ctx);
+    }
+    if vue.fin {
+        afficher_fin(ctx, retour_menu_demande);
+    }
+    if vue.opacite > 0.0 {
+        afficher_fondu(ctx, vue.opacite);
+    }
+}
+
+fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
+    if let Some(nom) = &vue.invite {
+        egui::Area::new(egui::Id::new("invite_interactif"))
+            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+            .show(ctx, |ui| {
+                cadre_texte(ui, &format!("E : parler au {nom}"), couleur_pour_nom(nom));
+            });
+    }
+    if vue.objet_a_portee {
+        egui::Area::new(egui::Id::new("invite_objet"))
+            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+            .show(ctx, |ui| {
+                cadre_texte(
+                    ui,
+                    "E : ramasser un composant",
+                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                );
+            });
+    }
+    if let Some((ramasses, requis)) = vue.progression {
+        egui::Area::new(egui::Id::new("progression_quete"))
+            .anchor(egui::Align2::LEFT_TOP, [12.0, 12.0])
+            .show(ctx, |ui| {
+                cadre_texte(
+                    ui,
+                    &format!("Composants : {ramasses}/{requis}"),
+                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                );
+            });
+    }
+}
+
+fn afficher_dialogue(ctx: &egui::Context, nom: Option<&str>, texte: Option<&str>) {
+    let (Some(nom), Some(texte)) = (nom, texte) else {
+        return;
+    };
+    egui::Area::new(egui::Id::new("dialogue"))
+        .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -40.0])
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(egui::Color32::from_black_alpha(190))
+                .stroke(egui::Stroke::new(1.5_f32, couleur_pour_nom(nom)))
+                .corner_radius(8.0)
+                .inner_margin(14.0)
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(nom)
+                            .color(couleur_pour_nom(nom))
+                            .strong(),
+                    );
+                    ui.label(
+                        egui::RichText::new(texte)
+                            .color(egui::Color32::WHITE)
+                            .size(20.0),
+                    );
+                    ui.label(
+                        egui::RichText::new("E : continuer")
+                            .color(egui::Color32::LIGHT_GRAY)
+                            .small(),
+                    );
+                });
+        });
+}
+
+fn afficher_ecran_menu(ctx: &egui::Context, jouer_demande: &mut bool) {
     egui::Area::new(egui::Id::new("menu_principal"))
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {

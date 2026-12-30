@@ -98,7 +98,7 @@ impl ContexteGraphique {
         }
     }
 
-    pub fn rendre(
+    pub fn presenter(
         &mut self,
         camera: &CameraOrbitale,
         maillages: &[(&Maillage, glam::Mat4)],

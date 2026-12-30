@@ -60,7 +60,7 @@ sequenceDiagram
     J->>S: mettre_a_jour(dt) × pas fixes
     S->>S: physique.step() (rapier3d)
     J->>P: caméra, maillages et interface
-    P->>G: rendre(camera, maillages)
+    P->>G: presenter(camera, maillages)
     G->>G: passe de rendu wgpu
     G->>O: image présentée
 ```
