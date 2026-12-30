@@ -56,6 +56,15 @@ Un script exécute la checklist complète et rend un verdict :
 - Relire la cohérence des noms d'API avec leur contexte (`afficher_*`,
   `presenter`) et vérifier tous les appels avant de créer la PR.
 
+## Extractions de définitions RON
+
+- Attribuer des identifiants stables, distincts des noms affichés, avant de
+  séparer les définitions des placements.
+- Migrer les tests qui accédaient aux anciens champs RON vers l'API du
+  gestionnaire et les identifiants ; couvrir les IDs inconnus et dupliqués.
+- Transmettre les gestionnaires dans `SessionPartie` lors des changements de
+  scène, en réinitialisant les placements sans perdre les états persistants.
+
 ## Jalons visuels et décor
 
 - Après tout déplacement de décor, de quad ou de collision, mettre à jour les
