@@ -10,10 +10,23 @@ use winit::window::{Window, WindowId};
 use crate::camera::CameraOrbitale;
 use crate::graphique::ContexteGraphique;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActionApplication {
+    Continuer,
+    Quitter,
+}
+
 /// Le dt réel plafonné (secondes) depuis l'image précédente est transmis à
 /// la fermeture : la simulation l'accumule pour avancer à pas fixe.
-pub type FermetureImage<'a> =
-    Box<dyn FnMut(&mut ContexteGraphique, &mut CameraOrbitale, &EntreesClavier, f64) + 'a>;
+pub type FermetureImage<'a> = Box<
+    dyn FnMut(
+            &mut ContexteGraphique,
+            &mut CameraOrbitale,
+            &EntreesClavier,
+            f64,
+        ) -> ActionApplication
+        + 'a,
+>;
 
 const DT_MAX: f64 = 0.1;
 
@@ -71,6 +84,8 @@ pub struct EntreesClavier {
     pub droite: bool,
     /// E enfoncé depuis la dernière image (front unitaire, pas l'état tenu).
     pub interagir: bool,
+    /// Échap enfoncé depuis la dernière image (front unitaire).
+    pub echappe: bool,
 }
 
 impl EntreesClavier {
@@ -151,7 +166,7 @@ impl Application<'_> {
         }
     }
 
-    fn rendre_image(&mut self) {
+    fn rendre_image(&mut self, boucle: &ActiveEventLoop) {
         let dt = self.derniere_image.elapsed().as_secs_f64().min(DT_MAX);
         self.derniere_image = Instant::now();
         let fps = self.actualiser_fps();
@@ -163,8 +178,13 @@ impl Application<'_> {
             return;
         };
         contexte.definir_fps(self.afficher_fps.then_some(fps).flatten());
-        (self.fermeture)(contexte, camera, &self.entrees, dt);
+        let action = (self.fermeture)(contexte, camera, &self.entrees, dt);
         self.entrees.interagir = false;
+        self.entrees.echappe = false;
+        if action == ActionApplication::Quitter {
+            boucle.exit();
+            return;
+        }
         fenetre.request_redraw();
     }
 
@@ -180,6 +200,11 @@ impl Application<'_> {
     }
 
     fn gerer_evenement(&mut self, evenement: WindowEvent) {
+        if let WindowEvent::KeyboardInput { event, .. } = &evenement {
+            if est_echappe_presse(&event.logical_key, event.state, event.repeat) {
+                self.entrees.echappe = true;
+            }
+        }
         let consomme = self
             .contexte
             .as_mut()
@@ -240,19 +265,12 @@ impl ApplicationHandler for Application<'_> {
         match evenement {
             WindowEvent::CloseRequested => boucle.exit(),
             WindowEvent::KeyboardInput { event, .. }
-                if event.logical_key == Key::Named(NamedKey::Escape)
-                    && event.state == ElementState::Pressed =>
-            {
-                // Échap ferme toujours, même quand l'interface capte le clavier.
-                boucle.exit()
-            }
-            WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key == Key::Named(NamedKey::F3)
                     && event.state == ElementState::Pressed =>
             {
                 self.afficher_fps = !self.afficher_fps;
             }
-            WindowEvent::RedrawRequested => self.rendre_image(),
+            WindowEvent::RedrawRequested => self.rendre_image(boucle),
             _ => self.gerer_evenement(evenement),
         }
     }
@@ -261,5 +279,27 @@ impl ApplicationHandler for Application<'_> {
         if let Some(fenetre) = &self.fenetre {
             fenetre.request_redraw();
         }
+    }
+}
+
+fn est_echappe_presse(touche: &Key, etat: ElementState, repeat: bool) -> bool {
+    touche == &Key::Named(NamedKey::Escape) && etat == ElementState::Pressed && !repeat
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn echappe_est_un_front_sans_repetition() {
+        let echappe = Key::Named(NamedKey::Escape);
+        assert!(est_echappe_presse(&echappe, ElementState::Pressed, false));
+        assert!(!est_echappe_presse(&echappe, ElementState::Pressed, true));
+        assert!(!est_echappe_presse(&echappe, ElementState::Released, false));
+        assert!(!est_echappe_presse(
+            &Key::Character("e".into()),
+            ElementState::Pressed,
+            false
+        ));
     }
 }

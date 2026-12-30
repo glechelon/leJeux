@@ -11,11 +11,9 @@ fn main() {
 
     let mut jeu = Jeu::nouveau();
     engine::application::demarrer(
-        "Le Jeux — M4b4",
+        "Le Jeux — M4b7",
         CameraOrbitale::nouvelle(Vec3::new(0.0, 1.0, 0.0), 5.0),
-        Box::new(move |contexte, camera, entrees, dt| {
-            jeu.image(contexte, camera, entrees, dt);
-        }),
+        Box::new(move |contexte, camera, entrees, dt| jeu.image(contexte, camera, entrees, dt)),
     )
     .expect("boucle d'application");
 }

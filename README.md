@@ -83,6 +83,15 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
   La quête de l'assistant affiche son progression `n/10`, puis un écran de fin
   permet de revenir au menu.
 
+## Menu et sortie (M4b7)
+
+- Le menu principal propose **Jouer** et **Quitter**. `Échap` n'y a aucun effet.
+- En partie, `Échap` ouvre ou ferme l'overlay **Pause** ; la simulation est
+  gelée pendant la pause.
+- L'overlay propose **Revenir au menu** et **Quitter**. Le retour au menu
+  détruit la session et réinitialise la partie.
+- La croix de la fenêtre conserve la fermeture directe de l'application.
+
 ## Pipeline de rendu
 
 Le rendu wgpu transforme la scène RON et les modèles glTF en maillages GPU,

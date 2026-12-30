@@ -1,11 +1,11 @@
-use engine::application::EntreesClavier;
+use engine::application::{ActionApplication, EntreesClavier};
 use engine::camera::CameraOrbitale;
 use engine::graphique::ContexteGraphique;
 use engine::pas_fixe::PasFixe;
 
 use crate::menu::{Menu, MenuDonnees};
 use crate::palette::Palette;
-use crate::presentation;
+use crate::presentation::{self, ActionMenu, ActionPartie};
 use crate::session::SessionPartie;
 use crate::simulation::evenements::EvenementJeu;
 use crate::simulation::schema::{SceneDonnees, CHEMIN_PRAIRIE};
@@ -14,17 +14,21 @@ use crate::transition::Transition;
 
 const DT: f32 = 1.0 / 60.0;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ModeJeu {
+    Menu,
+    Partie { pause: bool },
+}
+
 pub struct Jeu {
     palette: Palette,
     donnees_menu: MenuDonnees,
     mode: ModeJeu,
+    menu: Option<Box<Menu>>,
+    session: Option<Box<SessionPartie>>,
     transition: Transition,
     pas_fixe: PasFixe,
-}
-
-enum ModeJeu {
-    Menu { menu: Option<Box<Menu>> },
-    Partie { session: Option<Box<SessionPartie>> },
+    quitter_demande: bool,
 }
 
 impl Jeu {
@@ -34,9 +38,12 @@ impl Jeu {
         Self {
             palette,
             donnees_menu,
-            mode: ModeJeu::Menu { menu: None },
+            mode: ModeJeu::Menu,
+            menu: None,
+            session: None,
             transition: Transition::nouvelle(),
             pas_fixe: PasFixe::nouveau(DT),
+            quitter_demande: false,
         }
     }
 
@@ -46,11 +53,19 @@ impl Jeu {
         camera: &mut CameraOrbitale,
         entrees: &EntreesClavier,
         dt: f64,
-    ) {
-        if matches!(&self.mode, ModeJeu::Menu { .. }) {
-            self.afficher_menu(contexte, camera, dt);
+    ) -> ActionApplication {
+        match self.mode {
+            ModeJeu::Menu => self.afficher_menu(contexte, camera, dt),
+            ModeJeu::Partie { .. } => self.afficher_partie(contexte, camera, entrees, dt),
+        }
+        self.action_application()
+    }
+
+    fn action_application(&self) -> ActionApplication {
+        if self.quitter_demande {
+            ActionApplication::Quitter
         } else {
-            self.afficher_partie(contexte, camera, entrees, dt);
+            ActionApplication::Continuer
         }
     }
 
@@ -60,37 +75,38 @@ impl Jeu {
         camera: &mut CameraOrbitale,
         dt: f64,
     ) {
-        let jouer_demande = {
-            let ModeJeu::Menu { menu } = &mut self.mode else {
-                return;
-            };
-            if menu.is_none() {
-                let construit = Menu::nouveau(
-                    &self.donnees_menu,
-                    &contexte.device,
-                    &contexte.queue,
-                    contexte.dispositions(),
-                );
-                presentation::initialiser_menu(&construit, contexte, camera);
-                *menu = Some(Box::new(construit));
-            }
-            let menu = menu.as_mut().expect("menu initialisé");
+        if self.menu.is_none() {
+            let construit = Menu::nouveau(
+                &self.donnees_menu,
+                &contexte.device,
+                &contexte.queue,
+                contexte.dispositions(),
+            );
+            presentation::initialiser_menu(&construit, contexte, camera);
+            self.menu = Some(Box::new(construit));
+        }
+        let action = {
+            let menu = self.menu.as_mut().expect("menu initialisé");
             presentation::afficher_menu(contexte, camera, menu, dt as f32)
         };
-
-        if !jouer_demande {
-            return;
+        match action {
+            ActionMenu::Aucune => {}
+            ActionMenu::Quitter => self.demander_sortie(),
+            ActionMenu::Jouer => self.demarrer_partie(contexte, camera),
         }
+    }
 
+    fn demarrer_partie(&mut self, contexte: &mut ContexteGraphique, camera: &mut CameraOrbitale) {
         self.transition = Transition::nouvelle();
         self.pas_fixe = PasFixe::nouveau(DT);
         let donnees_scene =
             SceneDonnees::charger(&self.palette).expect("chargement de la scène cyberpunk");
         let session = SessionPartie::nouvelle(donnees_scene, contexte);
         presentation::initialiser_partie(camera);
-        self.mode = ModeJeu::Partie {
-            session: Some(Box::new(session)),
-        };
+        self.session = Some(Box::new(session));
+        self.menu = None;
+        self.mode = ModeJeu::Partie { pause: false };
+        self.quitter_demande = false;
     }
 
     fn afficher_partie(
@@ -100,78 +116,112 @@ impl Jeu {
         entrees: &EntreesClavier,
         dt: f64,
     ) {
-        let ModeJeu::Partie { session } = &mut self.mode else {
-            return;
+        if entrees.echappe && !self.transition.active() {
+            self.basculer_pause();
+        }
+        let pause = match self.mode {
+            ModeJeu::Partie { pause } => pause,
+            ModeJeu::Menu => return,
         };
 
-        if self.transition.mettre_a_jour(dt as f32) {
-            let ancienne_session = session
+        if !pause && self.transition.mettre_a_jour(dt as f32) {
+            let ancienne_session = self
+                .session
                 .take()
                 .expect("session active pendant la transition");
             let donnees_scene = SceneDonnees::charger_depuis(CHEMIN_PRAIRIE, &self.palette)
                 .expect("chargement de la prairie");
-            *session = Some(Box::new(SessionPartie::changer_scene(
+            self.session = Some(Box::new(SessionPartie::changer_scene(
                 *ancienne_session,
                 donnees_scene,
                 contexte,
             )));
         }
-        let session = session.as_mut().expect("session initialisée");
 
-        if !self.transition.active() {
-            let entrees_jeu = vers_entrees(entrees);
-            for _ in 0..self.pas_fixe.avancer(dt as f32) {
-                session.monde.mettre_a_jour(DT, &entrees_jeu);
-                session.scene.mettre_a_jour_animations(
-                    DT,
-                    session.monde.vitesse_horizontale_joueur(),
-                    session.monde.joueur_au_sol(),
-                    session.monde.orientation_joueur(),
-                );
-                let zones_actives = session.monde.pelouses_actives();
-                session.scene.mettre_a_jour_pelouses(
-                    DT,
-                    session.monde.position_joueur(),
-                    &zones_actives,
-                );
+        let action = {
+            let session = self.session.as_mut().expect("session initialisée");
+
+            if !pause && !self.transition.active() {
+                let entrees_jeu = vers_entrees(entrees);
+                let nombre_pas = self.pas_fixe.avancer(dt as f32);
+                for _ in 0..nombre_pas {
+                    session.monde.mettre_a_jour(DT, &entrees_jeu);
+                    session.scene.mettre_a_jour_animations(
+                        DT,
+                        session.monde.vitesse_horizontale_joueur(),
+                        session.monde.joueur_au_sol(),
+                        session.monde.orientation_joueur(),
+                    );
+                    let zones_actives = session.monde.pelouses_actives();
+                    session.scene.mettre_a_jour_pelouses(
+                        DT,
+                        session.monde.position_joueur(),
+                        &zones_actives,
+                    );
+                }
+
+                if entrees.interagir {
+                    session.monde.interagir();
+                }
             }
 
-            if entrees.interagir {
-                session.monde.interagir();
+            let mut fin_evenement = false;
+            if !pause {
+                for evenement in session.monde.consommer_evenements() {
+                    match evenement {
+                        EvenementJeu::CaptureDemandee => self.transition.demarrer(),
+                        EvenementJeu::FinDemandee => fin_evenement = true,
+                        EvenementJeu::QueteAcceptee(_)
+                        | EvenementJeu::ObjetRamasse { .. }
+                        | EvenementJeu::QueteTerminee(_) => {}
+                    }
+                }
             }
-        }
 
-        let mut fin_evenement = false;
-        for evenement in session.monde.consommer_evenements() {
-            match evenement {
-                EvenementJeu::CaptureDemandee => self.transition.demarrer(),
-                EvenementJeu::FinDemandee => fin_evenement = true,
-                EvenementJeu::QueteAcceptee(_)
-                | EvenementJeu::ObjetRamasse { .. }
-                | EvenementJeu::QueteTerminee(_) => {}
-            }
-        }
+            let etats_objets = session.monde.etat_objets();
+            let etats_interlocuteurs = session.monde.etats_interlocuteurs();
+            session.scene.synchroniser_objets(&etats_objets);
+            session
+                .scene
+                .synchroniser_interlocuteurs(&etats_interlocuteurs);
 
-        let etats_objets = session.monde.etat_objets();
-        let etats_interlocuteurs = session.monde.etats_interlocuteurs();
-        session.scene.synchroniser_objets(&etats_objets);
-        session
-            .scene
-            .synchroniser_interlocuteurs(&etats_interlocuteurs);
+            presentation::afficher_partie(
+                contexte,
+                camera,
+                session,
+                &self.transition,
+                fin_evenement,
+                pause,
+                dt as f32,
+            )
+        };
 
-        let retour_menu_demande = presentation::afficher_partie(
-            contexte,
-            camera,
-            session,
-            &self.transition,
-            fin_evenement,
-            dt as f32,
-        );
-        if retour_menu_demande {
-            self.mode = ModeJeu::Menu { menu: None };
-            self.transition = Transition::nouvelle();
-            self.pas_fixe = PasFixe::nouveau(DT);
+        match action {
+            ActionPartie::Aucune => {}
+            ActionPartie::RevenirAuMenu => self.revenir_au_menu(),
+            ActionPartie::Quitter => self.demander_sortie(),
         }
+    }
+
+    fn basculer_pause(&mut self) {
+        let ModeJeu::Partie { pause } = &mut self.mode else {
+            return;
+        };
+        *pause = !*pause;
+        self.pas_fixe = PasFixe::nouveau(DT);
+    }
+
+    fn revenir_au_menu(&mut self) {
+        self.session = None;
+        self.menu = None;
+        self.mode = ModeJeu::Menu;
+        self.transition = Transition::nouvelle();
+        self.pas_fixe = PasFixe::nouveau(DT);
+        self.quitter_demande = false;
+    }
+
+    fn demander_sortie(&mut self) {
+        self.quitter_demande = true;
     }
 }
 
@@ -181,5 +231,63 @@ fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
         reculer: entrees.reculer,
         gauche: entrees.gauche,
         droite: entrees.droite,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn jeu_de_test() -> Jeu {
+        let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
+        let donnees_menu =
+            MenuDonnees::analyser(MenuDonnees::embarquee(), &palette).expect("menu embarqué");
+        Jeu {
+            palette,
+            donnees_menu,
+            mode: ModeJeu::Menu,
+            menu: None,
+            session: None,
+            transition: Transition::nouvelle(),
+            pas_fixe: PasFixe::nouveau(DT),
+            quitter_demande: false,
+        }
+    }
+
+    #[test]
+    fn echap_bascule_la_pause_uniquement_en_partie() {
+        let mut jeu = jeu_de_test();
+        jeu.basculer_pause();
+        assert_eq!(jeu.mode, ModeJeu::Menu);
+
+        jeu.mode = ModeJeu::Partie { pause: false };
+        jeu.basculer_pause();
+        assert_eq!(jeu.mode, ModeJeu::Partie { pause: true });
+        jeu.basculer_pause();
+        assert_eq!(jeu.mode, ModeJeu::Partie { pause: false });
+    }
+
+    #[test]
+    fn retour_au_menu_reinitialise_l_etat() {
+        let mut jeu = jeu_de_test();
+        jeu.mode = ModeJeu::Partie { pause: true };
+        jeu.transition.demarrer();
+
+        jeu.revenir_au_menu();
+
+        assert_eq!(jeu.mode, ModeJeu::Menu);
+        assert!(!jeu.transition.active());
+        assert!(jeu.session.is_none());
+        assert!(jeu.menu.is_none());
+    }
+
+    #[test]
+    fn quitter_demande_la_sortie() {
+        let mut jeu = jeu_de_test();
+        assert_eq!(jeu.action_application(), ActionApplication::Continuer);
+
+        jeu.demander_sortie();
+
+        assert_eq!(jeu.action_application(), ActionApplication::Quitter);
     }
 }

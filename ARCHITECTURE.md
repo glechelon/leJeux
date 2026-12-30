@@ -45,7 +45,11 @@ positions et rotations, synchronisées avec la scène et les colliders (M4a).
 `game::transition` est une machine à états pure pour le fondu et le changement
 de scène ; `Jeu` recharge le RON et reconstruit la scène à l'opacité maximale.
 `Jeu` affiche d'abord `game::menu` via `game::presentation`, puis le clic
-**Jouer** initialise la ruelle dans `game::session`.
+**Jouer** initialise la ruelle dans `game::session`. Son état pur `ModeJeu`
+sépare menu, partie et pause des ressources GPU. En partie, `Échap` gèle la
+simulation et le pas fixe ; l'overlay permet de revenir au menu en détruisant
+la session ou de quitter. `engine::application` transmet `Échap` au jeu et
+exécute `ActionApplication::Quitter` ; la croix conserve la sortie directe.
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
 `assets/palette.ron` est chargé une fois par `game::palette` ; les schémas
@@ -88,13 +92,13 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `engine::graphique::interface` | Interface 2D egui en espace écran : passe de rendu UI par-dessus la 3D, routage des événements (M3c) |
 | `engine::graphique::modele_gltf` | Chargement glTF → arborescence de nœuds, maillages + matrices + emission des matériaux (le format de fichier ne sort pas d'ici) |
 | `engine::camera` | Caméra orbitale : angles, recentrage automatique, priorité souris, bornes monde et matrices vue/projection |
-| `engine::application` | Boucle d'événements winit, boucle de frames, entrées souris et clavier |
+| `engine::application` | Boucle winit, frames, entrées clavier/souris et demandes de sortie |
 | `engine::pas_fixe` | Accumulateur de temps réel : nombre de pas de simulation à exécuter par image (dt réel plafonné transmis par la boucle) |
 | `game::animation` | Animation procédurale pure en pièces rigides : marche, idle et orientation explicite pour le joueur, testable headless |
 | `game::palette` | Chargement de `assets/palette.ron` et résolution des couleurs RGB/RGBA, rôles/alias ou valeurs inline |
-| `game::jeu` | Orchestration du mode menu/partie, pas fixe, événements et transitions |
+| `game::jeu` | Orchestration menu/partie/pause, pas fixe, événements, transitions et sorties |
 | `game::session` | Session active : `Monde`, `Scene`, données RON et changement de scène avec persistance des quêtes |
-| `game::presentation` | Caméra de jeu, interface egui, fondus et appel au rendu |
+| `game::presentation` | Caméra, interfaces egui, overlay de pause, fondus et actions de rendu |
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
