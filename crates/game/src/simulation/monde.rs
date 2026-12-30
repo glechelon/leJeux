@@ -1,13 +1,12 @@
-use std::collections::{BTreeMap, HashSet};
-
 use glam::Vec3;
 use rapier3d::control::KinematicCharacterController;
 use rapier3d::dynamics::RigidBodyHandle;
 use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
+use super::evenements::{EvenementJeu, FileEvenements};
+use super::gestions::{GestionnaireQuetes, TypeQuete};
 use super::joueur;
-use super::quete::Quete;
 use super::schema;
 use super::DEMI_HAUTEUR_PERSONNAGE;
 
@@ -75,7 +74,8 @@ pub struct Monde {
     interlocuteurs: Vec<Interlocuteur>,
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     pelouses: Vec<EtatPelouse>,
-    quetes: BTreeMap<String, Quete>,
+    gestionnaire_quetes: GestionnaireQuetes,
+    file_evenements: FileEvenements,
     objets: Vec<Objet>,
     dialogue: Option<Dialogue>,
     capture_demandee: bool,
@@ -84,6 +84,15 @@ pub struct Monde {
 
 impl Monde {
     pub fn nouveau(scene: &schema::SceneDonnees) -> Self {
+        let gestionnaire_quetes =
+            GestionnaireQuetes::embarquees().expect("RON des quêtes embarquées");
+        Self::nouveau_avec_gestionnaire(scene, gestionnaire_quetes)
+    }
+
+    pub fn nouveau_avec_gestionnaire(
+        scene: &schema::SceneDonnees,
+        gestionnaire_quetes: GestionnaireQuetes,
+    ) -> Self {
         let mut physique = MondePhysique::new();
 
         let corps_interlocuteurs = schema::installer_scene(scene, &mut physique);
@@ -116,15 +125,6 @@ impl Monde {
                 a_modele: i.modele.is_some(),
             })
             .collect();
-        let quetes = scene
-            .quetes
-            .iter()
-            .cloned()
-            .map(|definition| {
-                let id = definition.id.clone();
-                (id, Quete::nouvelle(definition))
-            })
-            .collect();
         let objets = scene
             .objets_quete
             .iter()
@@ -147,12 +147,25 @@ impl Monde {
                     active: false,
                 })
                 .collect(),
-            quetes,
+            gestionnaire_quetes,
+            file_evenements: FileEvenements::default(),
             objets,
             dialogue: None,
             capture_demandee: false,
             fin_demandee: false,
         }
+    }
+
+    pub fn into_gestionnaire_quetes(self) -> GestionnaireQuetes {
+        self.gestionnaire_quetes
+    }
+
+    pub fn gestionnaire_quetes(&self) -> &GestionnaireQuetes {
+        &self.gestionnaire_quetes
+    }
+
+    pub fn consommer_evenements(&mut self) -> Vec<EvenementJeu> {
+        self.file_evenements.consommer()
     }
 
     pub fn mettre_a_jour(&mut self, dt: f32, entrees: &Entrees) {
@@ -220,57 +233,19 @@ impl Monde {
         self.fin_demandee
     }
 
-    fn objet_est_ramasse(&self, index: usize, quete: &str) -> bool {
-        self.quetes
-            .get(quete)
-            .is_some_and(|quete| quete.objets_ramasses.contains(&index))
-    }
-
     pub fn etat_objets(&self) -> Vec<bool> {
         self.objets
             .iter()
             .enumerate()
-            .map(|(index, objet)| self.objet_est_ramasse(index, &objet.quete))
+            .map(|(index, objet)| self.gestionnaire_quetes.objet_ramasse(&objet.quete, index))
             .collect()
-    }
-
-    pub fn nombre_objets_ramasses(&self, quete: &str) -> usize {
-        self.quetes
-            .get(quete)
-            .map(|quete| quete.progression().0)
-            .unwrap_or(0)
-    }
-
-    pub fn progression_quete_active(&self) -> Option<(usize, usize)> {
-        self.quetes
-            .values()
-            .find(|quete| quete.acceptee && !quete.terminee && quete.definition.objets_requis > 0)
-            .map(Quete::progression)
-    }
-
-    pub fn ids_quetes_acceptees(&self) -> HashSet<String> {
-        self.quetes
-            .iter()
-            .filter(|(_, quete)| quete.acceptee)
-            .map(|(id, _)| id.clone())
-            .collect()
-    }
-
-    pub fn quete_acceptee(&self, id: &str) -> bool {
-        self.quetes.get(id).is_some_and(|quete| quete.acceptee)
-    }
-
-    pub fn quete_terminee(&self, id: &str) -> bool {
-        self.quetes.get(id).is_some_and(|quete| quete.terminee)
     }
 
     fn quete_requise_non_acceptee(&self, interlocuteur: &Interlocuteur) -> bool {
-        interlocuteur.requiert_quete.as_deref().is_some_and(|id| {
-            self.quetes
-                .get(id)
-                .map(|quete| !quete.acceptee)
-                .unwrap_or(true)
-        })
+        interlocuteur
+            .requiert_quete
+            .as_deref()
+            .is_some_and(|id| !self.gestionnaire_quetes.quete_acceptee(id))
     }
 
     pub fn etats_interlocuteurs(&self) -> Vec<(Vec3, f32)> {
@@ -305,7 +280,8 @@ impl Monde {
             .iter()
             .enumerate()
             .filter(|(index, objet)| {
-                !self.objet_est_ramasse(*index, &objet.quete) && self.quete_acceptee(&objet.quete)
+                !self.gestionnaire_quetes.objet_ramasse(&objet.quete, *index)
+                    && self.gestionnaire_quetes.quete_acceptee(&objet.quete)
             })
             .find(|(_, objet)| {
                 let ecart = position_joueur - objet.position;
@@ -329,16 +305,23 @@ impl Monde {
         let Some(id) = interlocuteur.quetes.first() else {
             return ModeDialogue::Normal;
         };
-        let Some(quete) = self.quetes.get(id) else {
+        let Some(definition) = self.gestionnaire_quetes.definition(id) else {
             return ModeDialogue::Normal;
         };
-        if !quete.acceptee || quete.definition.objets_requis == 0 {
+        if !self.gestionnaire_quetes.quete_acceptee(id) {
             return ModeDialogue::Normal;
         }
-        if quete.terminee {
+        let TypeQuete::Collecte { objets_requis } = definition.type_quete else {
+            return ModeDialogue::Normal;
+        };
+        if self.gestionnaire_quetes.quete_terminee(id) {
             return ModeDialogue::QueteTerminee;
         }
-        if quete.progression().0 >= quete.definition.objets_requis {
+        let (ramasses, _) = self
+            .gestionnaire_quetes
+            .progression(id)
+            .unwrap_or((0, objets_requis));
+        if ramasses >= objets_requis {
             ModeDialogue::QueteAValider
         } else {
             ModeDialogue::QueteEnCours
@@ -364,8 +347,8 @@ impl Monde {
             });
         } else if let Some(indice) = self.indice_objet_a_portee() {
             let id_quete = self.objets[indice].quete.clone();
-            if let Some(quete) = self.quetes.get_mut(&id_quete) {
-                quete.objets_ramasses.insert(indice);
+            if let Some(evenement) = self.gestionnaire_quetes.ramasser(&id_quete, indice) {
+                self.file_evenements.pousser(evenement);
             }
         }
     }
@@ -409,9 +392,9 @@ impl Monde {
         }
         let mut repliques = interlocuteur.repliques.clone();
         if let Some(id) = interlocuteur.quetes.first() {
-            if let Some(quete) = self.quetes.get(id) {
-                if !quete.acceptee {
-                    repliques.extend(quete.definition.repliques_offre.clone());
+            if let Some(definition) = self.gestionnaire_quetes.definition(id) {
+                if !self.gestionnaire_quetes.quete_acceptee(id) {
+                    repliques.extend(definition.repliques_offre.clone());
                 }
             }
         }
@@ -422,13 +405,13 @@ impl Monde {
         let Some(id) = interlocuteur.quetes.first() else {
             return Vec::new();
         };
-        let Some(quete) = self.quetes.get(id) else {
+        let Some(definition) = self.gestionnaire_quetes.definition(id) else {
             return Vec::new();
         };
         match mode {
-            ModeDialogue::QueteEnCours => quete.definition.repliques_en_cours.clone(),
-            ModeDialogue::QueteAValider => quete.definition.repliques_validation.clone(),
-            ModeDialogue::QueteTerminee => quete.definition.repliques_terminees.clone(),
+            ModeDialogue::QueteEnCours => definition.repliques_en_cours.clone(),
+            ModeDialogue::QueteAValider => definition.repliques_validation.clone(),
+            ModeDialogue::QueteTerminee => definition.repliques_terminees.clone(),
             ModeDialogue::Normal => Vec::new(),
         }
     }
@@ -441,8 +424,9 @@ impl Monde {
                     .get(dialogue.interlocuteur)
                     .and_then(|interlocuteur| interlocuteur.quetes.first().cloned());
                 if let Some(id_quete) = id_quete {
-                    if let Some(quete) = self.quetes.get_mut(&id_quete) {
-                        quete.terminee = true;
+                    if let Some(evenement) = self.gestionnaire_quetes.terminer(&id_quete) {
+                        self.file_evenements.pousser(evenement);
+                        self.file_evenements.pousser(EvenementJeu::FinDemandee);
                         self.fin_demandee = true;
                     }
                 }
@@ -481,12 +465,13 @@ impl Monde {
         }
 
         if let Some(id_quete) = quete_a_accepter {
-            if let Some(quete) = self.quetes.get_mut(&id_quete) {
-                quete.acceptee = true;
+            if let Some(evenement) = self.gestionnaire_quetes.accepter(&id_quete) {
+                self.file_evenements.pousser(evenement);
             }
         }
         if capture {
             self.capture_demandee = true;
+            self.file_evenements.pousser(EvenementJeu::CaptureDemandee);
         }
         if let Some((position, rotation_y)) = destination {
             self.deplacer_interlocuteur(dialogue.interlocuteur, position, rotation_y);

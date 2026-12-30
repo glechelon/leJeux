@@ -5,7 +5,7 @@ Quetes(
             repliques_offre: [
                 "Je te confie la poursuite du rebelle : aborde-le au nord.",
             ],
-            objets_requis: 0,
+            type_quete: Poursuite,
             repliques_en_cours: [],
             repliques_validation: [],
             repliques_terminees: [],
@@ -17,7 +17,7 @@ Quetes(
                 "Ramasse 10 composants dispersés dans la prairie.",
                 "Reviens me voir quand tu les auras tous.",
             ],
-            objets_requis: 10,
+            type_quete: Collecte(objets_requis: 10),
             repliques_en_cours: [
                 "Continue ta collecte dans la prairie.",
                 "Les composants sont près des pelouses.",

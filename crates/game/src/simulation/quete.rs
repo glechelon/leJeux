@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::schema::QueteScene;
+use super::gestions::QueteScene;
 
 pub struct Quete {
     pub definition: QueteScene,
@@ -19,7 +19,15 @@ impl Quete {
         }
     }
 
-    pub fn progression(&self) -> (usize, usize) {
-        (self.objets_ramasses.len(), self.definition.objets_requis)
+    pub fn reinitialiser(&mut self) {
+        self.acceptee = false;
+        self.terminee = false;
+        self.objets_ramasses.clear();
+    }
+
+    pub fn progression(&self) -> Option<(usize, usize)> {
+        self.definition
+            .objets_requis()
+            .map(|requis| (self.objets_ramasses.len(), requis))
     }
 }

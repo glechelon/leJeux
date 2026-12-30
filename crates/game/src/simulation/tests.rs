@@ -1,6 +1,7 @@
 use super::*;
 
 use super::schema::SceneDonnees;
+use crate::simulation::evenements::EvenementJeu;
 use glam::Vec3;
 
 const DT: f32 = 1.0 / 60.0;
@@ -34,7 +35,10 @@ fn avancer_pendant(monde: &mut Monde, secondes: f32) {
 }
 
 fn accepter_quete_pnj(monde: &mut Monde) {
-    if monde.quete_acceptee("poursuite_rebelle") {
+    if monde
+        .gestionnaire_quetes()
+        .quete_acceptee("poursuite_rebelle")
+    {
         return;
     }
     let position = monde.position_interlocuteur("PNJ").expect("PNJ présent");
@@ -45,7 +49,9 @@ fn accepter_quete_pnj(monde: &mut Monde) {
     for _ in 0..4 {
         monde.interagir();
     }
-    assert!(monde.quete_acceptee("poursuite_rebelle"));
+    assert!(monde
+        .gestionnaire_quetes()
+        .quete_acceptee("poursuite_rebelle"));
 }
 
 fn dialoguer_rebelle(monde: &mut Monde, nombre_repliques: usize) {
@@ -276,7 +282,9 @@ fn le_dialogue_avec_le_pnj_se_deroule() {
 
     monde.interagir();
     assert_eq!(monde.replique_courante(), None, "conversation terminée");
-    assert!(monde.quete_acceptee("poursuite_rebelle"));
+    assert!(monde
+        .gestionnaire_quetes()
+        .quete_acceptee("poursuite_rebelle"));
 }
 
 #[test]
@@ -316,7 +324,9 @@ fn le_rebelle_est_verrouille_sans_quete() {
     monde.interagir();
     assert_eq!(monde.replique_courante(), Some("Parle d'abord au PNJ."));
     monde.interagir();
-    assert!(!monde.quete_acceptee("poursuite_rebelle"));
+    assert!(!monde
+        .gestionnaire_quetes()
+        .quete_acceptee("poursuite_rebelle"));
     assert_eq!(
         monde.position_interlocuteur("Rebelle"),
         Some(position_rebelle)
@@ -363,6 +373,9 @@ fn la_sequence_du_rebelle_fait_trois_dialogues_puis_capture() {
 
     dialoguer_rebelle(&mut monde, 2);
     assert!(monde.capture_demandee());
+    assert!(monde
+        .consommer_evenements()
+        .contains(&EvenementJeu::CaptureDemandee));
 }
 
 #[test]
@@ -590,7 +603,9 @@ fn accepter_quete_assistant(monde: &mut Monde) {
     for _ in 0..4 {
         monde.interagir();
     }
-    assert!(monde.quete_acceptee("assistant_autonome"));
+    assert!(monde
+        .gestionnaire_quetes()
+        .quete_acceptee("assistant_autonome"));
 }
 
 fn teleporter_pres_objet(monde: &mut Monde, position: Vec3) {
@@ -611,7 +626,12 @@ fn ramasser_tous_les_objets(monde: &mut Monde) {
         );
         monde.interagir();
     }
-    assert_eq!(monde.nombre_objets_ramasses("assistant_autonome"), 10);
+    assert_eq!(
+        monde
+            .gestionnaire_quetes()
+            .progression("assistant_autonome"),
+        Some((10, 10))
+    );
 }
 
 #[test]
@@ -622,17 +642,29 @@ fn les_objets_ne_sont_pas_ramassables_avant_acceptation() {
 
     assert!(!monde.objet_a_portee());
     monde.interagir();
-    assert_eq!(monde.nombre_objets_ramasses("assistant_autonome"), 0);
+    assert_eq!(
+        monde
+            .gestionnaire_quetes()
+            .progression("assistant_autonome"),
+        Some((0, 10))
+    );
 
     accepter_quete_assistant(&mut monde);
     teleporter_pres_objet(&mut monde, scene.objets_quete[0].position);
     assert!(monde.objet_a_portee());
     monde.interagir();
-    assert_eq!(monde.nombre_objets_ramasses("assistant_autonome"), 1);
+    assert_eq!(
+        monde
+            .gestionnaire_quetes()
+            .progression("assistant_autonome"),
+        Some((1, 10))
+    );
     monde.interagir();
     assert_eq!(
-        monde.nombre_objets_ramasses("assistant_autonome"),
-        1,
+        monde
+            .gestionnaire_quetes()
+            .progression("assistant_autonome"),
+        Some((1, 10)),
         "un objet ne peut pas être ramassé deux fois"
     );
 }
@@ -641,7 +673,10 @@ fn les_objets_ne_sont_pas_ramassables_avant_acceptation() {
 fn la_quete_assistant_se_valide_apres_dix_objets() {
     let mut monde = monde_prairie();
     accepter_quete_assistant(&mut monde);
-    assert_eq!(monde.progression_quete_active(), Some((0, 10)));
+    assert_eq!(
+        monde.gestionnaire_quetes().progression_active(),
+        Some((0, 10))
+    );
 
     let position_pnj = monde.position_interlocuteur("PNJ").expect("PNJ prairie");
     monde.teleporter_joueur(position_pnj + Vec3::X);
@@ -655,10 +690,15 @@ fn la_quete_assistant_se_valide_apres_dix_objets() {
         !monde.fin_demandee(),
         "la validation est refusée avant la collecte"
     );
-    assert!(!monde.quete_terminee("assistant_autonome"));
+    assert!(!monde
+        .gestionnaire_quetes()
+        .quete_terminee("assistant_autonome"));
 
     ramasser_tous_les_objets(&mut monde);
-    assert_eq!(monde.progression_quete_active(), Some((10, 10)));
+    assert_eq!(
+        monde.gestionnaire_quetes().progression_active(),
+        Some((10, 10))
+    );
 
     let position_pnj = monde.position_interlocuteur("PNJ").expect("PNJ prairie");
     monde.teleporter_joueur(position_pnj + Vec3::X);
@@ -674,6 +714,38 @@ fn la_quete_assistant_se_valide_apres_dix_objets() {
     monde.interagir();
 
     assert!(monde.fin_demandee(), "l'écran de fin doit être demandé");
-    assert!(monde.quete_terminee("assistant_autonome"));
-    assert_eq!(monde.progression_quete_active(), None);
+    assert!(monde
+        .gestionnaire_quetes()
+        .quete_terminee("assistant_autonome"));
+    assert_eq!(monde.gestionnaire_quetes().progression_active(), None);
+    let evenements = monde.consommer_evenements();
+    assert!(evenements.contains(&EvenementJeu::QueteAcceptee(
+        "assistant_autonome".to_owned()
+    )));
+    assert!(evenements.contains(&EvenementJeu::ObjetRamasse {
+        quete: "assistant_autonome".to_owned(),
+        index: 0,
+    }));
+    assert!(evenements.contains(&EvenementJeu::QueteTerminee(
+        "assistant_autonome".to_owned()
+    )));
+    assert!(evenements.contains(&EvenementJeu::FinDemandee));
+}
+
+#[test]
+fn les_etats_persistent_entre_les_scenes() {
+    let scene = scene_embarquee().expect("scène cyberpunk");
+    let mut monde = Monde::nouveau(&scene);
+    accepter_quete_pnj(&mut monde);
+
+    let quetes = monde.into_gestionnaire_quetes();
+    let prairie = scene_prairie().expect("prairie");
+    let monde = Monde::nouveau_avec_gestionnaire(&prairie, quetes);
+
+    assert!(monde
+        .gestionnaire_quetes()
+        .quete_acceptee("poursuite_rebelle"));
+    assert!(!monde
+        .gestionnaire_quetes()
+        .quete_acceptee("assistant_autonome"));
 }

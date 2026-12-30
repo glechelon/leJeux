@@ -32,6 +32,8 @@ flowchart LR
   sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
   base** et **48 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
+- `Monde` orchestre les interactions et expose `GestionnaireQuetes` en lecture ;
+  les transitions et la fin de démo consomment `FileEvenements`.
 - Effets de bord isolés dans des modules dédiés (GPU, temps, entrées).
 
 Détails : [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -191,8 +193,9 @@ La scène tient en **deux types de fichiers qui se répondent** :
   monde conservent leurs collisions invisibles. Le chemin du modèle du PNJ
   reste dans ce fichier pour faciliter son remplacement.
 - **`assets/quêtes.ron`** — définitions centralisées des quêtes : identifiants,
-  répliques d'offre, progression, validation et nombre d'objets requis. Les PNJ
-  des scenes référencent ces quêtes par leurs identifiants.
+  type (`Collecte` ou `Poursuite`), répliques et progression. `GestionnaireQuetes`
+  charge ce fichier et conserve les états entre les scenes ; `FileEvenements`
+  transporte les notifications vers `main`/scène/UI sans dépendance réactive.
 - **`assets/palette.ron`** — palette partagée des couleurs nommées, chargée une
   fois par `game::palette` et résolue par les schémas de scenes et de menu.
 - **`assets/scenes/menu.ron`** — disposition du menu : caméra, ambiance,

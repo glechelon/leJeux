@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::palette::Palette;
+use crate::simulation::gestions::{GestionnaireQuetes, QuetesDonnees, TypeQuete};
 
 fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
     let palette = Palette::analyser(Palette::embarquee()).expect("palette embarquée");
@@ -11,17 +12,12 @@ fn analyser_scene(texte: &str) -> anyhow::Result<SceneDonnees> {
 #[test]
 fn les_scenes_reelles_chargent_les_definitions() {
     let palette = Palette::charger().expect("palette réelle");
-    let cyberpunk = SceneDonnees::charger(&palette).expect("scène cyberpunk réelle");
-    assert!(cyberpunk
-        .quetes
-        .iter()
-        .any(|quete| quete.id == "poursuite_rebelle"));
-    let prairie = SceneDonnees::charger_depuis(CHEMIN_PRAIRIE, &palette).expect("prairie réelle");
-    assert_eq!(prairie.objets_quete.len(), 10);
-    assert!(prairie
-        .quetes
-        .iter()
-        .any(|quete| quete.id == "assistant_autonome"));
+    SceneDonnees::charger(&palette).expect("scène cyberpunk réelle");
+    SceneDonnees::charger_depuis(CHEMIN_PRAIRIE, &palette).expect("prairie réelle");
+
+    let definitions = GestionnaireQuetes::charger().expect("RON des quêtes réelle");
+    assert!(definitions.definition("poursuite_rebelle").is_some());
+    assert!(definitions.definition("assistant_autonome").is_some());
 }
 
 #[test]
@@ -147,7 +143,11 @@ fn les_definitions_de_quete_sont_dans_le_ron_dedie() {
         .iter()
         .find(|quete| quete.id == "assistant_autonome")
         .expect("quête de l'assistant");
-    assert_eq!(assistant.objets_requis, 10);
+    assert_eq!(assistant.objets_requis(), Some(10));
+    assert_eq!(
+        assistant.type_quete,
+        TypeQuete::Collecte { objets_requis: 10 }
+    );
     assert_eq!(assistant.repliques_offre.len(), 3);
     let pursuit = quetes
         .quetes
@@ -195,12 +195,13 @@ fn la_prairie_est_enrichie_et_bornee() {
     );
     let pnj = &scene.interlocuteurs[0];
     assert_eq!(pnj.quetes, ["assistant_autonome"]);
-    let quete = scene
+    let definitions = QuetesDonnees::embarquees().expect("RON des quêtes");
+    let quete = definitions
         .quetes
         .iter()
         .find(|quete| quete.id == "assistant_autonome")
         .expect("définition de la quête de l'assistant");
-    assert_eq!(quete.objets_requis, 10);
+    assert_eq!(quete.objets_requis(), Some(10));
     assert_eq!(quete.repliques_offre.len(), 3);
     assert_eq!(scene.objets_quete.len(), 10, "dix composants à ramasser");
     assert!(
