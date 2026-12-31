@@ -155,6 +155,24 @@ impl GestionnaireQuetes {
         })
     }
 
+    pub fn analyser_trace(&mut self, id_quete: &str, id_trace: &str) -> Option<EvenementJeu> {
+        let quete = self.quetes.get_mut(id_quete)?;
+        if !quete.acceptee || quete.terminee || !quete.traces_analysees.insert(id_trace.to_owned())
+        {
+            return None;
+        }
+        Some(EvenementJeu::TraceAnalysee {
+            quete: id_quete.to_owned(),
+            trace: id_trace.to_owned(),
+        })
+    }
+
+    pub fn trace_analysee(&self, id_quete: &str, id_trace: &str) -> bool {
+        self.quetes
+            .get(id_quete)
+            .is_some_and(|quete| quete.traces_analysees.contains(id_trace))
+    }
+
     pub fn quete_acceptee(&self, id: &str) -> bool {
         self.quetes.get(id).is_some_and(|quete| quete.acceptee)
     }
@@ -240,5 +258,25 @@ mod tests {
     fn la_poursuite_n_a_pas_de_progression_de_collecte() {
         let gestionnaire = GestionnaireQuetes::embarquees().expect("quêtes embarquées");
         assert_eq!(gestionnaire.progression("poursuite_rebelle"), None);
+    }
+
+    #[test]
+    fn les_traces_sont_enregistrees_puis_reinitialisees() {
+        let mut gestionnaire = GestionnaireQuetes::embarquees().expect("quêtes embarquées");
+        assert!(gestionnaire.accepter("poursuite_rebelle").is_some());
+        assert_eq!(
+            gestionnaire.analyser_trace("poursuite_rebelle", "trace_rebelle_1"),
+            Some(EvenementJeu::TraceAnalysee {
+                quete: "poursuite_rebelle".to_owned(),
+                trace: "trace_rebelle_1".to_owned(),
+            })
+        );
+        assert!(gestionnaire.trace_analysee("poursuite_rebelle", "trace_rebelle_1"));
+        assert!(gestionnaire
+            .analyser_trace("poursuite_rebelle", "trace_rebelle_1")
+            .is_none());
+
+        gestionnaire.reinitialiser();
+        assert!(!gestionnaire.trace_analysee("poursuite_rebelle", "trace_rebelle_1"));
     }
 }

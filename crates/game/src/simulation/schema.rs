@@ -36,6 +36,8 @@ struct DonneesScene {
     interlocuteurs: Vec<DonneesPlacementInterlocuteur>,
     #[serde(default)]
     objets_quete: Vec<DonneesObjetQuete>,
+    #[serde(default)]
+    traces_poursuite: Vec<DonneesTracePoursuite>,
 }
 
 #[derive(Deserialize)]
@@ -143,6 +145,19 @@ struct DonneesObjetQuete {
 }
 
 #[derive(Deserialize)]
+#[serde(rename = "TracePoursuite", deny_unknown_fields)]
+struct DonneesTracePoursuite {
+    id: String,
+    position: [f32; 3],
+    rayon: f32,
+    hauteur: f32,
+    nombre_particules: usize,
+    rayon_scan: f32,
+    couleur: CouleurRgb,
+    replique_analyse: String,
+}
+
+#[derive(Deserialize)]
 #[serde(rename = "PlacementInterlocuteur", deny_unknown_fields)]
 struct DonneesPlacementInterlocuteur {
     id: String,
@@ -184,6 +199,18 @@ pub struct ObjetQueteScene {
     pub dimensions: Vec3,
     pub couleur: [f32; 4],
     pub quete: String,
+}
+
+#[derive(Clone)]
+pub struct TracePoursuiteScene {
+    pub id: String,
+    pub position: Vec3,
+    pub rayon: f32,
+    pub hauteur: f32,
+    pub nombre_particules: usize,
+    pub rayon_scan: f32,
+    pub couleur: [f32; 3],
+    pub replique_analyse: String,
 }
 
 pub struct Sol {
@@ -233,6 +260,7 @@ pub struct SceneDonnees {
     pub modeles: Vec<ModeleScene>,
     pub interlocuteurs: Vec<PlacementInterlocuteur>,
     pub objets_quete: Vec<ObjetQueteScene>,
+    pub traces_poursuite: Vec<TracePoursuiteScene>,
 }
 
 impl SceneDonnees {
@@ -331,6 +359,11 @@ impl SceneDonnees {
                 .iter()
                 .map(|objet| ObjetQueteScene::depuis(objet, palette))
                 .collect::<anyhow::Result<Vec<_>>>()?,
+            traces_poursuite: donnees
+                .traces_poursuite
+                .iter()
+                .map(|trace| TracePoursuiteScene::depuis(trace, palette))
+                .collect::<anyhow::Result<Vec<_>>>()?,
         })
     }
 
@@ -393,6 +426,30 @@ impl ObjetQueteScene {
             dimensions: donnees.dimensions.into(),
             couleur: palette.rgba(&donnees.couleur)?,
             quete: donnees.quete.clone(),
+        })
+    }
+}
+
+impl TracePoursuiteScene {
+    fn depuis(donnees: &DonneesTracePoursuite, palette: &Palette) -> anyhow::Result<Self> {
+        if donnees.rayon <= 0.0
+            || donnees.hauteur <= 0.0
+            || donnees.rayon_scan <= 0.0
+            || donnees.nombre_particules == 0
+        {
+            anyhow::bail!(
+                "une trace de poursuite nécessite des dimensions et des particules positives"
+            );
+        }
+        Ok(Self {
+            id: donnees.id.clone(),
+            position: donnees.position.into(),
+            rayon: donnees.rayon,
+            hauteur: donnees.hauteur,
+            nombre_particules: donnees.nombre_particules,
+            rayon_scan: donnees.rayon_scan,
+            couleur: palette.rgb(&donnees.couleur)?,
+            replique_analyse: donnees.replique_analyse.clone(),
         })
     }
 }

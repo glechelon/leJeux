@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 pub enum EvenementJeu {
     QueteAcceptee(String),
     ObjetRamasse { quete: String, index: usize },
+    TraceAnalysee { quete: String, trace: String },
     QueteTerminee(String),
     CaptureDemandee,
     FinDemandee,

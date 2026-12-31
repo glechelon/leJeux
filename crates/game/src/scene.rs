@@ -2,6 +2,7 @@
 
 pub(crate) mod geometrie;
 pub(crate) mod pelouse;
+pub(crate) mod transformation;
 pub(crate) mod vent;
 
 use std::collections::HashSet;
@@ -12,7 +13,7 @@ use glam::{Mat4, Vec3};
 use crate::animation::{AnglesPieces, AnimationPersonnage};
 use crate::simulation::interlocuteurs::GestionnaireInterlocuteurs;
 use crate::simulation::schema::{SceneDonnees, VentScene};
-use crate::simulation::{DEMI_HAUTEUR_PERSONNAGE, ORIENTATION_INITIALE_JOUEUR};
+use crate::simulation::{ScanPoursuite, DEMI_HAUTEUR_PERSONNAGE, ORIENTATION_INITIALE_JOUEUR};
 use engine::graphique::{
     charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
     RotationsLocales,
@@ -40,12 +41,31 @@ struct ObjetVisuel {
     position: Vec3,
 }
 
+struct ParticuleVisuelle {
+    maillage: Maillage,
+    position: Vec3,
+    phase: f32,
+}
+
+struct TraceVisuelle {
+    id: String,
+    position: Vec3,
+    particules: Vec<ParticuleVisuelle>,
+    anneau: Maillage,
+}
+
+const TAILLE_PARTICULE: f32 = 0.06;
+const SEGMENTS_ANNEAU: usize = 48;
+
 pub struct Scene {
     pub joueur: ModeleGltf,
     sol: Maillage,
     boites: Vec<(Maillage, Vec3)>,
     objets_quete: Vec<ObjetVisuel>,
     objets_ramasses: Vec<bool>,
+    traces_poursuite: Vec<TraceVisuelle>,
+    traces_visibles: Vec<bool>,
+    scan: Option<ScanPoursuite>,
     touffes: Vec<TouffeVisuelle>,
     vent: VentScene,
     temps_vent: f32,
@@ -146,6 +166,53 @@ impl Scene {
             });
         }
         let objets_ramasses = vec![false; objets_quete.len()];
+
+        let mut traces_poursuite = Vec::new();
+        for trace in &scene.traces_poursuite {
+            let couleur = [trace.couleur[0], trace.couleur[1], trace.couleur[2], 1.0];
+            let mut particules = Vec::new();
+            for particule in geometrie::geometrie_nuage_particules(
+                trace.position,
+                trace.rayon,
+                trace.hauteur,
+                trace.nombre_particules,
+                TAILLE_PARTICULE,
+                couleur,
+            ) {
+                let maillage = Maillage::nouveau(
+                    device,
+                    queue,
+                    dispositions,
+                    &particule.sommets,
+                    &particule.indices,
+                    None,
+                );
+                maillage.definir_emission(queue, true);
+                maillage.definir_contour(queue, false);
+                particules.push(ParticuleVisuelle {
+                    maillage,
+                    position: particule.position,
+                    phase: particule.phase,
+                });
+            }
+            let (sommets, indices) = geometrie::geometrie_anneau(
+                trace.rayon_scan * 0.9,
+                trace.rayon_scan,
+                SEGMENTS_ANNEAU,
+                couleur,
+            );
+            let anneau = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+            anneau.definir_emission(queue, true);
+            anneau.definir_deux_faces(queue, true);
+            anneau.definir_contour(queue, false);
+            traces_poursuite.push(TraceVisuelle {
+                id: trace.id.clone(),
+                position: trace.position,
+                particules,
+                anneau,
+            });
+        }
+        let traces_visibles = vec![false; traces_poursuite.len()];
 
         let mut devantures = Vec::new();
         let mut ponctuelles = Vec::new();
@@ -267,6 +334,9 @@ impl Scene {
             boites,
             objets_quete,
             objets_ramasses,
+            traces_poursuite,
+            traces_visibles,
+            scan: None,
             touffes,
             vent: scene.vent,
             temps_vent: 0.0,
@@ -331,6 +401,16 @@ impl Scene {
         }
     }
 
+    pub fn synchroniser_traces(&mut self, etats: &[bool]) {
+        if etats.len() == self.traces_visibles.len() {
+            self.traces_visibles.copy_from_slice(etats);
+        }
+    }
+
+    pub fn synchroniser_scan(&mut self, scan: Option<ScanPoursuite>) {
+        self.scan = scan;
+    }
+
     pub fn synchroniser_interlocuteurs(&mut self, etats: &[(Vec3, f32)]) {
         if self.interlocuteurs.len() != etats.len() {
             return;
@@ -358,6 +438,30 @@ impl Scene {
                 continue;
             }
             rendus.push((&objet.maillage, Mat4::from_translation(objet.position)));
+        }
+        for (index, trace) in self.traces_poursuite.iter().enumerate() {
+            if !self.traces_visibles.get(index).copied().unwrap_or(false) {
+                continue;
+            }
+            for particule in &trace.particules {
+                let oscillation = (self.temps_vent * 1.7 + particule.phase).sin() * 0.08;
+                let monde = Mat4::from_translation(particule.position + Vec3::Y * oscillation)
+                    * Mat4::from_rotation_y(self.temps_vent * 0.35 + particule.phase);
+                rendus.push((&particule.maillage, monde));
+            }
+        }
+        if let Some(scan) = &self.scan {
+            if let Some(trace) = self
+                .traces_poursuite
+                .iter()
+                .find(|trace| trace.id == scan.trace)
+            {
+                let (centre, hauteur) = transformation::transformation_scan(scan, trace.position);
+                rendus.push((
+                    &trace.anneau,
+                    Mat4::from_translation(centre + Vec3::Y * hauteur),
+                ));
+            }
         }
         for touffe in &self.touffes {
             let monde = pelouse::transformation(

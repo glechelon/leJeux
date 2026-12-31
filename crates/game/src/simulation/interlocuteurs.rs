@@ -44,6 +44,10 @@ struct DonneesEtapeInterlocuteur {
     repliques: Vec<String>,
     #[serde(default)]
     capture: bool,
+    #[serde(default)]
+    trace_requise: Option<String>,
+    #[serde(default)]
+    repliques_trace_requise: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -52,6 +56,8 @@ pub struct EtapeInterlocuteur {
     pub rotation_y: f32,
     pub repliques: Vec<String>,
     pub capture: bool,
+    pub trace_requise: Option<String>,
+    pub repliques_trace_requise: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -118,6 +124,8 @@ impl InterlocuteursDonnees {
                             rotation_y: etape.rotation_y_degres.to_radians(),
                             repliques: etape.repliques,
                             capture: etape.capture,
+                            trace_requise: etape.trace_requise,
+                            repliques_trace_requise: etape.repliques_trace_requise,
                         })
                         .collect(),
                     quetes: interlocuteur.quetes,
@@ -138,6 +146,7 @@ pub struct Interlocuteur {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ModeDialogue {
     Normal,
+    TraceRequise,
     QueteEnCours,
     QueteAValider,
     QueteTerminee,
@@ -155,6 +164,12 @@ pub struct DeplacementInterlocuteur {
     pub index: usize,
     pub position: Vec3,
     pub rotation_y: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TraceCourante {
+    pub quete: String,
+    pub trace: String,
 }
 
 #[derive(Default)]
@@ -221,6 +236,35 @@ impl GestionnaireInterlocuteurs {
         self.definitions.get(id)
     }
 
+    pub fn trace_courante(&self) -> Option<TraceCourante> {
+        self.interlocuteurs.iter().find_map(|interlocuteur| {
+            let indice = interlocuteur.etape_courante?;
+            let etape = interlocuteur.definition.etapes.get(indice)?;
+            let trace = etape.trace_requise.clone()?;
+            let quete = interlocuteur.definition.requiert_quete.clone()?;
+            Some(TraceCourante { quete, trace })
+        })
+    }
+
+    fn trace_requise_non_analysee(&self, index: usize, quetes: &GestionnaireQuetes) -> bool {
+        let Some(interlocuteur) = self.interlocuteurs.get(index) else {
+            return false;
+        };
+        let Some(indice) = interlocuteur.etape_courante else {
+            return false;
+        };
+        let Some(etape) = interlocuteur.definition.etapes.get(indice) else {
+            return false;
+        };
+        let Some(trace) = etape.trace_requise.as_deref() else {
+            return false;
+        };
+        let Some(quete) = interlocuteur.definition.requiert_quete.as_deref() else {
+            return false;
+        };
+        !quetes.trace_analysee(quete, trace)
+    }
+
     pub fn etats(&self) -> Vec<(Vec3, f32)> {
         self.interlocuteurs
             .iter()
@@ -279,7 +323,10 @@ impl GestionnaireInterlocuteurs {
         }
         let index = self.indice_a_portee(position_joueur)?;
         let etape = self.interlocuteurs[index].etape_courante;
-        let mode = self.mode_pour(&self.interlocuteurs[index], quetes);
+        let mut mode = self.mode_pour(&self.interlocuteurs[index], quetes);
+        if mode == ModeDialogue::Normal && self.trace_requise_non_analysee(index, quetes) {
+            mode = ModeDialogue::TraceRequise;
+        }
         let repliques = self.repliques_initiales(index, etape, mode, quetes);
         self.dialogue = Some(Dialogue {
             interlocuteur: index,
@@ -357,6 +404,12 @@ impl GestionnaireInterlocuteurs {
             return Vec::new();
         };
         let definition = &interlocuteur.definition;
+        if mode == ModeDialogue::TraceRequise {
+            return etape
+                .and_then(|indice| definition.etapes.get(indice))
+                .map(|etape| etape.repliques_trace_requise.clone())
+                .unwrap_or_default();
+        }
         if mode != ModeDialogue::Normal {
             return self.repliques_de_quete(definition, mode, quetes);
         }
@@ -394,6 +447,7 @@ impl GestionnaireInterlocuteurs {
             return Vec::new();
         };
         match mode {
+            ModeDialogue::TraceRequise => Vec::new(),
             ModeDialogue::QueteEnCours => definition_quete.repliques_en_cours.clone(),
             ModeDialogue::QueteAValider => definition_quete.repliques_validation.clone(),
             ModeDialogue::QueteTerminee => definition_quete.repliques_terminees.clone(),

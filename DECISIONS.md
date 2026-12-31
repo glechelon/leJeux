@@ -925,3 +925,17 @@ incrémentaux était l'édition de liens.
   inchangés. Déplacement, orientation, caméra et dialogues validés visuellement
   sans régression. Checklist : 19 TU engine, 71 TU game, 16 scénarios et 12
   rendus offscreen, tous verts.
+
+## 2026-12-30 — M4b5 : traces électromagnétiques et scan de poursuite
+
+- Deux `TracePoursuite` sont déclarées dans la ruelle aux anciennes positions du
+  rebelle. Chaque étape de dialogue référence la trace nécessaire et bloque son
+  avancement tant que cette trace n'a pas été analysée.
+- `E` démarre un scan automatique dans la simulation pure. Le scan dure 1,8 s ;
+  à son terme, il enregistre la trace dans `GestionnaireQuetes`, révèle la
+  position dans l'interface et autorise le dialogue suivant. Les particules et
+  l'anneau horizontal sont des maillages procéduraux animés en CPU dans `Scene`.
+- Aucun nouvel asset ou dépendance GPU n'est ajouté. La flèche d'objectif reste
+  différée à M4b6. Checklist verte : 19 TU engine, 78 TU game (1 benchmark
+  ignoré), 16 scénarios Cucumber (82 steps) et 13 rendus offscreen. Le parcours
+  complet a été validé visuellement par l'utilisateur.

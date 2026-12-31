@@ -34,6 +34,10 @@ Interlocuteurs(
                         "Les néons ne verront rien.",
                     ],
                     capture: false,
+                    trace_requise: Some("trace_rebelle_1"),
+                    repliques_trace_requise: [
+                        "Sa position est inconnue. Trouve et analyse une trace.",
+                    ],
                 ),
                 EtapeInterlocuteur(
                     position: (-2.5, 0.0, 5.5),
@@ -43,6 +47,10 @@ Interlocuteurs(
                         "Tu es capturé !",
                     ],
                     capture: true,
+                    trace_requise: Some("trace_rebelle_2"),
+                    repliques_trace_requise: [
+                        "Sa position est inconnue. Analyse la trace précédente.",
+                    ],
                 ),
             ],
             quetes: [],

@@ -235,6 +235,7 @@ fn traiter_evenements(transition: &mut Transition, session: &mut SessionPartie) 
             EvenementJeu::FinDemandee => fin_evenement = true,
             EvenementJeu::QueteAcceptee(_)
             | EvenementJeu::ObjetRamasse { .. }
+            | EvenementJeu::TraceAnalysee { .. }
             | EvenementJeu::QueteTerminee(_) => {}
         }
     }
@@ -243,8 +244,12 @@ fn traiter_evenements(transition: &mut Transition, session: &mut SessionPartie) 
 
 fn synchroniser_scene(session: &mut SessionPartie) {
     let etats_objets = session.monde.etat_objets();
+    let etats_traces = session.monde.etats_traces();
     let etats_interlocuteurs = session.monde.etats_interlocuteurs();
+    let scan = session.monde.scan_en_cours().cloned();
     session.scene.synchroniser_objets(&etats_objets);
+    session.scene.synchroniser_traces(&etats_traces);
+    session.scene.synchroniser_scan(scan);
     session
         .scene
         .synchroniser_interlocuteurs(&etats_interlocuteurs);
