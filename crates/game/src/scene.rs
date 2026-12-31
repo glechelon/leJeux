@@ -2,6 +2,7 @@
 
 pub(crate) mod geometrie;
 pub(crate) mod pelouse;
+pub(crate) mod transformation;
 pub(crate) mod vent;
 
 use std::collections::HashSet;
@@ -55,11 +56,6 @@ struct TraceVisuelle {
 
 const TAILLE_PARTICULE: f32 = 0.06;
 const SEGMENTS_ANNEAU: usize = 48;
-const DEBUT_TRAJET_SCAN: f32 = 0.15;
-const PASSAGES_SCAN: f32 = 3.0;
-const HAUTEUR_SCAN_JOUEUR: f32 = 0.4;
-const HAUTEUR_SCAN_MAX: f32 = 1.8;
-const HAUTEUR_SCAN_MIN: f32 = 0.05;
 
 pub struct Scene {
     pub joueur: ModeleGltf,
@@ -460,7 +456,7 @@ impl Scene {
                 .iter()
                 .find(|trace| trace.id == scan.trace)
             {
-                let (centre, hauteur) = transformation_scan(scan, trace.position);
+                let (centre, hauteur) = transformation::transformation_scan(scan, trace.position);
                 rendus.push((
                     &trace.anneau,
                     Mat4::from_translation(centre + Vec3::Y * hauteur),
@@ -509,26 +505,6 @@ impl Scene {
         }
         rendus
     }
-}
-
-fn transformation_scan(scan: &ScanPoursuite, position_trace: Vec3) -> (Vec3, f32) {
-    let progression = scan.progression();
-    if progression < DEBUT_TRAJET_SCAN {
-        let fraction = progression / DEBUT_TRAJET_SCAN;
-        let depart = Vec3::new(scan.position_depart.x, 0.0, scan.position_depart.z);
-        let arrivee = Vec3::new(position_trace.x, 0.0, position_trace.z);
-        return (
-            depart.lerp(arrivee, fraction),
-            scan.position_depart.y + HAUTEUR_SCAN_JOUEUR,
-        );
-    }
-    let balayage = (progression - DEBUT_TRAJET_SCAN) / (1.0 - DEBUT_TRAJET_SCAN);
-    let passage = (balayage * PASSAGES_SCAN).fract();
-    let hauteur = HAUTEUR_SCAN_MAX + (HAUTEUR_SCAN_MIN - HAUTEUR_SCAN_MAX) * passage;
-    (
-        Vec3::new(position_trace.x, 0.0, position_trace.z),
-        position_trace.y + hauteur,
-    )
 }
 
 fn rotations_pour_animation(angles: &AnglesPieces) -> RotationsLocales {

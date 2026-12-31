@@ -121,6 +121,7 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `game::simulation::quete` | État encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
 | `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête, traces et scan lumineux, indicateurs néon |
 | `game::scene::pelouse` | Disposition déterministe, état de déformation et transformations CPU des touffes |
+| `game::scene::transformation` | Trajet et balayages verticaux purs du scan de poursuite |
 | `game::scene::vent` | Calcul pur de l'oscillation du vent |
 | `game::transition` | Machine à états pure pour le fondu, le noir et le changement de scène (M4a) |
 | `assets/` | Fichiers de ressources (glTF, textures PNG générées par scripts dans `outillage/`), hors crates |

@@ -936,6 +936,6 @@ incrémentaux était l'édition de liens.
   position dans l'interface et autorise le dialogue suivant. Les particules et
   l'anneau horizontal sont des maillages procéduraux animés en CPU dans `Scene`.
 - Aucun nouvel asset ou dépendance GPU n'est ajouté. La flèche d'objectif reste
-  différée à M4b6. Checklist verte : 19 TU engine, 76 TU game (1 benchmark
+  différée à M4b6. Checklist verte : 19 TU engine, 78 TU game (1 benchmark
   ignoré), 16 scénarios Cucumber (82 steps) et 13 rendus offscreen. Le parcours
   complet a été validé visuellement par l'utilisateur.

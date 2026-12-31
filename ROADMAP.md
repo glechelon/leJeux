@@ -376,7 +376,7 @@ le voir s'enfuir. La capture existe toujours à la fin.
 et cohérente avec la capture existante.
 **Vérifié en conditions réelles :** parcours des deux traces, scans, positions
 révélées, fuites et capture validés visuellement par l'utilisateur. Checklist :
-19 TU engine, 76 TU game (1 benchmark ignoré), 16 scénarios Cucumber (82 steps)
+19 TU engine, 78 TU game (1 benchmark ignoré), 16 scénarios Cucumber (82 steps)
 et 13 rendus offscreen, tous verts.
 
 ### M4b6 — Journal, inventaire et récompenses ⬜
