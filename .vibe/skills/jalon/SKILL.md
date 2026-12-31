@@ -69,8 +69,9 @@ définitions RON et l'orchestration de la présentation.
 - Pour une conversion visuelle complète, proposer un jalon intermédiaire dédié
   plutôt que d'étendre le jalon en cours sans validation intermédiaire.
 - Pour un décor procédural ou un menu, séparer dès le départ la disposition
-  (RON dédié si elle n'a pas de physique), la géométrie pure et l'assemblage
-  GPU ; éviter les magic numbers dans un module unique.
+  (RON dédié si elle n'a pas de physique), la géométrie pure, les
+  transformations pures dans un module dédié et l'assemblage GPU ; éviter les
+  magic numbers dans un module unique.
 - Demander un screen à l'utilisateur dès les premiers retours visuels ambigus,
   au lieu de deviner les corrections.
 
