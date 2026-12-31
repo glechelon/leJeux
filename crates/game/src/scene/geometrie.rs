@@ -166,6 +166,43 @@ pub(crate) fn geometrie_plan(
     (sommets, indices)
 }
 
+pub(crate) struct ParticuleGeometrie {
+    pub position: Vec3,
+    pub phase: f32,
+    pub sommets: Vec<Sommet>,
+    pub indices: Vec<u16>,
+}
+
+pub(crate) fn geometrie_nuage_particules(
+    centre: Vec3,
+    rayon: f32,
+    hauteur: f32,
+    nombre: usize,
+    taille_particule: f32,
+    couleur: [f32; 4],
+) -> Vec<ParticuleGeometrie> {
+    (0..nombre)
+        .map(|index| {
+            let angle = index as f32 * 2.399_963;
+            let rayon_particule = rayon * (0.25 + 0.75 * (index % 5) as f32 / 4.0);
+            let fraction_hauteur = (index % 7) as f32 / 6.0;
+            let position = centre
+                + Vec3::new(
+                    angle.cos() * rayon_particule,
+                    hauteur * (0.15 + 0.8 * fraction_hauteur),
+                    angle.sin() * rayon_particule,
+                );
+            let (sommets, indices) = geometrie_cube(Vec3::splat(taille_particule), couleur);
+            ParticuleGeometrie {
+                position,
+                phase: index as f32 * 0.73,
+                sommets,
+                indices,
+            }
+        })
+        .collect()
+}
+
 pub(crate) fn geometrie_anneau(
     rayon_interieur: f32,
     rayon_exterieur: f32,
@@ -252,6 +289,21 @@ mod tests {
             .map(|sommet| sommet.position[1])
             .fold(f32::NEG_INFINITY, f32::max);
         assert!(barre_min > point_max);
+    }
+
+    #[test]
+    fn le_nuage_de_particules_respecte_ses_dimensions() {
+        let particules =
+            geometrie_nuage_particules(Vec3::ZERO, 0.5, 1.4, 10, 0.06, [0.1, 0.8, 1.0, 1.0]);
+        assert_eq!(particules.len(), 10);
+        for particule in particules {
+            let distance_horizontale =
+                Vec3::new(particule.position.x, 0.0, particule.position.z).length();
+            assert!(distance_horizontale <= 0.5);
+            assert!((0.0..=1.4).contains(&particule.position.y));
+            assert_eq!(particule.sommets.len(), 24);
+            assert_eq!(particule.indices.len(), 36);
+        }
     }
 
     #[test]

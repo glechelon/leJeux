@@ -175,26 +175,28 @@ impl Scene {
         for trace in &scene.traces_poursuite {
             let couleur = [trace.couleur[0], trace.couleur[1], trace.couleur[2], 1.0];
             let mut particules = Vec::new();
-            for index in 0..trace.nombre_particules {
-                let angle = index as f32 * 2.399_963;
-                let rayon = trace.rayon * (0.25 + 0.75 * (index % 5) as f32 / 4.0);
-                let fraction_hauteur = (index % 7) as f32 / 6.0;
-                let position = trace.position
-                    + Vec3::new(
-                        angle.cos() * rayon,
-                        trace.hauteur * (0.15 + 0.8 * fraction_hauteur),
-                        angle.sin() * rayon,
-                    );
-                let (sommets, indices) =
-                    geometrie::geometrie_cube(Vec3::splat(TAILLE_PARTICULE), couleur);
-                let maillage =
-                    Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+            for particule in geometrie::geometrie_nuage_particules(
+                trace.position,
+                trace.rayon,
+                trace.hauteur,
+                trace.nombre_particules,
+                TAILLE_PARTICULE,
+                couleur,
+            ) {
+                let maillage = Maillage::nouveau(
+                    device,
+                    queue,
+                    dispositions,
+                    &particule.sommets,
+                    &particule.indices,
+                    None,
+                );
                 maillage.definir_emission(queue, true);
                 maillage.definir_contour(queue, false);
                 particules.push(ParticuleVisuelle {
                     maillage,
-                    position,
-                    phase: index as f32 * 0.73,
+                    position: particule.position,
+                    phase: particule.phase,
                 });
             }
             let (sommets, indices) = geometrie::geometrie_anneau(
