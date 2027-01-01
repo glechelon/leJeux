@@ -4,12 +4,17 @@ use glam::Vec3;
 
 use crate::menu::Menu;
 use crate::session::SessionPartie;
+use crate::simulation::gestions::EtatQuete;
+use crate::simulation::inventaire::Monnaie;
 use crate::simulation::schema::SceneDonnees;
 use crate::simulation::DEMI_HAUTEUR_PERSONNAGE;
 use crate::transition::Transition;
 
 const COULEUR_PNJ_UI: egui::Color32 = egui::Color32::from_rgb(0x4d, 0xc8, 0xd8);
 const COULEUR_REBELLE_UI: egui::Color32 = egui::Color32::from_rgb(0xe8, 0x8a, 0x5a);
+const COLONNES_INVENTAIRE: usize = 12;
+const LIGNES_INVENTAIRE: usize = 6;
+const TAILLE_SLOT_INVENTAIRE: f32 = 48.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionMenu {
@@ -25,10 +30,30 @@ pub enum ActionPartie {
     Quitter,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OverlayPartie {
+    Aucun,
+    Journal,
+    Inventaire,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EtatInterfacePartie {
+    pub pause: bool,
+    pub overlay: OverlayPartie,
+}
+
+#[derive(Default)]
+struct VueInventaire {
+    objets: Vec<(String, usize)>,
+    kryptocoins: u32,
+    egali_graines: u32,
+}
+
 struct VuePartie {
     invite: Option<String>,
     trace_a_portee: bool,
-    scan_en_cours: bool,
+    progression_scan: Option<f32>,
     message_analyse: Option<String>,
     objet_a_portee: bool,
     progression: Option<(usize, usize)>,
@@ -37,6 +62,9 @@ struct VuePartie {
     capture: bool,
     fin: bool,
     pause: bool,
+    overlay: OverlayPartie,
+    journal: Vec<EtatQuete>,
+    inventaire: VueInventaire,
     opacite: f32,
 }
 
@@ -79,15 +107,19 @@ pub fn afficher_partie(
     session: &SessionPartie,
     transition: &Transition,
     fin_evenement: bool,
-    pause: bool,
+    etat_interface: EtatInterfacePartie,
     dt: f32,
 ) -> ActionPartie {
+    let pause = etat_interface.pause;
+    let overlay = etat_interface.overlay;
     let monde = &session.monde;
     camera.definir_cible(monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75));
     camera.suivre_azimut(monde.orientation_joueur() + std::f32::consts::PI, dt);
     definir_bornes_camera(camera, &session.donnees);
 
-    let (nom_interactif, replique, nom_courant) = if transition.active() || pause {
+    let interface_open = overlay != OverlayPartie::Aucun;
+    let masquer_interactions = transition.active() || pause || interface_open;
+    let (nom_interactif, replique, nom_courant) = if masquer_interactions {
         (None, None, None)
     } else {
         (
@@ -97,32 +129,39 @@ pub fn afficher_partie(
         )
     };
     let fin = monde.fin_demandee() || fin_evenement;
-    let invite = if fin || pause {
+    let invite = if fin || masquer_interactions {
         None
     } else {
         nom_interactif.filter(|_| replique.is_none())
     };
-    let trace_a_portee = !transition.active()
-        && !fin
-        && !pause
+    let trace_a_portee = !fin
+        && !masquer_interactions
         && invite.is_none()
         && replique.is_none()
         && monde.trace_a_portee();
-    let scan_en_cours = !transition.active() && !pause && monde.scan_en_cours().is_some();
-    let objet_a_portee = !transition.active()
-        && !fin
-        && !pause
+    let progression_scan = if masquer_interactions {
+        None
+    } else {
+        monde.scan_en_cours().map(|scan| scan.progression())
+    };
+    let scan_en_cours = progression_scan.is_some();
+    let objet_a_portee = !fin
+        && !masquer_interactions
         && invite.is_none()
         && replique.is_none()
         && !trace_a_portee
         && !scan_en_cours
         && monde.objet_a_portee();
-    let message_analyse = if transition.active() || pause {
+    let message_analyse = if masquer_interactions {
         None
     } else {
         monde.message_analyse().map(str::to_owned)
     };
-    let progression = monde.gestionnaire_quetes().progression_active();
+    let progression = if masquer_interactions {
+        None
+    } else {
+        monde.gestionnaire_quetes().progression_active()
+    };
     let capture = monde.capture_demandee();
     let opacite = transition.opacite();
     let mut action = ActionPartie::Aucune;
@@ -130,10 +169,34 @@ pub fn afficher_partie(
     let maillages = session
         .scene
         .maillages(monde.position_joueur(), &quetes_acceptees);
+    let (journal, inventaire) = if interface_open {
+        let journal = monde.gestionnaire_quetes().journal();
+        let objets = monde
+            .inventaire()
+            .objets()
+            .into_iter()
+            .map(|(id, quantite)| {
+                let nom = monde
+                    .gestionnaire_quetes()
+                    .definition(&id)
+                    .map(|definition| definition.nom.clone())
+                    .unwrap_or_else(|| id.clone());
+                (nom, quantite)
+            })
+            .collect();
+        let inventaire = VueInventaire {
+            objets,
+            kryptocoins: monde.inventaire().solde(Monnaie::Kryptocoin),
+            egali_graines: monde.inventaire().solde(Monnaie::Graine),
+        };
+        (journal, inventaire)
+    } else {
+        (Vec::new(), VueInventaire::default())
+    };
     let vue = VuePartie {
         invite,
         trace_a_portee,
-        scan_en_cours,
+        progression_scan,
         message_analyse,
         objet_a_portee,
         progression,
@@ -142,6 +205,9 @@ pub fn afficher_partie(
         capture,
         fin,
         pause,
+        overlay,
+        journal,
+        inventaire,
         opacite,
     };
 
@@ -189,8 +255,141 @@ fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, action: &mut 
     if vue.opacite > 0.0 {
         afficher_fondu(ctx, vue.opacite);
     }
+    match vue.overlay {
+        OverlayPartie::Aucun => {}
+        OverlayPartie::Journal => afficher_journal(ctx, &vue.journal),
+        OverlayPartie::Inventaire => afficher_inventaire(ctx, &vue.inventaire),
+    }
     if vue.pause {
         afficher_pause(ctx, action);
+    }
+}
+
+fn afficher_journal(ctx: &egui::Context, quetes: &[EtatQuete]) {
+    egui::Area::new(egui::Id::new("journal_quete"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(egui::Color32::from_black_alpha(220))
+                .stroke(egui::Stroke::new(
+                    2.0_f32,
+                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                ))
+                .corner_radius(10.0)
+                .inner_margin(24.0)
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new("Journal de quête")
+                            .color(egui::Color32::WHITE)
+                            .strong()
+                            .size(28.0),
+                    );
+                    ui.add_space(12.0);
+                    for quete in quetes {
+                        let statut = if quete.terminee {
+                            "Terminée"
+                        } else if quete.acceptee {
+                            "En cours"
+                        } else {
+                            "Disponible"
+                        };
+                        let progression = quete
+                            .progression
+                            .map(|(ramasses, requis)| format!(" ({ramasses}/{requis})"))
+                            .unwrap_or_default();
+                        ui.label(format!("{} — {statut}{progression}", quete.nom));
+                    }
+                    ui.add_space(12.0);
+                    ui.label("J ou Échap : fermer");
+                });
+        });
+}
+
+fn afficher_inventaire(ctx: &egui::Context, inventaire: &VueInventaire) {
+    egui::Area::new(egui::Id::new("inventaire_joueur"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(egui::Color32::from_black_alpha(220))
+                .stroke(egui::Stroke::new(
+                    2.0_f32,
+                    egui::Color32::from_rgb(0x8f, 0xd8, 0x9a),
+                ))
+                .corner_radius(10.0)
+                .inner_margin(24.0)
+                .show(ui, |ui| {
+                    ui.set_width(680.0);
+                    ui.label(
+                        egui::RichText::new("Inventaire")
+                            .color(egui::Color32::WHITE)
+                            .strong()
+                            .size(28.0),
+                    );
+                    ui.add_space(12.0);
+                    egui::Grid::new("grille_inventaire")
+                        .num_columns(COLONNES_INVENTAIRE)
+                        .spacing([4.0, 4.0])
+                        .show(ui, |ui| {
+                            for index in 0..(COLONNES_INVENTAIRE * LIGNES_INVENTAIRE) {
+                                let objet = inventaire
+                                    .objets
+                                    .get(index)
+                                    .map(|(nom, quantite)| (nom.as_str(), *quantite));
+                                afficher_slot_inventaire(ui, objet);
+                                if (index + 1) % COLONNES_INVENTAIRE == 0 {
+                                    ui.end_row();
+                                }
+                            }
+                        });
+                    ui.add_space(12.0);
+                    ui.label(format!(
+                        "{} : {}",
+                        Monnaie::Kryptocoin.nom(),
+                        inventaire.kryptocoins
+                    ));
+                    ui.label(format!(
+                        "{} : {}",
+                        Monnaie::Graine.nom(),
+                        inventaire.egali_graines
+                    ));
+                    ui.add_space(12.0);
+                    ui.label("I ou Échap : fermer");
+                });
+        });
+}
+
+fn afficher_slot_inventaire(ui: &mut egui::Ui, objet: Option<(&str, usize)>) {
+    let (rect, response) = ui.allocate_exact_size(
+        egui::vec2(TAILLE_SLOT_INVENTAIRE, TAILLE_SLOT_INVENTAIRE),
+        egui::Sense::hover(),
+    );
+    let painter = ui.painter();
+    painter.rect_filled(rect, 4.0, egui::Color32::from_rgb(0x14, 0x1d, 0x18));
+    painter.rect_stroke(
+        rect,
+        4.0,
+        egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(0x4d, 0x6b, 0x55)),
+        egui::StrokeKind::Inside,
+    );
+    if let Some((nom, quantite)) = objet {
+        let icone = rect.shrink(12.0);
+        painter.rect_filled(icone, 2.0, egui::Color32::from_rgb(0x8f, 0xd8, 0x9a));
+        painter.rect_stroke(
+            icone,
+            2.0,
+            egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            rect.right_bottom() - egui::vec2(4.0, 4.0),
+            egui::Align2::RIGHT_BOTTOM,
+            quantite.to_string(),
+            egui::FontId::proportional(12.0),
+            egui::Color32::WHITE,
+        );
+        let _ = response.on_hover_text(nom.to_owned());
     }
 }
 
@@ -202,16 +401,8 @@ fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
                 cadre_texte(ui, &format!("E : parler au {nom}"), couleur_pour_nom(nom));
             });
     }
-    if vue.scan_en_cours {
-        egui::Area::new(egui::Id::new("invite_scan"))
-            .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
-            .show(ctx, |ui| {
-                cadre_texte(
-                    ui,
-                    "Analyse électromagnétique en cours...",
-                    egui::Color32::from_rgb(0x4d, 0xc8, 0xd8),
-                );
-            });
+    if let Some(progression) = vue.progression_scan {
+        afficher_jauge_scan(ctx, progression);
     } else if vue.trace_a_portee {
         egui::Area::new(egui::Id::new("invite_trace"))
             .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
@@ -245,6 +436,22 @@ fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
                 );
             });
     }
+}
+
+fn afficher_jauge_scan(ctx: &egui::Context, progression: f32) {
+    egui::Area::new(egui::Id::new("invite_scan"))
+        .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
+        .show(ctx, |ui| {
+            ui.add(
+                egui::ProgressBar::new(progression.clamp(0.0, 1.0))
+                    .text(format!(
+                        "Analyse : {} %",
+                        (progression * 100.0).round() as u32
+                    ))
+                    .desired_width(320.0),
+            );
+            ui.label("Maintiens E pour analyser");
+        });
 }
 
 fn afficher_message_analyse(ctx: &egui::Context, texte: Option<&str>) {

@@ -36,15 +36,17 @@ Fonctionnalité: Contact avec le rebelle
     Alors le rebelle s'est déplacé
     Quand il se téléporte à la trace active
     Et il appuie sur E
-    Et il attend 2 secondes
+    Et il maintient E pendant 3.2 secondes
     Alors la position du rebelle est révélée
     Quand il se téléporte à côté du rebelle
     Et il appuie sur E 3 fois
     Alors le rebelle s'est encore déplacé
     Quand il se téléporte à la trace active
     Et il appuie sur E
-    Et il attend 2 secondes
+    Et il maintient E pendant 3.2 secondes
     Alors la position du rebelle est révélée
     Quand il se téléporte à côté du rebelle
     Et il appuie sur E 3 fois
     Alors le joueur est capturé
+    Et la quête du rebelle est terminée
+    Et le joueur possède 100 Kryptocoins

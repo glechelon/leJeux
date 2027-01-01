@@ -173,6 +173,14 @@ fn la_quete_et_son_indicateur_sont_declares() {
         .definition("pnj_ruelle")
         .expect("définition PNJ");
     assert_eq!(definition_pnj.quetes, ["poursuite_rebelle"]);
+    let indicateurs = scene
+        .indicateurs_quete
+        .as_ref()
+        .expect("indicateurs de quête");
+    assert!(
+        indicateurs.fleche_objet.decalage.y < indicateurs.fleche.decalage.y,
+        "les objets au sol doivent avoir des flèches plus basses"
+    );
     let indicateur = pnj.indicateur_quete.as_ref().expect("indicateur PNJ");
     assert!(indicateur.taille > 0.0);
     assert!(indicateur.decalage.y > 1.2);
@@ -194,6 +202,11 @@ fn les_definitions_de_quete_sont_dans_le_ron_dedie() {
         .find(|quete| quete.id == "assistant_autonome")
         .expect("quête de l'assistant");
     assert_eq!(assistant.objets_requis(), Some(10));
+    assert_eq!(assistant.nom, "Assistant autonome");
+    assert_eq!(
+        assistant.recompense.expect("récompense prairie").quantite,
+        100
+    );
     assert_eq!(
         assistant.type_quete,
         TypeQuete::Collecte { objets_requis: 10 }
@@ -205,6 +218,11 @@ fn les_definitions_de_quete_sont_dans_le_ron_dedie() {
         .find(|quete| quete.id == "poursuite_rebelle")
         .expect("quête de poursuite");
     assert!(!pursuit.repliques_offre.is_empty());
+    assert_eq!(pursuit.nom, "Poursuite du rebelle");
+    assert_eq!(
+        pursuit.recompense.expect("récompense cyberpunk").quantite,
+        100
+    );
 }
 
 #[test]

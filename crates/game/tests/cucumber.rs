@@ -214,6 +214,17 @@ fn teleporte_a_la_trace_active(monde_jeu: &mut MondeJeu) {
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
+#[when(regex = r"il maintient E pendant (\d+(?:\.\d+)?) secondes?")]
+fn maintient_e_pendant(monde_jeu: &mut MondeJeu, secondes: f32) {
+    monde_jeu.simuler(
+        secondes,
+        Entrees {
+            interagir_maintenu: true,
+            ..Default::default()
+        },
+    );
+}
+
 #[when(regex = r"il attend (\d+(?:\.\d+)?) secondes?")]
 fn attend(monde_jeu: &mut MondeJeu, secondes: f32) {
     monde_jeu.simuler(secondes, Entrees::default());
@@ -424,6 +435,39 @@ fn aucune_replique_ne_s_affiche(monde_jeu: &mut MondeJeu) {
         monde_jeu.monde().replique_courante(),
         None,
         "aucune réplique ne devrait être affichée"
+    );
+}
+
+#[then("la quête du rebelle est terminée")]
+fn quete_du_rebelle_terminee(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu
+            .monde()
+            .gestionnaire_quetes()
+            .quete_terminee("poursuite_rebelle"),
+        "la poursuite devrait être terminée à la capture"
+    );
+}
+
+#[then("le joueur possède 100 Kryptocoins")]
+fn joueur_possede_cent_kryptocoins(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu
+            .monde()
+            .inventaire()
+            .solde(game::simulation::inventaire::Monnaie::Kryptocoin),
+        100
+    );
+}
+
+#[then("le joueur possède 100 égalíGraines")]
+fn joueur_possede_cent_egaligraines(monde_jeu: &mut MondeJeu) {
+    assert_eq!(
+        monde_jeu
+            .monde()
+            .inventaire()
+            .solde(game::simulation::inventaire::Monnaie::Graine),
+        100
     );
 }
 

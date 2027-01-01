@@ -38,6 +38,8 @@ struct DonneesScene {
     objets_quete: Vec<DonneesObjetQuete>,
     #[serde(default)]
     traces_poursuite: Vec<DonneesTracePoursuite>,
+    #[serde(default)]
+    indicateurs_quete: Option<DonneesIndicateursQuete>,
 }
 
 #[derive(Deserialize)]
@@ -133,6 +135,14 @@ struct DonneesIndicateurQuete {
     decalage: [f32; 3],
     taille: f32,
     couleur: CouleurRgb,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "IndicateursQuete", deny_unknown_fields)]
+struct DonneesIndicateursQuete {
+    fleche: DonneesIndicateurQuete,
+    fleche_objet: DonneesIndicateurQuete,
+    coche: DonneesIndicateurQuete,
 }
 
 #[derive(Deserialize)]
@@ -249,6 +259,12 @@ pub struct DevantureScene {
     pub lumiere: Option<LumiereNeonScene>,
 }
 
+pub struct IndicateursQueteScene {
+    pub fleche: IndicateurQuete,
+    pub fleche_objet: IndicateurQuete,
+    pub coche: IndicateurQuete,
+}
+
 pub struct SceneDonnees {
     pub joueur_modele: String,
     pub sol: Sol,
@@ -261,6 +277,7 @@ pub struct SceneDonnees {
     pub interlocuteurs: Vec<PlacementInterlocuteur>,
     pub objets_quete: Vec<ObjetQueteScene>,
     pub traces_poursuite: Vec<TracePoursuiteScene>,
+    pub indicateurs_quete: Option<IndicateursQueteScene>,
 }
 
 impl SceneDonnees {
@@ -338,13 +355,7 @@ impl SceneDonnees {
                     let indicateur_quete = i
                         .indicateur_quete
                         .as_ref()
-                        .map(|indicateur| {
-                            Ok::<IndicateurQuete, anyhow::Error>(IndicateurQuete {
-                                decalage: indicateur.decalage.into(),
-                                taille: indicateur.taille,
-                                couleur: palette.rgb(&indicateur.couleur)?,
-                            })
-                        })
+                        .map(|indicateur| indicateur_depuis(indicateur, palette))
                         .transpose()?;
                     Ok(PlacementInterlocuteur {
                         id: i.id.clone(),
@@ -364,6 +375,17 @@ impl SceneDonnees {
                 .iter()
                 .map(|trace| TracePoursuiteScene::depuis(trace, palette))
                 .collect::<anyhow::Result<Vec<_>>>()?,
+            indicateurs_quete: donnees
+                .indicateurs_quete
+                .as_ref()
+                .map(|indicateurs| {
+                    Ok::<IndicateursQueteScene, anyhow::Error>(IndicateursQueteScene {
+                        fleche: indicateur_depuis(&indicateurs.fleche, palette)?,
+                        fleche_objet: indicateur_depuis(&indicateurs.fleche_objet, palette)?,
+                        coche: indicateur_depuis(&indicateurs.coche, palette)?,
+                    })
+                })
+                .transpose()?,
         })
     }
 
@@ -377,6 +399,17 @@ impl SceneDonnees {
             .with_context(|| format!("lecture de {}", chemin.display()))?;
         Self::analyser(&texte, palette)
     }
+}
+
+fn indicateur_depuis(
+    donnees: &DonneesIndicateurQuete,
+    palette: &Palette,
+) -> anyhow::Result<IndicateurQuete> {
+    Ok(IndicateurQuete {
+        decalage: donnees.decalage.into(),
+        taille: donnees.taille,
+        couleur: palette.rgb(&donnees.couleur)?,
+    })
 }
 
 impl Boite {

@@ -2,6 +2,7 @@ use super::*;
 
 use super::schema::SceneDonnees;
 use crate::simulation::evenements::EvenementJeu;
+use crate::simulation::inventaire::Monnaie;
 use glam::Vec3;
 
 const DT: f32 = 1.0 / 60.0;
@@ -77,11 +78,59 @@ fn analyser_trace_courante(monde: &mut Monde) {
     assert!(monde.trace_a_portee(), "trace à portée");
     monde.interagir();
     assert!(monde.scan_en_cours().is_some(), "scan démarré");
-    for _ in 0..120 {
-        monde.mettre_a_jour(DT, &Entrees::default());
+    let entrees_scan = Entrees {
+        interagir_maintenu: true,
+        ..Default::default()
+    };
+    for _ in 0..200 {
+        monde.mettre_a_jour(DT, &entrees_scan);
     }
     assert!(monde.scan_en_cours().is_none(), "scan terminé");
     assert!(monde.message_analyse().is_some(), "position révélée");
+}
+
+#[test]
+fn le_scan_se_met_en_pause_sans_e_maintenu() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    let position = monde.position_trace_active().expect("trace active");
+    monde.teleporter_joueur(Vec3::new(position.x, DEMI_HAUTEUR_PERSONNAGE, position.z));
+    for _ in 0..3 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    monde.interagir();
+    assert!(monde.scan_en_cours().is_some());
+
+    for _ in 0..60 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert_eq!(
+        monde.scan_en_cours().expect("scan en pause").progression(),
+        0.0
+    );
+
+    let entrees_scan = Entrees {
+        interagir_maintenu: true,
+        ..Default::default()
+    };
+    for _ in 0..90 {
+        monde.mettre_a_jour(DT, &entrees_scan);
+    }
+    let progression = monde.scan_en_cours().expect("scan actif").progression();
+    assert!(progression > 0.0);
+
+    for _ in 0..60 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert_eq!(
+        monde.scan_en_cours().expect("scan en pause").progression(),
+        progression
+    );
+
+    for _ in 0..120 {
+        monde.mettre_a_jour(DT, &entrees_scan);
+    }
+    assert!(monde.scan_en_cours().is_none());
 }
 
 #[test]
@@ -397,7 +446,7 @@ fn les_traces_intercalent_les_deplacements_puis_la_capture() {
 }
 
 #[test]
-fn le_rebelle_ne_fuit_pas_sans_analyse_de_trace() {
+fn le_rebelle_est_bloque_sans_analyse_de_trace() {
     let mut monde = monde_neuf();
     dialoguer_rebelle(&mut monde, 3);
     let position = monde
@@ -408,12 +457,13 @@ fn le_rebelle_ne_fuit_pas_sans_analyse_de_trace() {
         monde.mettre_a_jour(DT, &Entrees::default());
     }
 
+    assert_eq!(monde.interactif_a_portee(), None);
+    assert!(!monde
+        .objectifs_quietes()
+        .iter()
+        .any(|objectif| objectif.quete == "poursuite_rebelle"));
     monde.interagir();
-    assert_eq!(
-        monde.replique_courante(),
-        Some("Sa position est inconnue. Trouve et analyse une trace.")
-    );
-    monde.interagir();
+    assert_eq!(monde.replique_courante(), None);
     assert_eq!(
         monde.position_interlocuteur("Rebelle"),
         Some(position),
@@ -762,6 +812,12 @@ fn la_quete_assistant_se_valide_apres_dix_objets() {
         .gestionnaire_quetes()
         .quete_terminee("assistant_autonome"));
     assert_eq!(monde.gestionnaire_quetes().progression_active(), None);
+    assert_eq!(
+        monde.inventaire().objets(),
+        vec![("assistant_autonome".to_owned(), 10)]
+    );
+    assert_eq!(monde.inventaire().solde(Monnaie::Graine), 100);
+    assert_eq!(monde.inventaire().solde(Monnaie::Kryptocoin), 0);
     let evenements = monde.consommer_evenements();
     assert!(evenements.contains(&EvenementJeu::QueteAcceptee(
         "assistant_autonome".to_owned()
@@ -792,4 +848,55 @@ fn les_etats_persistent_entre_les_scenes() {
     assert!(!monde
         .gestionnaire_quetes()
         .quete_acceptee("assistant_autonome"));
+}
+
+#[test]
+fn les_objectifs_suivent_letat_des_quetes() {
+    let scene = scene_embarquee().expect("scène cyberpunk");
+    let mut monde = Monde::nouveau(&scene);
+    assert!(monde.objectifs_quietes().is_empty());
+
+    accepter_quete_pnj(&mut monde);
+    let objectifs = monde.objectifs_quietes();
+    assert_eq!(objectifs.len(), 1);
+    assert!(!objectifs[0].terminee);
+    assert_eq!(objectifs[0].position, Vec3::new(-1.2, 0.0, -3.5));
+
+    let mut prairie = monde_prairie();
+    accepter_quete_assistant(&mut prairie);
+    let objectifs = prairie.objectifs_quietes();
+    assert_eq!(objectifs.len(), 10);
+    assert!(objectifs.iter().all(|objectif| {
+        !objectif.terminee && objectif.quete == "assistant_autonome" && objectif.cible_au_sol
+    }));
+
+    ramasser_tous_les_objets(&mut prairie);
+    let objectif = prairie
+        .objectifs_quietes()
+        .into_iter()
+        .find(|objectif| objectif.quete == "assistant_autonome")
+        .expect("objectif de validation");
+    assert_eq!(
+        objectif.position,
+        prairie.position_interlocuteur("PNJ").expect("PNJ prairie")
+    );
+    assert!(!objectif.cible_au_sol);
+}
+
+#[test]
+fn l_inventaire_persiste_entre_les_scenes() {
+    let mut monde = monde_prairie();
+    accepter_quete_assistant(&mut monde);
+    let scene = scene_prairie().expect("prairie");
+    teleporter_pres_objet(&mut monde, scene.objets_quete[0].position);
+    monde.interagir();
+
+    let (quetes, inventaire, interlocuteurs) = monde.into_gestionnaires();
+    let cyberpunk = scene_embarquee().expect("scène cyberpunk");
+    let monde = Monde::nouveau_avec_gestionnaires(&cyberpunk, quetes, inventaire, interlocuteurs);
+
+    assert_eq!(
+        monde.inventaire().objets(),
+        vec![("assistant_autonome".to_owned(), 1)]
+    );
 }

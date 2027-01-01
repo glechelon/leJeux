@@ -6,6 +6,7 @@ use game::menu::MenuDonnees;
 use game::palette::Palette;
 use game::scene::Scene;
 use game::simulation::interlocuteurs::GestionnaireInterlocuteurs;
+use game::simulation::quete::ObjectifQuete;
 use game::simulation::schema::SceneDonnees;
 use game::simulation::{ScanPoursuite, DEMI_HAUTEUR_PERSONNAGE};
 use glam::{Mat4, Vec3};
@@ -70,6 +71,17 @@ fn scene_de_test(
     let interlocuteurs = interlocuteurs_embarques();
     Scene::construire(&donnees, &interlocuteurs, device, queue, dispositions)
         .expect("construction de la scène")
+}
+
+fn scene_prairie_de_test(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    dispositions: &engine::graphique::Dispositions,
+) -> Scene {
+    let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie embarquée");
+    let interlocuteurs = interlocuteurs_embarques();
+    Scene::construire(&donnees, &interlocuteurs, device, queue, dispositions)
+        .expect("construction de la prairie")
 }
 
 fn est_bleu_glt(p: [u8; 4]) -> bool {
@@ -641,6 +653,136 @@ fn l_indicateur_quete_est_rendu() {
     );
 }
 
+fn les_indicateurs_d_objectif_sont_rendus() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let mut scene = scene_de_test(&device, &queue, harnais.dispositions());
+    let position = Vec3::new(3.0, 0.0, -1.0);
+    let cible = position + Vec3::Y * 1.55;
+    let mut camera = CameraOrbitale::nouvelle(cible, 2.5);
+    camera.definir_cible(cible);
+    let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let ids = quete_acceptee_pour_test();
+    let image_sans_indicateur = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+
+    let objectif = ObjectifQuete {
+        quete: "poursuite_rebelle".to_owned(),
+        position,
+        terminee: false,
+        cible_au_sol: false,
+        index_objet: None,
+    };
+    scene.synchroniser_objectifs(vec![objectif.clone()]);
+    let image_fleche = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    assert!(
+        compter_octets_differents(&image_sans_indicateur, &image_fleche) > 20,
+        "la flèche d’objectif doit modifier le rendu"
+    );
+
+    scene.synchroniser_objectifs(vec![ObjectifQuete {
+        terminee: true,
+        ..objectif
+    }]);
+    let image_coche = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    assert!(
+        compter_octets_differents(&image_fleche, &image_coche) > 20,
+        "la coche de fin doit remplacer la flèche"
+    );
+}
+
+fn les_fleches_d_objets_sont_toutes_assemblees() {
+    let (_instance, device, queue) = pollster::block_on(creer_device());
+    let harnais = HarnaisOffscreen::nouveau(&device);
+    let donnees = analyser_scene(SceneDonnees::prairie_embarquee()).expect("prairie");
+    let mut scene = scene_prairie_de_test(&device, &queue, harnais.dispositions());
+    let position_joueur = Vec3::new(0.0, DEMI_HAUTEUR_PERSONNAGE, 0.0);
+    let ids = HashSet::new();
+    let nombre_sans_objectifs = scene.maillages(position_joueur, &ids).len();
+    let objectifs: Vec<ObjectifQuete> = donnees
+        .objets_quete
+        .iter()
+        .enumerate()
+        .map(|(index, objet)| ObjectifQuete {
+            quete: objet.quete.clone(),
+            position: objet.position,
+            terminee: false,
+            cible_au_sol: true,
+            index_objet: Some(index),
+        })
+        .collect();
+    scene.synchroniser_objectifs(objectifs.clone());
+    assert_eq!(
+        scene.maillages(position_joueur, &ids).len(),
+        nombre_sans_objectifs + donnees.objets_quete.len()
+    );
+    scene.synchroniser_objectifs(Vec::new());
+    let cible = (objectifs[0].position + objectifs[1].position) * 0.5 + Vec3::Y * 0.45;
+    let mut camera = CameraOrbitale::nouvelle(cible, 4.0);
+    camera.definir_cible(cible);
+    let image_sans = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+
+    scene.synchroniser_objectifs(vec![objectifs[0].clone()]);
+    let image_premiere = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    scene.synchroniser_objectifs(vec![objectifs[1].clone()]);
+    let image_seconde = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+    scene.synchroniser_objectifs(objectifs[..2].to_vec());
+    let image_toutes = harnais.rendre_avec_ciel(
+        &device,
+        &queue,
+        &camera,
+        &scene.maillages(position_joueur, &ids),
+        scene.ambiance(),
+    );
+
+    assert_eq!(
+        scene.maillages(position_joueur, &ids).len(),
+        nombre_sans_objectifs + 2,
+        "chaque objet au sol doit avoir sa propre flèche"
+    );
+    assert!(compter_octets_differents(&image_sans, &image_premiere) > 20);
+    assert!(compter_octets_differents(&image_sans, &image_seconde) > 20);
+    assert!(
+        compter_octets_differents(&image_seconde, &image_toutes) > 20,
+        "la première flèche doit rester visible avec la seconde"
+    );
+}
+
 fn les_traces_et_le_scan_sont_rendus() {
     let (_instance, device, queue) = pollster::block_on(creer_device());
     let harnais = HarnaisOffscreen::nouveau(&device);
@@ -729,6 +871,10 @@ fn main() {
     println!("rendu: transparence — ok");
     l_indicateur_quete_est_rendu();
     println!("rendu: indicateur de quête — ok");
+    les_indicateurs_d_objectif_sont_rendus();
+    println!("rendu: indicateurs d’objectif — ok");
+    les_fleches_d_objets_sont_toutes_assemblees();
+    println!("rendu: flèches de tous les objets — ok");
     les_traces_et_le_scan_sont_rendus();
     println!("rendu: traces et scan — ok");
     le_menu_est_anime_et_rendu();

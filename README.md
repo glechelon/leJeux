@@ -33,8 +33,8 @@ flowchart LR
   répliques sont centralisées dans `assets/interlocuteurs.ron`.
 - Le menu M4b1 combine `assets/scenes/menu.ron` pour la disposition et des géométries procédurales ; **Jouer** charge la ruelle RON.
 - `assets/palette.ron` est la source unique des couleurs, organisée en
-  sections Commun, Cyberpunk, Prairie et Menu solarpunk : **44 couleurs de
-  base** et **49 rôles/alias** ; les scenes acceptent aussi les valeurs
+  sections Commun, Cyberpunk, Prairie et Menu solarpunk : **45 couleurs de
+  base** et **50 rôles/alias** ; les scenes acceptent aussi les valeurs
   RGB/RGBA inline.
 - `Monde` orchestre les interactions et expose `GestionnaireQuetes` et
   `GestionnaireInterlocuteurs` ; `Jeu` consomme `FileEvenements` pour les
@@ -81,9 +81,11 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
   reste prioritaire pendant 1 seconde après une orbite manuelle, et le zoom
   reste manuel.
 - Les positions de caméra sont bornées depuis les dimensions du sol RON.
-- **`E`** parle, fait avancer un dialogue, analyse une trace active ou ramasse
-  un composant à proximité. La quête de l'assistant affiche son progression
-  `n/10`, puis un écran de fin permet de revenir au menu.
+- **`E`** parle, fait avancer un dialogue, ramasse un composant à proximité ou
+  maintient la touche pour analyser une trace. La quête de l'assistant affiche
+  son progression `n/10`, puis un écran de fin permet de revenir au menu.
+- **`J`** ouvre le journal de quête et **`I`** l'inventaire. Ces overlays gèlent
+  la simulation et se ferment avec leur touche ou `Échap`.
 
 ## Menu et sortie (M4b7)
 
@@ -97,11 +99,21 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 ## Poursuite enrichie (M4b5)
 
 - Deux résidus électromagnétiques en suspension marquent les anciennes positions
-  du rebelle. `E` déclenche un scan automatique avec un anneau horizontal qui
-  balaye la zone de haut en bas.
-- La position du rebelle n'est révélée qu'après le scan ; sans cette analyse,
-  ses dialogues ne font pas avancer la poursuite. La capture reste en fin de
-  séquence. Le parcours complet a été validé visuellement par l'utilisateur.
+  du rebelle. `E` démarre un scan de 3 secondes qui avance seulement si la touche
+  est maintenue ; relâcher la met en pause et une jauge affiche la progression.
+- Tant qu'une trace est requise, la flèche et les interactions du rebelle sont
+  verrouillées. La position n'est révélée qu'après le scan. Le parcours complet
+  a été validé visuellement par l'utilisateur.
+
+## Journal, inventaire et récompenses (M4b6)
+
+- Le journal affiche les quêtes disponibles, en cours ou terminées. L'inventaire
+  propose une grille de **12 × 6 slots**, avec icônes et quantités empilées.
+- Une flèche verte néon apparaît au-dessus de **chaque objet non ramassé** ;
+  une coche verte signale la fin d'une quête. Les indicateurs ont leur propre
+  maillage afin de conserver une transformation indépendante par instance.
+- La poursuite attribue **100 Kryptocoins** et la quête de l'assistant
+  **100 égalíGraines**, une seule fois chacune.
 
 ## Pipeline de rendu
 
