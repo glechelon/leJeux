@@ -4,16 +4,18 @@ use rapier3d::geometry::ColliderHandle;
 use rapier3d::pipeline::PhysicsWorld as MondePhysique;
 
 use super::evenements::{EvenementJeu, FileEvenements};
-use super::gestions::GestionnaireQuetes;
+use super::gestions::{GestionnaireQuetes, TypeQuete};
 use super::interlocuteurs::{
     DeplacementInterlocuteur, GestionnaireInterlocuteurs, ResultatInteraction, TraceCourante,
 };
+use super::inventaire::GestionnaireInventaire;
 use super::joueur::GestionnaireJoueur;
+use super::quete::ObjectifQuete;
 use super::schema;
 use super::DEMI_HAUTEUR_PERSONNAGE;
 
 pub const GRAVITE: f32 = 20.0;
-const DUREE_SCAN: f32 = 1.8;
+const DUREE_SCAN: f32 = 3.0;
 
 #[derive(Clone, Debug)]
 pub struct ScanPoursuite {
@@ -45,6 +47,7 @@ pub struct Entrees {
     pub reculer: bool,
     pub gauche: bool,
     pub droite: bool,
+    pub interagir_maintenu: bool,
 }
 
 pub struct Monde {
@@ -53,6 +56,7 @@ pub struct Monde {
     corps_interlocuteurs: Vec<RigidBodyHandle>,
     pelouses: Vec<EtatPelouse>,
     gestionnaire_quetes: GestionnaireQuetes,
+    gestionnaire_inventaire: GestionnaireInventaire,
     gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
     file_evenements: FileEvenements,
     objets: Vec<Objet>,
@@ -69,7 +73,12 @@ impl Monde {
             GestionnaireQuetes::embarquees().expect("RON des quêtes embarquées");
         let gestionnaire_interlocuteurs =
             GestionnaireInterlocuteurs::embarquees().expect("RON des interlocuteurs embarqués");
-        Self::nouveau_avec_gestionnaires(scene, gestionnaire_quetes, gestionnaire_interlocuteurs)
+        Self::nouveau_avec_gestionnaires(
+            scene,
+            gestionnaire_quetes,
+            GestionnaireInventaire::nouveau(),
+            gestionnaire_interlocuteurs,
+        )
     }
 
     pub fn nouveau_avec_gestionnaire(
@@ -78,12 +87,18 @@ impl Monde {
     ) -> Self {
         let gestionnaire_interlocuteurs =
             GestionnaireInterlocuteurs::embarquees().expect("RON des interlocuteurs embarqués");
-        Self::nouveau_avec_gestionnaires(scene, gestionnaire_quetes, gestionnaire_interlocuteurs)
+        Self::nouveau_avec_gestionnaires(
+            scene,
+            gestionnaire_quetes,
+            GestionnaireInventaire::nouveau(),
+            gestionnaire_interlocuteurs,
+        )
     }
 
     pub fn nouveau_avec_gestionnaires(
         scene: &schema::SceneDonnees,
         gestionnaire_quetes: GestionnaireQuetes,
+        gestionnaire_inventaire: GestionnaireInventaire,
         mut gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
     ) -> Self {
         gestionnaire_interlocuteurs
@@ -119,6 +134,7 @@ impl Monde {
                 })
                 .collect(),
             gestionnaire_quetes,
+            gestionnaire_inventaire,
             gestionnaire_interlocuteurs,
             file_evenements: FileEvenements::default(),
             objets,
@@ -130,8 +146,18 @@ impl Monde {
         }
     }
 
-    pub fn into_gestionnaires(self) -> (GestionnaireQuetes, GestionnaireInterlocuteurs) {
-        (self.gestionnaire_quetes, self.gestionnaire_interlocuteurs)
+    pub fn into_gestionnaires(
+        self,
+    ) -> (
+        GestionnaireQuetes,
+        GestionnaireInventaire,
+        GestionnaireInterlocuteurs,
+    ) {
+        (
+            self.gestionnaire_quetes,
+            self.gestionnaire_inventaire,
+            self.gestionnaire_interlocuteurs,
+        )
     }
 
     pub fn into_gestionnaire_quetes(self) -> GestionnaireQuetes {
@@ -142,6 +168,10 @@ impl Monde {
         &self.gestionnaire_quetes
     }
 
+    pub fn inventaire(&self) -> &GestionnaireInventaire {
+        &self.gestionnaire_inventaire
+    }
+
     pub fn gestionnaire_interlocuteurs(&self) -> &GestionnaireInterlocuteurs {
         &self.gestionnaire_interlocuteurs
     }
@@ -150,11 +180,27 @@ impl Monde {
         self.file_evenements.consommer()
     }
 
+    fn enregistrer_evenement(&mut self, evenement: EvenementJeu) {
+        match &evenement {
+            EvenementJeu::ObjetRamasse { quete, .. } => {
+                self.gestionnaire_inventaire.ramasser(quete);
+            }
+            EvenementJeu::QueteTerminee(id) => {
+                if let Some(recompense) = self.gestionnaire_quetes.recompense(id) {
+                    self.gestionnaire_inventaire
+                        .crediter_recompense(id, recompense);
+                }
+            }
+            _ => {}
+        }
+        self.file_evenements.pousser(evenement);
+    }
+
     pub fn mettre_a_jour(&mut self, dt: f32, entrees: &Entrees) {
         if self.capture_demandee || self.fin_demandee {
             return;
         }
-        self.avancer_scan(dt);
+        self.avancer_scan(dt, entrees.interagir_maintenu);
         self.gestionnaire_joueur
             .deplacer(&mut self.physique, entrees, dt);
         self.physique.step();
@@ -165,6 +211,87 @@ impl Monde {
 
     pub fn position_joueur(&self) -> Vec3 {
         self.gestionnaire_joueur.position(&self.physique)
+    }
+
+    pub fn objectifs_quietes(&self) -> Vec<ObjectifQuete> {
+        let mut objectifs = Vec::new();
+        for etat in self.gestionnaire_quetes.journal() {
+            if !etat.acceptee {
+                continue;
+            }
+            if etat.terminee {
+                if let Some(position) = self
+                    .gestionnaire_interlocuteurs
+                    .position_donneur_quete(&etat.id)
+                {
+                    objectifs.push(ObjectifQuete {
+                        quete: etat.id.clone(),
+                        position,
+                        terminee: true,
+                        cible_au_sol: false,
+                        index_objet: None,
+                    });
+                }
+                continue;
+            }
+            let Some(definition) = self.gestionnaire_quetes.definition(&etat.id) else {
+                continue;
+            };
+            match definition.type_quete {
+                TypeQuete::Poursuite => {
+                    if self.trace_courante_active().is_some() {
+                        continue;
+                    }
+                    if let Some(position) = self
+                        .gestionnaire_interlocuteurs
+                        .position_cible_quete(&etat.id)
+                    {
+                        objectifs.push(ObjectifQuete {
+                            quete: etat.id.clone(),
+                            position,
+                            terminee: false,
+                            cible_au_sol: false,
+                            index_objet: None,
+                        });
+                    }
+                }
+                TypeQuete::Collecte { objets_requis } => {
+                    let Some((ramasses, _)) = self.gestionnaire_quetes.progression(&etat.id) else {
+                        continue;
+                    };
+                    if ramasses >= objets_requis {
+                        if let Some(position) = self
+                            .gestionnaire_interlocuteurs
+                            .position_donneur_quete(&etat.id)
+                        {
+                            objectifs.push(ObjectifQuete {
+                                quete: etat.id.clone(),
+                                position,
+                                terminee: false,
+                                cible_au_sol: false,
+                                index_objet: None,
+                            });
+                        }
+                        continue;
+                    }
+                    for (index, objet) in self.objets.iter().enumerate() {
+                        if objet.quete != etat.id
+                            || self.gestionnaire_quetes.objet_ramasse(&etat.id, index)
+                        {
+                            continue;
+                        }
+                        objectifs.push(ObjectifQuete {
+                            quete: etat.id.clone(),
+                            position: objet.position,
+                            terminee: false,
+                            cible_au_sol: true,
+                            index_objet: Some(index),
+                        });
+                    }
+                }
+            }
+        }
+        objectifs
     }
 
     fn mettre_a_jour_pelouses(&mut self) {
@@ -276,10 +403,13 @@ impl Monde {
         self.message_analyse = None;
     }
 
-    fn avancer_scan(&mut self, dt: f32) {
+    fn avancer_scan(&mut self, dt: f32, maintenu: bool) {
         let Some(scan) = &mut self.scan else {
             return;
         };
+        if !maintenu {
+            return;
+        }
         scan.temps += dt.max(0.0);
         if scan.temps < DUREE_SCAN {
             return;
@@ -300,7 +430,7 @@ impl Monde {
             .analyser_trace(&scan.quete, &scan.trace)
         {
             self.message_analyse = Some(trace.replique_analyse);
-            self.file_evenements.pousser(evenement);
+            self.enregistrer_evenement(evenement);
         }
     }
 
@@ -340,8 +470,15 @@ impl Monde {
     }
 
     pub fn interactif_a_portee(&self) -> Option<&str> {
+        let position_joueur = self.position_joueur();
+        if self
+            .gestionnaire_interlocuteurs
+            .interaction_bloquee_par_trace(position_joueur, &self.gestionnaire_quetes)
+        {
+            return None;
+        }
         self.gestionnaire_interlocuteurs
-            .interactif_a_portee(self.position_joueur())
+            .interactif_a_portee(position_joueur)
     }
 
     pub fn interagir(&mut self) {
@@ -350,6 +487,12 @@ impl Monde {
         }
         self.message_analyse = None;
         let position_joueur = self.position_joueur();
+        if self
+            .gestionnaire_interlocuteurs
+            .interaction_bloquee_par_trace(position_joueur, &self.gestionnaire_quetes)
+        {
+            return;
+        }
         if let Some(resultat) = self
             .gestionnaire_interlocuteurs
             .interagir(position_joueur, &mut self.gestionnaire_quetes)
@@ -364,7 +507,7 @@ impl Monde {
         if let Some(indice) = self.indice_objet_a_portee() {
             let id_quete = self.objets[indice].quete.clone();
             if let Some(evenement) = self.gestionnaire_quetes.ramasser(&id_quete, indice) {
-                self.file_evenements.pousser(evenement);
+                self.enregistrer_evenement(evenement);
             }
         }
     }
@@ -377,7 +520,7 @@ impl Monde {
             deplacement,
         } = resultat;
         for evenement in evenements {
-            self.file_evenements.pousser(evenement);
+            self.enregistrer_evenement(evenement);
         }
         if capture {
             self.capture_demandee = true;

@@ -58,7 +58,7 @@ exécute `ActionApplication::Quitter` ; la croix conserve la sortie directe.
 `assets/scenes/menu.ron` décrit sa disposition via `menu::schema` ;
 `menu::geometrie` construit les données pures et `menu.rs` assemble les ressources GPU.
 `assets/palette.ron` est chargé une fois par `game::palette` ; les schémas
-résolvent les 44 couleurs de base, les 49 rôles/alias ou les valeurs inline
+résolvent les 45 couleurs de base, les 50 rôles/alias ou les valeurs inline
 avant de produire les données pures partagées.
 Les maillages avec alpha sont dessinés après les opaques, triés de l'arrière
 vers l'avant, avec blending et sans écriture de profondeur (M4b1).
@@ -72,6 +72,11 @@ Une `FileEvenements` (`VecDeque`) est consommée par `Jeu` pour les transitions
 et la fin de démo. `Scene` reçoit les
 identifiants des quêtes acceptées pour afficher ou masquer les indicateurs néon.
 La collecte avec `E` reste dans la simulation pure, sans collider.
+`GestionnaireInventaire` conserve les objets regroupés, les soldes de monnaies et
+les récompenses déjà créditées ; il est alimenté par les événements de simulation
+et transmis entre les scenes avec les autres gestionnaires. `Jeu` possède un
+overlay pur `Aucun`, `Journal` ou `Inventaire` : ces interfaces gèlent la
+simulation et `Échap` les ferme avant de basculer la pause.
 Les définitions des interlocuteurs sont centralisées dans
 `assets/interlocuteurs.ron`. `GestionnaireInterlocuteurs` charge ce fichier,
 résout les placements des scenes par identifiant et conserve les instances,
@@ -79,16 +84,23 @@ les étapes et les dialogues. `Monde` délègue ces opérations au gestionnaire 
 il conserve le gestionnaire du joueur, Rapier, les objets et la synchronisation des colliders.
 `SessionPartie` transmet les gestionnaires entre les scenes.
 Les traces de poursuite sont déclarées dans `assets/scenes/cyberpunk.ron` et
-les étapes du rebelle référencent la trace à analyser. `Monde` avance le scan
-en temps fixe, enregistre la trace dans `GestionnaireQuetes` et expose la
-visibilité ainsi que le message de position révélée. `Scene` dessine les
-particules et l'anneau de scan en CPU, sans modifier la simulation pure.
+les étapes du rebelle référencent la trace à analyser. `Monde` avance le scan de
+3 secondes en temps fixe uniquement quand `E` est maintenu ; relâcher la touche
+met la progression en pause. Tant qu'une trace est requise, la flèche et les
+interactions du rebelle sont bloquées. À la fin, le scan enregistre la trace
+dans `GestionnaireQuetes` et révèle sa position. `Scene` dessine les particules
+et l'anneau en CPU, sans modifier la simulation pure.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
 Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
 de mouvement. `Monde` expose les zones actives ; `game::scene::pelouse` calcule
 en CPU la disposition, le vent et la déformation des touffes, tandis que
 `game::scene` assemble un maillage par amas. L'éclairage deux faces est limité
 aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
+Les indicateurs de quête sont déclarés dans les scenes RON avec des décalages
+distincts pour les personnages et les objets au sol. La simulation expose les
+objectifs et leurs index ; `Scene` assemble une flèche ou une coche par objectif.
+Chaque objet possède son propre maillage d'indicateur : partager le tampon
+uniforme de modèle entre instances écraserait leur transformation.
 
 ## Modules actuels
 
@@ -108,17 +120,18 @@ aux herbes via un flag de maillage, sans modifier les autres matériaux (M4b3).
 | `game::palette` | Chargement de `assets/palette.ron` et résolution des couleurs RGB/RGBA, rôles/alias ou valeurs inline |
 | `game::jeu` | Orchestration menu/partie/pause, pas fixe, événements, transitions et sorties |
 | `game::session` | Session active : `Monde`, `Scene`, données RON et changement de scène avec persistance des quêtes |
-| `game::presentation` | Caméra, interfaces egui, overlay de pause, fondus et actions de rendu |
+| `game::presentation` | Caméra, interfaces egui, journal, inventaire 12×6, overlay de pause, fondus et actions de rendu |
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
 | `game::simulation` | Monde physique Rapier, gravité, collisions, dialogues et orchestration des sous-systèmes |
 | `game::simulation::joueur` | `GestionnaireJoueur` : corps, collider, contrôleur Rapier, orientation et mouvement |
 | `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
+| `game::simulation::inventaire` | `GestionnaireInventaire` : objets regroupés, monnaies et récompenses créditées une fois |
 | `game::simulation::interlocuteurs` | `GestionnaireInterlocuteurs` : définitions RON, placements, instances, étapes et dialogues |
 | `game::simulation::evenements` | `EvenementJeu` et `FileEvenements` (`VecDeque`) pour la communication avec `Jeu`/scène/UI |
 | `game::simulation::schema` | Définition déclarative des scenes, placements d’interlocuteurs, objets, traces, indicateurs et zones de pelouse |
-| `game::simulation::quete` | État encapsulé de chaque quête : acceptation, terminaison et objets ramassés |
+| `game::simulation::quete` | État encapsulé de chaque quête et objectifs positionnés pour les indicateurs |
 | `game::scene` | Maillages visuels, modèles glTF, surfaces texturées, pelouse, objets de quête, traces et scan lumineux, indicateurs néon |
 | `game::scene::pelouse` | Disposition déterministe, état de déformation et transformations CPU des touffes |
 | `game::scene::transformation` | Trajet et balayages verticaux purs du scan de poursuite |

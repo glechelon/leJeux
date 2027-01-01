@@ -11,12 +11,13 @@ use anyhow::Context;
 use glam::{Mat4, Vec3};
 
 use crate::animation::{AnglesPieces, AnimationPersonnage};
-use crate::simulation::interlocuteurs::GestionnaireInterlocuteurs;
+use crate::simulation::interlocuteurs::{GestionnaireInterlocuteurs, IndicateurQuete};
+use crate::simulation::quete::ObjectifQuete;
 use crate::simulation::schema::{SceneDonnees, VentScene};
 use crate::simulation::{ScanPoursuite, DEMI_HAUTEUR_PERSONNAGE, ORIENTATION_INITIALE_JOUEUR};
 use engine::graphique::{
     charger_image, chemin_asset, Ambiance, Dispositions, LumierePonctuelle, Maillage, ModeleGltf,
-    RotationsLocales,
+    RotationsLocales, Sommet,
 };
 
 struct IndicateurQueteVisuel {
@@ -24,6 +25,16 @@ struct IndicateurQueteVisuel {
     interlocuteur: usize,
     maillage: Maillage,
     decalage: Vec3,
+}
+
+type GeometrieIndicateur = fn(f32, [f32; 4]) -> (Vec<Sommet>, Vec<u16>);
+
+struct IndicateursVisuels {
+    fleche: Maillage,
+    coche: Maillage,
+    decalage_fleche: Vec3,
+    decalage_fleche_objet: Vec3,
+    decalage_coche: Vec3,
 }
 
 struct TouffeVisuelle {
@@ -39,6 +50,7 @@ struct TouffeVisuelle {
 struct ObjetVisuel {
     maillage: Maillage,
     position: Vec3,
+    indicateur: Option<Maillage>,
 }
 
 struct ParticuleVisuelle {
@@ -73,6 +85,9 @@ pub struct Scene {
     modeles: Vec<(ModeleGltf, Vec3, f32)>,
     interlocuteurs: Vec<(ModeleGltf, Mat4)>,
     indicateurs_quete: Vec<IndicateurQueteVisuel>,
+    indicateurs_visuels: Option<IndicateursVisuels>,
+    objectifs_quietes: Vec<ObjectifQuete>,
+    temps_indicateurs: f32,
     ambiance: Ambiance,
     animation_joueur: AnimationPersonnage,
     animations_interlocuteurs: Vec<AnimationPersonnage>,
@@ -160,9 +175,19 @@ impl Scene {
             let (sommets, indices) = geometrie::geometrie_cube(objet.dimensions, objet.couleur);
             let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
             maillage.definir_contour(queue, false);
+            let indicateur = scene.indicateurs_quete.as_ref().map(|config| {
+                construire_indicateur_objectif(
+                    &config.fleche_objet,
+                    geometrie::geometrie_fleche,
+                    device,
+                    queue,
+                    dispositions,
+                )
+            });
             objets_quete.push(ObjetVisuel {
                 maillage,
                 position: objet.position,
+                indicateur,
             });
         }
         let objets_ramasses = vec![false; objets_quete.len()];
@@ -328,6 +353,30 @@ impl Scene {
             });
         }
 
+        let indicateurs_visuels =
+            scene
+                .indicateurs_quete
+                .as_ref()
+                .map(|config| IndicateursVisuels {
+                    fleche: construire_indicateur_objectif(
+                        &config.fleche,
+                        geometrie::geometrie_fleche,
+                        device,
+                        queue,
+                        dispositions,
+                    ),
+                    coche: construire_indicateur_objectif(
+                        &config.coche,
+                        geometrie::geometrie_coche,
+                        device,
+                        queue,
+                        dispositions,
+                    ),
+                    decalage_fleche: config.fleche.decalage,
+                    decalage_fleche_objet: config.fleche_objet.decalage,
+                    decalage_coche: config.coche.decalage,
+                });
+
         Ok(Self {
             joueur,
             sol,
@@ -344,6 +393,9 @@ impl Scene {
             modeles,
             interlocuteurs: interlocuteurs_visuels,
             indicateurs_quete,
+            indicateurs_visuels,
+            objectifs_quietes: Vec::new(),
+            temps_indicateurs: 0.0,
             ambiance,
             animation_joueur,
             animations_interlocuteurs,
@@ -362,6 +414,8 @@ impl Scene {
         orientation_joueur: f32,
     ) {
         self.mettre_a_jour_vent(dt);
+        self.temps_indicateurs =
+            (self.temps_indicateurs + dt.max(0.0)) % transformation::PERIODE_REBOND_INDICATEUR;
         self.animation_joueur.mettre_a_jour_avec_orientation(
             dt,
             vitesse_joueur,
@@ -418,6 +472,10 @@ impl Scene {
         for ((_, monde), (position, rotation_y)) in self.interlocuteurs.iter_mut().zip(etats) {
             *monde = Mat4::from_translation(*position) * Mat4::from_rotation_y(*rotation_y);
         }
+    }
+
+    pub fn synchroniser_objectifs(&mut self, objectifs: Vec<ObjectifQuete>) {
+        self.objectifs_quietes = objectifs;
     }
 
     pub fn maillages(
@@ -500,11 +558,58 @@ impl Scene {
             let monde_indicateur = *monde * Mat4::from_translation(indicateur.decalage);
             rendus.push((&indicateur.maillage, monde_indicateur));
         }
+        if let Some(visuels) = &self.indicateurs_visuels {
+            for objectif in &self.objectifs_quietes {
+                let (maillage, decalage, rebond) = if objectif.terminee {
+                    (&visuels.coche, visuels.decalage_coche, Vec3::ZERO)
+                } else if objectif.cible_au_sol {
+                    let Some(index) = objectif.index_objet else {
+                        continue;
+                    };
+                    let Some(objet) = self.objets_quete.get(index) else {
+                        continue;
+                    };
+                    let Some(maillage) = objet.indicateur.as_ref() else {
+                        continue;
+                    };
+                    (
+                        maillage,
+                        visuels.decalage_fleche_objet,
+                        transformation::transformation_indicateur(self.temps_indicateurs),
+                    )
+                } else {
+                    (
+                        &visuels.fleche,
+                        visuels.decalage_fleche,
+                        transformation::transformation_indicateur(self.temps_indicateurs),
+                    )
+                };
+                rendus.push((
+                    maillage,
+                    Mat4::from_translation(objectif.position + decalage + rebond),
+                ));
+            }
+        }
         for (maillage, locale) in self.joueur.maillages_avec_rotations(&rotations_joueur) {
             rendus.push((maillage, monde_joueur * locale));
         }
         rendus
     }
+}
+
+fn construire_indicateur_objectif(
+    config: &IndicateurQuete,
+    geometrie: GeometrieIndicateur,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    dispositions: &Dispositions,
+) -> Maillage {
+    let couleur = [config.couleur[0], config.couleur[1], config.couleur[2], 1.0];
+    let (sommets, indices) = geometrie(config.taille, couleur);
+    let maillage = Maillage::nouveau(device, queue, dispositions, &sommets, &indices, None);
+    maillage.definir_emission(queue, true);
+    maillage.definir_contour(queue, true);
+    maillage
 }
 
 fn rotations_pour_animation(angles: &AnglesPieces) -> RotationsLocales {

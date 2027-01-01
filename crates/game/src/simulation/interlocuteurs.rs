@@ -280,6 +280,39 @@ impl GestionnaireInterlocuteurs {
             .map(|interlocuteur| interlocuteur.position)
     }
 
+    pub fn position_donneur_quete(&self, id_quete: &str) -> Option<Vec3> {
+        self.interlocuteurs
+            .iter()
+            .find(|interlocuteur| {
+                interlocuteur
+                    .definition
+                    .quetes
+                    .iter()
+                    .any(|id| id == id_quete)
+            })
+            .map(|interlocuteur| interlocuteur.position)
+    }
+
+    pub fn position_cible_quete(&self, id_quete: &str) -> Option<Vec3> {
+        self.interlocuteurs
+            .iter()
+            .find(|interlocuteur| {
+                interlocuteur.definition.requiert_quete.as_deref() == Some(id_quete)
+            })
+            .map(|interlocuteur| interlocuteur.position)
+    }
+
+    pub fn interaction_bloquee_par_trace(
+        &self,
+        position_joueur: Vec3,
+        quetes: &GestionnaireQuetes,
+    ) -> bool {
+        let Some(index) = self.indice_a_portee(position_joueur) else {
+            return false;
+        };
+        self.trace_requise_non_analysee(index, quetes)
+    }
+
     pub fn interactif_a_portee(&self, position_joueur: Vec3) -> Option<&str> {
         self.indice_a_portee(position_joueur)
             .map(|index| self.interlocuteurs[index].definition.nom.as_str())
@@ -533,6 +566,15 @@ impl GestionnaireInterlocuteurs {
             }
         }
         if resultat.capture {
+            if let Some(id_quete) = self
+                .interlocuteurs
+                .get(dialogue.interlocuteur)
+                .and_then(|interlocuteur| interlocuteur.definition.requiert_quete.clone())
+            {
+                if let Some(evenement) = quetes.terminer(&id_quete) {
+                    resultat.evenements.push(evenement);
+                }
+            }
             resultat.evenements.push(EvenementJeu::CaptureDemandee);
         }
         if let Some((index, position, rotation_y)) = destination {

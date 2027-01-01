@@ -95,6 +95,11 @@ Scene(
             replique_analyse: "Position révélée : le rebelle se trouve au sud-ouest de la ruelle.",
         ),
     ],
+    indicateurs_quete: Some(IndicateursQuete(
+        fleche: IndicateurQuete(decalage: (0.0, 1.55, 0.0), taille: 0.22, couleur: "indicateur_objectif_neon_vert"),
+        fleche_objet: IndicateurQuete(decalage: (0.0, 0.35, 0.0), taille: 0.22, couleur: "indicateur_objectif_neon_vert"),
+        coche: IndicateurQuete(decalage: (0.0, 1.55, 0.0), taille: 0.22, couleur: "indicateur_objectif_neon_vert"),
+    )),
     interlocuteurs: [
         PlacementInterlocuteur(
             id: "pnj_ruelle",

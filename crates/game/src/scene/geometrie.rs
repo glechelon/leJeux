@@ -1,6 +1,6 @@
 use std::f32::consts::TAU;
 
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 
 use engine::graphique::Sommet;
 
@@ -104,6 +104,83 @@ pub(crate) fn geometrie_exclamation(taille: f32, couleur: [f32; 4]) -> (Vec<Somm
     }));
     indices.extend(point_indices.into_iter().map(|index| index + base));
     (sommets, indices)
+}
+
+pub(crate) fn geometrie_fleche(taille: f32, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<u16>) {
+    let mut sommets = Vec::new();
+    let mut indices = Vec::new();
+    let (cube_sommets, cube_indices) = geometrie_cube(
+        Vec3::new(taille * 0.22, taille * 0.7, taille * 0.22),
+        couleur,
+    );
+    ajouter_geometrie(
+        &mut sommets,
+        &mut indices,
+        cube_sommets,
+        cube_indices,
+        Mat4::from_translation(Vec3::new(0.0, taille * 0.55, 0.0)),
+    );
+    let (cone_sommets, cone_indices) = geometrie_cone(taille * 0.35, taille * 0.45, 4, couleur);
+    ajouter_geometrie(
+        &mut sommets,
+        &mut indices,
+        cone_sommets,
+        cone_indices,
+        Mat4::from_translation(Vec3::new(0.0, taille * 0.2, 0.0))
+            * Mat4::from_rotation_z(std::f32::consts::PI),
+    );
+    (sommets, indices)
+}
+
+pub(crate) fn geometrie_coche(taille: f32, couleur: [f32; 4]) -> (Vec<Sommet>, Vec<u16>) {
+    let mut sommets = Vec::new();
+    let mut indices = Vec::new();
+    let (court_sommets, court_indices) = geometrie_cube(
+        Vec3::new(taille * 0.22, taille * 0.5, taille * 0.22),
+        couleur,
+    );
+    ajouter_geometrie(
+        &mut sommets,
+        &mut indices,
+        court_sommets,
+        court_indices,
+        Mat4::from_translation(Vec3::new(-taille * 0.18, taille * 0.05, 0.0))
+            * Mat4::from_rotation_z(std::f32::consts::FRAC_PI_4),
+    );
+    let (long_sommets, long_indices) = geometrie_cube(
+        Vec3::new(taille * 0.22, taille * 0.7, taille * 0.22),
+        couleur,
+    );
+    ajouter_geometrie(
+        &mut sommets,
+        &mut indices,
+        long_sommets,
+        long_indices,
+        Mat4::from_translation(Vec3::new(taille * 0.18, taille * 0.25, 0.0))
+            * Mat4::from_rotation_z(-std::f32::consts::FRAC_PI_4),
+    );
+    (sommets, indices)
+}
+
+fn ajouter_geometrie(
+    sommets: &mut Vec<Sommet>,
+    indices: &mut Vec<u16>,
+    mut nouveaux_sommets: Vec<Sommet>,
+    nouveaux_indices: Vec<u16>,
+    transformation: Mat4,
+) {
+    for sommet in &mut nouveaux_sommets {
+        sommet.position = transformation
+            .transform_point3(Vec3::from(sommet.position))
+            .to_array();
+        sommet.normale = transformation
+            .transform_vector3(Vec3::from(sommet.normale))
+            .normalize()
+            .to_array();
+    }
+    let base = sommets.len() as u16;
+    sommets.extend(nouveaux_sommets);
+    indices.extend(nouveaux_indices.into_iter().map(|index| index + base));
 }
 
 /// Quad vertical orienté +Z, UV de 0 à 1 : v=0 en haut (l'enseigne de la
@@ -273,6 +350,19 @@ mod tests {
         assert!(sommets
             .iter()
             .any(|sommet| (sommet.position[1] - 0.5).abs() < 1e-6));
+    }
+
+    #[test]
+    fn la_fleche_et_la_coche_sont_des_geometries_visibles() {
+        let (fleche, indices_fleche) = geometrie_fleche(0.22, [0.2, 1.0, 0.2, 1.0]);
+        assert!(!fleche.is_empty());
+        assert!(!indices_fleche.is_empty());
+        assert!(fleche.iter().any(|sommet| sommet.position[1] < 0.0));
+
+        let (coche, indices_coche) = geometrie_coche(0.22, [0.2, 1.0, 0.2, 1.0]);
+        assert!(!coche.is_empty());
+        assert!(!indices_coche.is_empty());
+        assert!(coche.iter().all(|sommet| sommet.position[2].abs() > 0.0));
     }
 
     #[test]

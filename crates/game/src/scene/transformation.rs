@@ -7,6 +7,12 @@ const PASSAGES_SCAN: f32 = 3.0;
 const HAUTEUR_SCAN_JOUEUR: f32 = 0.4;
 const HAUTEUR_SCAN_MAX: f32 = 1.8;
 const HAUTEUR_SCAN_MIN: f32 = 0.05;
+const REBOND_INDICATEUR: f32 = 0.12;
+pub(crate) const PERIODE_REBOND_INDICATEUR: f32 = std::f32::consts::TAU / 4.0;
+
+pub(crate) fn transformation_indicateur(temps: f32) -> Vec3 {
+    Vec3::Y * (REBOND_INDICATEUR * (temps * 4.0).sin().abs())
+}
 
 pub(crate) fn transformation_scan(scan: &ScanPoursuite, position_trace: Vec3) -> (Vec3, f32) {
     let progression = scan.progression();
@@ -39,6 +45,17 @@ mod tests {
             position_depart: Vec3::new(0.0, 0.6, 0.0),
             temps,
         }
+    }
+
+    #[test]
+    fn le_rebond_de_l_indicateur_oscille_au_dessus_de_sa_base() {
+        assert_eq!(transformation_indicateur(0.0), Vec3::ZERO);
+        assert!(
+            (transformation_indicateur(std::f32::consts::FRAC_PI_8) - Vec3::Y * REBOND_INDICATEUR)
+                .length()
+                < 1e-6
+        );
+        assert!(transformation_indicateur(std::f32::consts::FRAC_PI_4).length() < 1e-6);
     }
 
     #[test]

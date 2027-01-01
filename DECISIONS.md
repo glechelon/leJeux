@@ -939,3 +939,21 @@ incrémentaux était l'édition de liens.
   différée à M4b6. Checklist verte : 19 TU engine, 78 TU game (1 benchmark
   ignoré), 16 scénarios Cucumber (82 steps) et 13 rendus offscreen. Le parcours
   complet a été validé visuellement par l'utilisateur.
+
+## 2027-01-01 — M4b6 : journal, inventaire, récompenses et scan maintenu
+
+- `GestionnaireInventaire` est un état pur alimenté par les événements existants :
+  objets regroupés, deux monnaies et récompenses créditées une seule fois. Il est
+  transmis entre les scenes et recréé avec une nouvelle partie.
+- `J` et `I` ouvrent des overlays qui gèlent la simulation ; `Échap` les ferme
+  avant de basculer la pause. L'inventaire utilise une grille egui de 12 × 6 slots.
+- Le scan passe à 3 secondes et n'avance que pendant que `E` est maintenu ;
+  relâcher met la progression en pause. Tant qu'une trace est requise, la flèche
+  et les interactions du rebelle sont bloquées.
+- Les indicateurs ont des décalages RON distincts pour les objets au sol et les
+  personnages. Chaque objet possède son propre maillage d'indicateur : partager
+  le tampon uniforme de modèle entre instances écraserait leur transformation.
+- Validation visuelle complète par l'utilisateur, y compris les flèches
+  simultanées et la grille d'inventaire. Checklist : 19 TU engine, 88 TU game
+  (1 benchmark ignoré), 16 scénarios Cucumber (85 steps) et 15 rendus offscreen,
+  tous verts.

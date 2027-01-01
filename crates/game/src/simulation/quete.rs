@@ -1,6 +1,17 @@
 use std::collections::HashSet;
 
+use glam::Vec3;
+
 use super::gestions::QueteScene;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectifQuete {
+    pub quete: String,
+    pub position: Vec3,
+    pub terminee: bool,
+    pub cible_au_sol: bool,
+    pub index_objet: Option<usize>,
+}
 
 pub struct Quete {
     pub definition: QueteScene,

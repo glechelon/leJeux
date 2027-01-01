@@ -12,3 +12,4 @@ Fonctionnalité: Quête de l'assistant
     Quand il se téléporte à côté du PNJ
     Et il appuie sur E 3 fois
     Alors l'écran de fin est affiché
+    Et le joueur possède 100 égalíGraines

@@ -2,22 +2,26 @@ Quetes(
     quetes: [
         Quete(
             id: "poursuite_rebelle",
+            nom: "Poursuite du rebelle",
             repliques_offre: [
                 "Je te confie la poursuite du rebelle : aborde-le au nord.",
             ],
             type_quete: Poursuite,
+            recompense: Some(Recompense(monnaie: Kryptocoin, quantite: 100)),
             repliques_en_cours: [],
             repliques_validation: [],
             repliques_terminees: [],
         ),
         Quete(
             id: "assistant_autonome",
+            nom: "Assistant autonome",
             repliques_offre: [
                 "Tu es là ! J'ai besoin de toi.",
                 "Ramasse 10 composants dispersés dans la prairie.",
                 "Reviens me voir quand tu les auras tous.",
             ],
             type_quete: Collecte(objets_requis: 10),
+            recompense: Some(Recompense(monnaie: Graine, quantite: 100)),
             repliques_en_cours: [
                 "Continue ta collecte dans la prairie.",
                 "Les composants sont près des pelouses.",

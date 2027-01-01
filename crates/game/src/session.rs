@@ -3,6 +3,7 @@ use engine::graphique::ContexteGraphique;
 use crate::scene::Scene;
 use crate::simulation::gestions::GestionnaireQuetes;
 use crate::simulation::interlocuteurs::GestionnaireInterlocuteurs;
+use crate::simulation::inventaire::GestionnaireInventaire;
 use crate::simulation::schema::SceneDonnees;
 use crate::simulation::Monde;
 
@@ -20,6 +21,7 @@ impl SessionPartie {
         Self::nouvelle_avec_gestionnaires(
             donnees,
             gestionnaire_quetes,
+            GestionnaireInventaire::nouveau(),
             gestionnaire_interlocuteurs,
             contexte,
         )
@@ -35,6 +37,7 @@ impl SessionPartie {
         Self::nouvelle_avec_gestionnaires(
             donnees,
             gestionnaire_quetes,
+            GestionnaireInventaire::nouveau(),
             gestionnaire_interlocuteurs,
             contexte,
         )
@@ -43,6 +46,7 @@ impl SessionPartie {
     pub fn nouvelle_avec_gestionnaires(
         donnees: SceneDonnees,
         gestionnaire_quetes: GestionnaireQuetes,
+        gestionnaire_inventaire: GestionnaireInventaire,
         gestionnaire_interlocuteurs: GestionnaireInterlocuteurs,
         contexte: &mut ContexteGraphique,
     ) -> Self {
@@ -50,6 +54,7 @@ impl SessionPartie {
         let monde = Monde::nouveau_avec_gestionnaires(
             &donnees,
             gestionnaire_quetes,
+            gestionnaire_inventaire,
             gestionnaire_interlocuteurs,
         );
         Self {
@@ -65,10 +70,12 @@ impl SessionPartie {
             scene: ancienne_scene,
             ..
         } = self;
-        let (gestionnaire_quetes, gestionnaire_interlocuteurs) = monde.into_gestionnaires();
+        let (gestionnaire_quetes, gestionnaire_inventaire, gestionnaire_interlocuteurs) =
+            monde.into_gestionnaires();
         let nouvelle_session = Self::nouvelle_avec_gestionnaires(
             donnees,
             gestionnaire_quetes,
+            gestionnaire_inventaire,
             gestionnaire_interlocuteurs,
             contexte,
         );

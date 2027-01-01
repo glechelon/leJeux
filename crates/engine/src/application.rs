@@ -84,8 +84,14 @@ pub struct EntreesClavier {
     pub droite: bool,
     /// E enfoncé depuis la dernière image (front unitaire, pas l'état tenu).
     pub interagir: bool,
+    /// E actuellement maintenu.
+    pub interagir_maintenu: bool,
     /// Échap enfoncé depuis la dernière image (front unitaire).
     pub echappe: bool,
+    /// J enfoncé depuis la dernière image (front unitaire).
+    pub journal: bool,
+    /// I enfoncé depuis la dernière image (front unitaire).
+    pub inventaire: bool,
 }
 
 impl EntreesClavier {
@@ -181,6 +187,8 @@ impl Application<'_> {
         let action = (self.fermeture)(contexte, camera, &self.entrees, dt);
         self.entrees.interagir = false;
         self.entrees.echappe = false;
+        self.entrees.journal = false;
+        self.entrees.inventaire = false;
         if action == ActionApplication::Quitter {
             boucle.exit();
             return;
@@ -205,6 +213,15 @@ impl Application<'_> {
                 self.entrees.echappe = true;
             }
         }
+        let etat_e = match &evenement {
+            WindowEvent::KeyboardInput { event, .. } if matches!(&event.logical_key, Key::Character(caractere) if caractere.as_str() == "e") => {
+                Some(event.state)
+            }
+            _ => None,
+        };
+        if let Some(etat) = etat_e {
+            self.entrees.interagir_maintenu = etat == ElementState::Pressed;
+        }
         let consomme = self
             .contexte
             .as_mut()
@@ -213,15 +230,22 @@ impl Application<'_> {
             .map(|(interface, fenetre)| interface.gerer_evenement(&fenetre, &evenement).consumed)
             .unwrap_or(false);
         if consomme {
+            if etat_e.is_some() {
+                self.entrees.interagir_maintenu = false;
+            }
             return;
         }
         match evenement {
             WindowEvent::KeyboardInput { event, .. } => {
-                if event.state == ElementState::Pressed
-                    && !event.repeat
-                    && event.logical_key == Key::Character("e".into())
-                {
-                    self.entrees.interagir = true;
+                if event.state == ElementState::Pressed && !event.repeat {
+                    if let Key::Character(caractere) = &event.logical_key {
+                        match caractere.as_str() {
+                            "e" => self.entrees.interagir = true,
+                            "j" | "J" => self.entrees.journal = true,
+                            "i" | "I" => self.entrees.inventaire = true,
+                            _ => {}
+                        }
+                    }
                 }
                 self.entrees
                     .definir(&event.logical_key, event.state == ElementState::Pressed);

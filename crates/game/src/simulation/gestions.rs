@@ -4,6 +4,7 @@ use anyhow::Context;
 use serde::Deserialize;
 
 use super::evenements::EvenementJeu;
+use super::inventaire::Recompense;
 use super::quete::Quete;
 
 pub const CHEMIN_QUETES: &str = "quêtes.ron";
@@ -18,7 +19,10 @@ struct DonneesQuetes {
 #[serde(rename = "Quete", deny_unknown_fields)]
 struct DonneesQuete {
     id: String,
+    nom: String,
     type_quete: TypeQuete,
+    #[serde(default)]
+    recompense: Option<Recompense>,
     #[serde(default)]
     repliques_offre: Vec<String>,
     #[serde(default)]
@@ -38,7 +42,9 @@ pub enum TypeQuete {
 #[derive(Clone)]
 pub struct QueteScene {
     pub id: String,
+    pub nom: String,
     pub type_quete: TypeQuete,
+    pub recompense: Option<Recompense>,
     pub repliques_offre: Vec<String>,
     pub repliques_en_cours: Vec<String>,
     pub repliques_validation: Vec<String>,
@@ -52,6 +58,15 @@ impl QueteScene {
             TypeQuete::Poursuite => None,
         }
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EtatQuete {
+    pub id: String,
+    pub nom: String,
+    pub acceptee: bool,
+    pub terminee: bool,
+    pub progression: Option<(usize, usize)>,
 }
 
 pub struct QuetesDonnees {
@@ -79,7 +94,9 @@ impl QuetesDonnees {
                 .into_iter()
                 .map(|quete| QueteScene {
                     id: quete.id,
+                    nom: quete.nom,
                     type_quete: quete.type_quete,
+                    recompense: quete.recompense,
                     repliques_offre: quete.repliques_offre,
                     repliques_en_cours: quete.repliques_en_cours,
                     repliques_validation: quete.repliques_validation,
@@ -204,6 +221,23 @@ impl GestionnaireQuetes {
         self.quetes.get(id).map(|quete| &quete.definition)
     }
 
+    pub fn recompense(&self, id: &str) -> Option<Recompense> {
+        self.quetes.get(id)?.definition.recompense
+    }
+
+    pub fn journal(&self) -> Vec<EtatQuete> {
+        self.quetes
+            .values()
+            .map(|quete| EtatQuete {
+                id: quete.definition.id.clone(),
+                nom: quete.definition.nom.clone(),
+                acceptee: quete.acceptee,
+                terminee: quete.terminee,
+                progression: quete.progression(),
+            })
+            .collect()
+    }
+
     pub fn objet_ramasse(&self, id: &str, index: usize) -> bool {
         self.quetes
             .get(id)
@@ -252,6 +286,31 @@ mod tests {
             gestionnaire.progression("assistant_autonome"),
             Some((0, 10))
         );
+    }
+
+    #[test]
+    fn le_journal_expose_les_noms_et_les_recompenses() {
+        let mut gestionnaire = GestionnaireQuetes::embarquees().expect("quêtes embarquées");
+        let journal = gestionnaire.journal();
+        assert_eq!(journal.len(), 2);
+        assert!(journal.iter().all(|quete| !quete.acceptee));
+        assert_eq!(
+            gestionnaire.recompense("poursuite_rebelle"),
+            Some(Recompense {
+                monnaie: super::super::inventaire::Monnaie::Kryptocoin,
+                quantite: 100,
+            })
+        );
+
+        gestionnaire.accepter("assistant_autonome");
+        let journal = gestionnaire.journal();
+        let assistant = journal
+            .iter()
+            .find(|quete| quete.id == "assistant_autonome")
+            .expect("assistant dans le journal");
+        assert_eq!(assistant.nom, "Assistant autonome");
+        assert!(assistant.acceptee);
+        assert!(!assistant.terminee);
     }
 
     #[test]

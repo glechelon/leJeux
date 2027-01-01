@@ -5,7 +5,7 @@ use engine::pas_fixe::PasFixe;
 
 use crate::menu::{Menu, MenuDonnees};
 use crate::palette::Palette;
-use crate::presentation::{self, ActionMenu, ActionPartie};
+use crate::presentation::{self, ActionMenu, ActionPartie, EtatInterfacePartie, OverlayPartie};
 use crate::session::SessionPartie;
 use crate::simulation::evenements::EvenementJeu;
 use crate::simulation::schema::{SceneDonnees, CHEMIN_PRAIRIE};
@@ -24,6 +24,7 @@ pub struct Jeu {
     palette: Palette,
     donnees_menu: MenuDonnees,
     mode: ModeJeu,
+    overlay_partie: OverlayPartie,
     menu: Option<Box<Menu>>,
     session: Option<Box<SessionPartie>>,
     transition: Transition,
@@ -39,6 +40,7 @@ impl Jeu {
             palette,
             donnees_menu,
             mode: ModeJeu::Menu,
+            overlay_partie: OverlayPartie::Aucun,
             menu: None,
             session: None,
             transition: Transition::nouvelle(),
@@ -106,6 +108,7 @@ impl Jeu {
         self.session = Some(Box::new(session));
         self.menu = None;
         self.mode = ModeJeu::Partie { pause: false };
+        self.overlay_partie = OverlayPartie::Aucun;
         self.quitter_demande = false;
     }
 
@@ -117,23 +120,33 @@ impl Jeu {
         dt: f64,
     ) {
         if entrees.echappe && !self.transition.active() {
-            self.basculer_pause();
+            self.fermer_overlay_ou_basculer_pause();
         }
         let pause = match self.mode {
             ModeJeu::Partie { pause } => pause,
             ModeJeu::Menu => return,
         };
 
-        if !pause {
+        if !pause && !self.transition.active() {
+            if entrees.journal {
+                self.basculer_overlay(OverlayPartie::Journal);
+            } else if entrees.inventaire {
+                self.basculer_overlay(OverlayPartie::Inventaire);
+            }
+        }
+        let overlay = self.overlay_partie;
+        let interface_open = overlay != OverlayPartie::Aucun;
+
+        if !pause && !interface_open {
             self.avancer_transition(contexte, dt as f32);
         }
 
         let action = {
             let session = self.session.as_mut().expect("session initialisée");
-            if !pause && !self.transition.active() {
+            if !pause && !interface_open && !self.transition.active() {
                 avancer_simulation(&mut self.pas_fixe, session, entrees, dt as f32);
             }
-            let fin_evenement = if pause {
+            let fin_evenement = if pause || interface_open {
                 false
             } else {
                 traiter_evenements(&mut self.transition, session)
@@ -146,7 +159,7 @@ impl Jeu {
                 session,
                 &self.transition,
                 fin_evenement,
-                pause,
+                EtatInterfacePartie { pause, overlay },
                 dt as f32,
             )
         };
@@ -178,11 +191,30 @@ impl Jeu {
         }
     }
 
+    fn basculer_overlay(&mut self, overlay: OverlayPartie) {
+        self.overlay_partie = if self.overlay_partie == overlay {
+            OverlayPartie::Aucun
+        } else {
+            overlay
+        };
+        self.pas_fixe = PasFixe::nouveau(DT);
+    }
+
+    fn fermer_overlay_ou_basculer_pause(&mut self) {
+        if self.overlay_partie != OverlayPartie::Aucun {
+            self.overlay_partie = OverlayPartie::Aucun;
+            self.pas_fixe = PasFixe::nouveau(DT);
+        } else {
+            self.basculer_pause();
+        }
+    }
+
     fn basculer_pause(&mut self) {
         let ModeJeu::Partie { pause } = &mut self.mode else {
             return;
         };
         *pause = !*pause;
+        self.overlay_partie = OverlayPartie::Aucun;
         self.pas_fixe = PasFixe::nouveau(DT);
     }
 
@@ -190,6 +222,7 @@ impl Jeu {
         self.session = None;
         self.menu = None;
         self.mode = ModeJeu::Menu;
+        self.overlay_partie = OverlayPartie::Aucun;
         self.transition = Transition::nouvelle();
         self.pas_fixe = PasFixe::nouveau(DT);
         self.quitter_demande = false;
@@ -246,10 +279,12 @@ fn synchroniser_scene(session: &mut SessionPartie) {
     let etats_objets = session.monde.etat_objets();
     let etats_traces = session.monde.etats_traces();
     let etats_interlocuteurs = session.monde.etats_interlocuteurs();
+    let objectifs = session.monde.objectifs_quietes();
     let scan = session.monde.scan_en_cours().cloned();
     session.scene.synchroniser_objets(&etats_objets);
     session.scene.synchroniser_traces(&etats_traces);
     session.scene.synchroniser_scan(scan);
+    session.scene.synchroniser_objectifs(objectifs);
     session
         .scene
         .synchroniser_interlocuteurs(&etats_interlocuteurs);
@@ -261,6 +296,7 @@ fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
         reculer: entrees.reculer,
         gauche: entrees.gauche,
         droite: entrees.droite,
+        interagir_maintenu: entrees.interagir_maintenu,
     }
 }
 
@@ -276,6 +312,7 @@ mod tests {
             palette,
             donnees_menu,
             mode: ModeJeu::Menu,
+            overlay_partie: OverlayPartie::Aucun,
             menu: None,
             session: None,
             transition: Transition::nouvelle(),
@@ -309,6 +346,35 @@ mod tests {
         assert!(!jeu.transition.active());
         assert!(jeu.session.is_none());
         assert!(jeu.menu.is_none());
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Aucun);
+    }
+
+    #[test]
+    fn echap_ferme_d_abord_l_overlay_puis_basculer_la_pause() {
+        let mut jeu = jeu_de_test();
+        jeu.mode = ModeJeu::Partie { pause: false };
+        jeu.basculer_overlay(OverlayPartie::Journal);
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Journal);
+
+        jeu.fermer_overlay_ou_basculer_pause();
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Aucun);
+        assert_eq!(jeu.mode, ModeJeu::Partie { pause: false });
+
+        jeu.fermer_overlay_ou_basculer_pause();
+        assert_eq!(jeu.mode, ModeJeu::Partie { pause: true });
+    }
+
+    #[test]
+    fn j_et_i_basculent_les_overlays() {
+        let mut jeu = jeu_de_test();
+        jeu.basculer_overlay(OverlayPartie::Journal);
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Journal);
+
+        jeu.basculer_overlay(OverlayPartie::Inventaire);
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Inventaire);
+
+        jeu.basculer_overlay(OverlayPartie::Inventaire);
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Aucun);
     }
 
     #[test]

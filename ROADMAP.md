@@ -377,17 +377,27 @@ et cohérente avec la capture existante.
 **Vérifié en conditions réelles :** parcours des deux traces, scans, positions
 révélées, fuites et capture validés visuellement par l'utilisateur. Checklist :
 19 TU engine, 78 TU game (1 benchmark ignoré), 16 scénarios Cucumber (82 steps)
-et 13 rendus offscreen, tous verts.
+et 13 rendus offscreen, tous verts. Le scan est renforcé en M4b6 : 3 secondes,
+maintien de `E`, pause à la relâche et verrou des interactions du rebelle.
 
-### M4b6 — Journal, inventaire et récompenses ⬜
-- `J` ouvre le journal de quête ; `I` ouvre l'inventaire des objets ramassés.
-- Indicateur d'objectif : flèche verte en néon rebondissante ; fin de quête :
-  coche verte en néon.
-- Kryptocoin pour le cyberpunk et égalíGraine pour le solarpunk. Récompense
-  cyberpunk : 100 Kryptocoins ; récompense prairie : égalíGraines, quantité à
-  définir.
+### M4b6 — Journal, inventaire et récompenses ✅ *(terminé 2027-01-01)*
+- `J` ouvre le journal de quête ; `I` ouvre l'inventaire dans une grille de
+  12 × 6 slots, avec icônes, empilements et quantités. Les overlays gèlent la
+  simulation et se ferment avec leur touche ou `Échap`.
+- Le scan dure 3 secondes et avance uniquement quand `E` est maintenu ; relâcher
+  met la progression en pause et une jauge l'affiche. Tant qu'une trace est
+  requise, la flèche et les interactions du rebelle sont verrouillées.
+- Une flèche verte néon rebondissante apparaît au-dessus de chaque objet non
+  ramassé ; une coche verte signale la fin d'une quête.
+- Kryptocoin pour le cyberpunk et égalíGraine pour le solarpunk. Les deux
+  quêtes attribuent **100** de leur monnaie respective.
 **Critère :** les deux interfaces sont utilisables, les indicateurs suivent
 l'état des quêtes et les récompenses sont créditées dans la bonne monnaie.
+**Vérifié en conditions réelles :** parcours complet, scan avec pause et reprise,
+verrou du rebelle, flèches simultanées au-dessus des objets, grille d’inventaire,
+journal et récompenses validés visuellement par l'utilisateur. Checklist : 19 TU
+engine, 88 TU game (1 benchmark ignoré), 16 scénarios Cucumber (85 steps) et 15
+rendus offscreen, tous verts.
 
 ### M4b7 — Menu et sortie ✅ *(terminé 2026-12-30)*
 - Ajouter un bouton **Quitter** dans le menu principal.

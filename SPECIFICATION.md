@@ -6,10 +6,10 @@
 
 ## Présentation
 
-La démo actuelle va du menu à la ruelle cyberpunk, puis à la prairie après la
-capture, avant de se terminer avec la quête de l'assistant et un retour au
-menu. L'inventaire complet, les combats et le Chat IA font partie de la suite
-après M4b4 ; ils ne sont pas présents dans la démo actuelle.
+La démo va du menu à la ruelle cyberpunk, puis à la prairie après la capture,
+avant de se terminer avec la quête de l'assistant et un retour au menu. Le
+journal, l'inventaire et les récompenses sont disponibles depuis M4b6 ; les
+combats et le Chat IA font partie de M5.
 
 ## Bien démarrer
 
@@ -34,8 +34,10 @@ après M4b4 ; ils ne sont pas présents dans la démo actuelle.
 
 | Entrée | Comportement | État |
 |---|---|---|
-| `E` | Parler, faire avancer un dialogue, analyser une trace active ou ramasser un composant à proximité. | ✅ |
-| `Échap` en partie | Ouvrir ou fermer l'overlay **Pause**. | ✅ M4b7 |
+| `E` | Parler, faire avancer un dialogue, ramasser un composant ou maintenir pour analyser une trace. | ✅ |
+| `J` | Ouvrir ou fermer le journal de quête ; la simulation est gelée. | ✅ M4b6 |
+| `I` | Ouvrir ou fermer l'inventaire ; la simulation est gelée. | ✅ M4b6 |
+| `Échap` en partie | Fermer l'overlay ouvert, puis ouvrir ou fermer **Pause**. | ✅ M4b7 |
 | `Échap` dans le menu | Aucun effet. | ✅ M4b7 |
 | `F3` | Afficher ou masquer le compteur FPS. | ✅ |
 
@@ -43,8 +45,6 @@ après M4b4 ; ils ne sont pas présents dans la démo actuelle.
 
 | Entrée | Comportement | État |
 |---|---|---|
-| `J` | Ouvrir le journal de quête. | ⬜ M4b6 |
-| `I` | Ouvrir l'inventaire des objets ramassés. | ⬜ M4b6 |
 | `C` | Ouvrir le Chat IA cyberpunk. | ⬜ M5 |
 | `A` / `R` en combat | Matraque / contrer dans le dernier mode de combat. | ⬜ M5 |
 
@@ -93,11 +93,12 @@ Après le dialogue de validation, un écran **Démo terminée** propose un bouto
 ### Poursuite enrichie — ✅ M4b5
 
 Deux résidus électromagnétiques en suspension marquent les anciennes positions
-du rebelle. `E` déclenche depuis le joueur un scan automatique : un anneau
-lumineux horizontal se déplace vers la trace puis balaye la zone de haut en bas
-trois fois. À la fin, un message révèle la position du rebelle. Sans cette
-analyse, son dialogue ne fait pas avancer la poursuite. Les deux analyses sont
-intercalées entre les fuites, puis le dialogue final capture le joueur.
+du rebelle. `E` démarre un scan de **3 secondes** : il avance uniquement quand
+la touche est maintenue, se met en pause si on la relâche et affiche une jauge.
+Tant qu'une trace requise n'est pas analysée, la flèche du rebelle est masquée
+et ses interactions sont bloquées. Après le scan, un message révèle sa position.
+Les deux analyses sont intercalées entre les fuites, puis le dialogue final
+capture le joueur.
 
 ## Quêtes et indicateurs
 
@@ -105,22 +106,20 @@ intercalées entre les fuites, puis le dialogue final capture le joueur.
   acceptation de la quête.
 - **✅ M4b4** : le PNJ de la prairie affiche la progression `n/10` pendant la
   collecte de l'assistant.
-- **⬜ M4b6** : `J` ouvre le journal des quêtes ; `I` ouvre l'inventaire des
-  objets ramassés.
-- **⬜ M4b6** : une flèche verte en néon rebondissante indique l'objectif de
-  quête ; une coche verte en néon signale sa fin.
+- **✅ M4b6** : `J` ouvre le journal des quêtes ; `I` ouvre l'inventaire des
+  objets ramassés. Les deux overlays gèlent la simulation.
+- **✅ M4b6** : une flèche verte néon rebondissante apparaît au-dessus de chaque
+  objet non ramassé ; une coche verte néon signale la fin d'une quête.
 
 ## Inventaire et récompenses
 
-- **✅ M4b4** : la quête de la prairie conserve le nombre de composants ramassés,
-  sans interface d'inventaire.
-- **⬜ M4b6** : l'inventaire permettra de consulter les objets ramassés, notamment
-  dans le cadre de la quête de la prairie.
-- **⬜ M4b6** : deux monnaies sont distinctes — **Kryptocoin** pour le
+- **✅ M4b4** : la quête de la prairie conserve le nombre de composants ramassés.
+- **✅ M4b6** : l'inventaire propose une grille de **12 × 6 slots**, avec des
+  slots vides, une icône carrée par type d'objet et la quantité en bas à droite.
+- **✅ M4b6** : deux monnaies sont distinctes — **Kryptocoin** pour le
   cyberpunk et **égaliGraine** pour le solarpunk.
 - La quête cyberpunk rapporte **100 Kryptocoins**.
-- La récompense de la prairie sera en **égaliGraines**, avec une quantité restant
-  à définir.
+- La quête de la prairie rapporte **100 égalíGraines**.
 
 ## Modes de combat — ⬜ M5
 
@@ -137,7 +136,6 @@ intercalées entre les fuites, puis le dialogue final capture le joueur.
 
 - Concept art des personnages pour la refonte graphique.
 - Inputs et format des OST cyberpunk et solarpunk.
-- Quantité d'égaliGraines récompensée dans la prairie.
 
 ## Annexe — suivi de réalisation
 
@@ -148,5 +146,5 @@ intercalées entre les fuites, puis le dialogue final capture le joueur.
 | Prairie solarpunk enrichie, vent et déformation | ✅ M4b3 |
 | Quête de l'assistant, collecte et fin de démo | ✅ M4b4 |
 | Poursuite enrichie | ✅ M4b5 |
-| Journal, inventaire, indicateurs et récompenses | ⬜ M4b6 |
+| Journal, inventaire, indicateurs et récompenses | ✅ M4b6 |
 | Chat IA et combats | ⬜ M5 |
