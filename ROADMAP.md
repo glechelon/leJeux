@@ -412,17 +412,84 @@ dans le menu principal ; la croix conserve la sortie directe. Checklist : 19 TU
 engine, 71 TU game (1 benchmark ignoré), 16 scénarios Cucumber (74 steps) et 12
 rendus offscreen, tous verts.
 
-## M5 — Chat IA cyberpunk ⬜
-- **Étape 1 — chat** : touche `C`, avec des menus déroulants pour analyser une
-  cible ou aller à une position révélée par l'analyse.
-- **Étape 2 — premier combat** : l'IA combat automatiquement contre le rebelle,
-  avec un affichage tour par tour.
-- **Étape 3 — deuxième combat** : tour par tour avec les attaques taser et
-  matraque.
-- **Étape 4 — troisième combat** : style Zelda, `A` pour la matraque et `R`
-  pour contrer ; le rebelle plus fort gagne puis capture le joueur.
-**Critère :** les quatre étapes sont jouables de bout en bout et les commandes
-sont validées visuellement.
+## Prochain jalon : M5 — Chat IA cyberpunk et combats ⬜
+
+M5 est prioritaire avant les jalons M6. L'analyse et les interactions avec `E`
+restent disponibles comme mécanique alternative ; elles ne sont pas supprimées
+au profit de l'IA.
+
+### M5a — Chat IA ⬜
+- Touche `C`, avec des menus déroulants pour analyser une cible ou aller à une
+  position révélée par l'analyse.
+**Dépendance :** dialogues et scènes cyberpunk existants.
+**Critère :** le chat est utilisable en jeu et ses commandes sont validées
+visuellement.
+
+### M5b — Premier combat de l'IA ⬜
+- L'IA combat automatiquement contre le rebelle, avec un affichage tour par
+  tour.
+**Dépendance :** M5a.
+**Critère :** le premier combat est jouable de bout en bout.
+
+### M5c — Deuxième combat ⬜
+- Combat tour par tour avec les attaques taser et matraque.
+**Dépendance :** M5b.
+**Critère :** les deux attaques et les tours de jeu sont utilisables et validés
+visuellement.
+
+### M5d — Troisième combat et capture ⬜
+- Style Zelda : `A` pour la matraque et `R` pour contrer ; le rebelle plus fort
+  gagne puis capture le joueur.
+- La capture et le fondu marquent la fin du chapitre cyberpunk. L'arrivée
+  solarpunk sera reliée en M6C3, sans ajouter une seconde capture.
+**Dépendance :** M5c.
+**Critère :** le troisième combat, la capture et le fondu sont jouables et
+validés visuellement.
+
+**Critère global M5 :** les quatre étapes sont jouables de bout en bout, les
+commandes sont validées visuellement et la mécanique `E` reste accessible.
+
+## M6 — Open world, ouverture et solarpunk ⬜
+
+### M6a — Menu-planète ⬜
+- Transformer le diorama en petite planète avec le côté solarpunk actuel d'un
+  côté et un côté cyberpunk de l'autre : deux tiers de gratte-ciels, néons et
+  voiture volante.
+- Ajouter des animations périodiques en plus de l'idle : bourrasque qui
+  accélère l'éolienne et fait repousser de l'herbe ; néons et spots lumineux
+  côté cyberpunk.
+**Critère :** les deux faces et leurs animations périodiques sont visibles et
+validées visuellement, sans régression de l'idle existant.
+
+### M6b — Ciel cartoon et astres ⬜
+- Ciel bleu vif et cartoon au-dessus de la prairie.
+- Soleil et lune en forme de roue crantée, cohérents avec la DA des deux
+  territoires.
+**Critère :** les rendus offscreen sont verts et le ciel des scènes est validé
+visuellement.
+
+### M6C1 — Ouverture cyberpunk ⬜
+- Faire débuter le jeu dans l'appartement du personnage, puis le faire passer
+  par le commissariat avant la ruelle.
+**Dépendance :** transitions et scènes existantes.
+**Critère :** le parcours appartement → commissariat → ruelle est jouable et
+validé visuellement, sans régression des contrôles ou des dialogues.
+
+### M6C2 — Installer le village solarpunk ⬜
+- Désert parsemé de bulles solarpunk, avec la prairie actuelle intégrée à l'une
+  d'elles.
+- Village de 5 ou 6 maisons, chacune avec son champ.
+**Dépendance :** ce jalon doit être terminé avant M6C3.
+**Critère :** le village, les maisons, les champs et la prairie dans sa bulle
+sont explorables et validés visuellement ; collisions et transitions sont
+testées.
+
+### M6C3 — Réveil après capture dans le village ⬜
+- Adapter la transition pour faire se réveiller le joueur dans une maison du
+  village, et non directement dans la prairie.
+**Dépendances :** M5d pour la capture et M6C2 pour le village installé.
+**Critère :** capture → fondu → réveil dans une maison → sortie vers le village
+ou la prairie est jouable et validé visuellement, sans deuxième capture.
 
 ## Directions graphique pour la suite
 
