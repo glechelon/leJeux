@@ -44,6 +44,7 @@ mod tests {
             trace: "trace_rebelle_1".to_owned(),
             position_depart: Vec3::new(0.0, 0.6, 0.0),
             temps,
+            source: crate::simulation::SourceScan::ToucheE,
         }
     }
 

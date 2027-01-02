@@ -7,7 +7,7 @@ use crate::session::SessionPartie;
 use crate::simulation::gestions::EtatQuete;
 use crate::simulation::inventaire::Monnaie;
 use crate::simulation::schema::SceneDonnees;
-use crate::simulation::DEMI_HAUTEUR_PERSONNAGE;
+use crate::simulation::{CommandeChat, SourceScan, DEMI_HAUTEUR_PERSONNAGE};
 use crate::transition::Transition;
 
 const COULEUR_PNJ_UI: egui::Color32 = egui::Color32::from_rgb(0x4d, 0xc8, 0xd8);
@@ -23,11 +23,12 @@ pub enum ActionMenu {
     Quitter,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ActionPartie {
     Aucune,
     RevenirAuMenu,
     Quitter,
+    Chat(CommandeChat),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,12 +36,54 @@ pub enum OverlayPartie {
     Aucun,
     Journal,
     Inventaire,
+    Chat,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ConfirmationPoursuite {
+    quete: String,
+    trace: String,
+}
+
+impl ConfirmationPoursuite {
+    fn commande(&self) -> CommandeChat {
+        CommandeChat::PoursuivreRebelle {
+            quete: self.quete.clone(),
+            trace: self.trace.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum FocusConfirmation {
+    #[default]
+    Oui,
+    Non,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct EtatInterfacePartie {
+enum AuteurChat {
+    Jouteur,
+    Assistant,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct MessageChat {
+    auteur: AuteurChat,
+    texte: String,
+}
+
+#[derive(Default)]
+pub struct EtatChat {
+    historique: Vec<MessageChat>,
+    confirmation: Option<ConfirmationPoursuite>,
+    focus_confirmation: FocusConfirmation,
+}
+
+pub struct EtatInterfacePartie<'a> {
     pub pause: bool,
     pub overlay: OverlayPartie,
+    pub chat: &'a mut EtatChat,
 }
 
 #[derive(Default)]
@@ -50,10 +93,127 @@ struct VueInventaire {
     egali_graines: u32,
 }
 
+struct VueChat {
+    commande_courante: Option<CommandeChat>,
+    progression: Option<(SourceScan, f32)>,
+}
+
+impl EtatChat {
+    pub fn enregistrer_commande(&mut self, commande: &CommandeChat) {
+        let (demande, reponse) = match commande {
+            CommandeChat::AnalyserTrace { trace, .. } => {
+                let nom = nom_trace(trace);
+                (
+                    format!("Demande d'analyse de la {nom}."),
+                    format!("Je lance tout de suite l'analyse de la {nom}."),
+                )
+            }
+            CommandeChat::PoursuivreRebelle { .. } => (
+                "Demande de poursuite du rebelle.".to_owned(),
+                "Je me rends au rebelle.".to_owned(),
+            ),
+        };
+        self.historique.push(MessageChat {
+            auteur: AuteurChat::Jouteur,
+            texte: demande,
+        });
+        self.historique.push(MessageChat {
+            auteur: AuteurChat::Assistant,
+            texte: reponse,
+        });
+        self.confirmation = None;
+        self.reinitialiser_navigation();
+    }
+
+    pub fn ajouter_message_assistant(&mut self, texte: String) {
+        self.historique.push(MessageChat {
+            auteur: AuteurChat::Assistant,
+            texte,
+        });
+    }
+
+    pub fn demander_confirmation(&mut self, quete: String, trace: String) {
+        self.confirmation = Some(ConfirmationPoursuite { quete, trace });
+        self.focus_confirmation = FocusConfirmation::Oui;
+        self.historique.push(MessageChat {
+            auteur: AuteurChat::Assistant,
+            texte: "Voulez-vous poursuivre la cible ?".to_owned(),
+        });
+    }
+
+    pub fn annuler_confirmation(&mut self) {
+        if self.confirmation.take().is_some() {
+            self.historique.push(MessageChat {
+                auteur: AuteurChat::Jouteur,
+                texte: "Non.".to_owned(),
+            });
+            self.historique.push(MessageChat {
+                auteur: AuteurChat::Assistant,
+                texte: "Confirmation annulée.".to_owned(),
+            });
+        }
+        self.focus_confirmation = FocusConfirmation::Oui;
+    }
+
+    fn activer_bouton(&mut self, vue: &VueChat) -> Option<CommandeChat> {
+        if vue.progression.is_some() {
+            return None;
+        }
+        if let Some(confirmation) = self.confirmation.clone() {
+            return match self.focus_confirmation {
+                FocusConfirmation::Oui => Some(confirmation.commande()),
+                FocusConfirmation::Non => {
+                    self.annuler_confirmation();
+                    None
+                }
+            };
+        }
+        vue.commande_courante.clone()
+    }
+
+    fn synchroniser_confirmation(&mut self, commande: Option<&CommandeChat>) {
+        let Some(confirmation) = self.confirmation.clone() else {
+            return;
+        };
+        let valide = matches!(
+            commande,
+            Some(CommandeChat::PoursuivreRebelle { quete, trace })
+                if quete == &confirmation.quete && trace == &confirmation.trace
+        );
+        if !valide {
+            self.confirmation = None;
+            self.focus_confirmation = FocusConfirmation::Oui;
+            self.historique.push(MessageChat {
+                auteur: AuteurChat::Assistant,
+                texte: "Confirmation annulée.".to_owned(),
+            });
+        }
+    }
+
+    pub fn signaler_indisponible(&mut self) {
+        self.historique.push(MessageChat {
+            auteur: AuteurChat::Assistant,
+            texte: "Commande indisponible pour le moment.".to_owned(),
+        });
+    }
+
+    pub(crate) fn reinitialiser_navigation(&mut self) {
+        self.focus_confirmation = FocusConfirmation::Oui;
+    }
+}
+
+fn nom_trace(identifiant: &str) -> String {
+    identifiant
+        .strip_prefix("trace_rebelle_")
+        .map(|suffixe| format!("trace rebel {suffixe}"))
+        .unwrap_or_else(|| identifiant.to_owned())
+}
+
 struct VuePartie {
     invite: Option<String>,
     trace_a_portee: bool,
-    progression_scan: Option<f32>,
+    scan_disponible: bool,
+    progression_scan: Option<(SourceScan, f32)>,
     message_analyse: Option<String>,
     objet_a_portee: bool,
     progression: Option<(usize, usize)>,
@@ -65,6 +225,7 @@ struct VuePartie {
     overlay: OverlayPartie,
     journal: Vec<EtatQuete>,
     inventaire: VueInventaire,
+    chat: VueChat,
     opacite: f32,
 }
 
@@ -107,12 +268,14 @@ pub fn afficher_partie(
     session: &SessionPartie,
     transition: &Transition,
     fin_evenement: bool,
-    etat_interface: EtatInterfacePartie,
+    etat_interface: EtatInterfacePartie<'_>,
     dt: f32,
 ) -> ActionPartie {
     let pause = etat_interface.pause;
     let overlay = etat_interface.overlay;
+    let etat_chat = etat_interface.chat;
     let monde = &session.monde;
+    etat_chat.synchroniser_confirmation(monde.commande_chat_courante().as_ref());
     camera.definir_cible(monde.position_joueur() + Vec3::Y * (DEMI_HAUTEUR_PERSONNAGE * 0.75));
     camera.suivre_azimut(monde.orientation_joueur() + std::f32::consts::PI, dt);
     definir_bornes_camera(camera, &session.donnees);
@@ -142,7 +305,9 @@ pub fn afficher_partie(
     let progression_scan = if masquer_interactions {
         None
     } else {
-        monde.scan_en_cours().map(|scan| scan.progression())
+        monde
+            .scan_en_cours()
+            .map(|scan| (scan.source, scan.progression()))
     };
     let scan_en_cours = progression_scan.is_some();
     let objet_a_portee = !fin
@@ -169,7 +334,8 @@ pub fn afficher_partie(
     let maillages = session
         .scene
         .maillages(monde.position_joueur(), &quetes_acceptees);
-    let (journal, inventaire) = if interface_open {
+    let overlay_donnees = matches!(overlay, OverlayPartie::Journal | OverlayPartie::Inventaire);
+    let (journal, inventaire) = if overlay_donnees {
         let journal = monde.gestionnaire_quetes().journal();
         let objets = monde
             .inventaire()
@@ -196,6 +362,7 @@ pub fn afficher_partie(
     let vue = VuePartie {
         invite,
         trace_a_portee,
+        scan_disponible: monde.scan_disponible(),
         progression_scan,
         message_analyse,
         objet_a_portee,
@@ -208,6 +375,12 @@ pub fn afficher_partie(
         overlay,
         journal,
         inventaire,
+        chat: VueChat {
+            commande_courante: monde.commande_chat_courante(),
+            progression: monde
+                .scan_en_cours()
+                .map(|scan| (scan.source, scan.progression())),
+        },
         opacite,
     };
 
@@ -215,7 +388,7 @@ pub fn afficher_partie(
         camera,
         &maillages,
         Some(|ctx: &egui::Context| {
-            afficher_interface_partie(ctx, &vue, &mut action);
+            afficher_interface_partie(ctx, &vue, &mut action, etat_chat);
         }),
     );
     action
@@ -242,7 +415,12 @@ fn couleur_pour_nom(nom: &str) -> egui::Color32 {
     }
 }
 
-fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, action: &mut ActionPartie) {
+fn afficher_interface_partie(
+    ctx: &egui::Context,
+    vue: &VuePartie,
+    action: &mut ActionPartie,
+    etat_chat: &mut EtatChat,
+) {
     afficher_invites(ctx, vue);
     afficher_message_analyse(ctx, vue.message_analyse.as_deref());
     afficher_dialogue(ctx, vue.nom_courant.as_deref(), vue.replique.as_deref());
@@ -259,10 +437,173 @@ fn afficher_interface_partie(ctx: &egui::Context, vue: &VuePartie, action: &mut 
         OverlayPartie::Aucun => {}
         OverlayPartie::Journal => afficher_journal(ctx, &vue.journal),
         OverlayPartie::Inventaire => afficher_inventaire(ctx, &vue.inventaire),
+        OverlayPartie::Chat => afficher_chat(ctx, &vue.chat, etat_chat, action),
     }
     if vue.pause {
         afficher_pause(ctx, action);
     }
+}
+
+fn afficher_chat(
+    ctx: &egui::Context,
+    vue: &VueChat,
+    etat: &mut EtatChat,
+    action: &mut ActionPartie,
+) {
+    gerer_navigation_chat(ctx, vue, etat, action);
+
+    egui::Area::new(egui::Id::new("chat_ia"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::RIGHT_TOP, [-24.0, 24.0])
+        .show(ctx, |ui| {
+            egui::Frame::NONE
+                .fill(egui::Color32::from_black_alpha(220))
+                .stroke(egui::Stroke::new(
+                    2.0_f32,
+                    egui::Color32::from_rgb(0x4d, 0xc8, 0xd8),
+                ))
+                .corner_radius(10.0)
+                .inner_margin(20.0)
+                .show(ui, |ui| {
+                    ui.set_width(640.0);
+                    ui.label(
+                        egui::RichText::new("Chat IA cyberpunk")
+                            .color(egui::Color32::WHITE)
+                            .strong()
+                            .size(28.0),
+                    );
+                    ui.add_space(12.0);
+                    if etat.confirmation.is_none() && vue.progression.is_none() {
+                        if let Some(commande) = vue.commande_courante.clone() {
+                            let texte = match &commande {
+                                CommandeChat::AnalyserTrace { .. } => "Analyser la trace",
+                                CommandeChat::PoursuivreRebelle { .. } => "Poursuivre le rebelle",
+                            };
+                            if ui.selectable_label(true, texte).clicked() {
+                                *action = ActionPartie::Chat(commande);
+                            }
+                        } else {
+                            ui.label("Aucune action disponible.");
+                        }
+                    }
+
+                    if let Some((source, progression)) = vue.progression {
+                        let texte = match source {
+                            SourceScan::Assistant => "Analyse de l'assistant",
+                            SourceScan::ToucheE => "Analyse E",
+                        };
+                        ui.add(
+                            egui::ProgressBar::new(progression.clamp(0.0, 1.0))
+                                .text(format!(
+                                    "{texte} : {} %",
+                                    (progression * 100.0).round() as u32
+                                ))
+                                .desired_width(620.0),
+                        );
+                    }
+                    ui.add_space(8.0);
+                    ui.label("ZQSD : déplacer • E : valider • C/Échap : fermer");
+                    ui.separator();
+                    ui.label("Historique");
+                    egui::ScrollArea::vertical()
+                        .max_height(180.0)
+                        .show(ui, |ui| {
+                            let debut = etat.historique.len().saturating_sub(6);
+                            for message in &etat.historique[debut..] {
+                                let (auteur, couleur) = match message.auteur {
+                                    AuteurChat::Jouteur => {
+                                        ("Jouteur", egui::Color32::from_rgb(0x4d, 0xc8, 0xd8))
+                                    }
+                                    AuteurChat::Assistant => {
+                                        ("Assistant", egui::Color32::from_rgb(0x8f, 0xd8, 0x9a))
+                                    }
+                                };
+                                ui.label(
+                                    egui::RichText::new(format!("{auteur} : {}", message.texte))
+                                        .color(couleur)
+                                        .size(16.0),
+                                );
+                            }
+                        });
+                    if etat.confirmation.is_some() {
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if ui
+                                .selectable_label(
+                                    etat.focus_confirmation == FocusConfirmation::Oui,
+                                    "Oui",
+                                )
+                                .clicked()
+                            {
+                                etat.focus_confirmation = FocusConfirmation::Oui;
+                                if let Some(commande) = etat.activer_bouton(vue) {
+                                    *action = ActionPartie::Chat(commande);
+                                }
+                            }
+                            if ui
+                                .selectable_label(
+                                    etat.focus_confirmation == FocusConfirmation::Non,
+                                    "Non",
+                                )
+                                .clicked()
+                            {
+                                etat.focus_confirmation = FocusConfirmation::Non;
+                                etat.annuler_confirmation();
+                            }
+                            ui.label("Flèches : choisir • E : valider");
+                        });
+                    }
+                });
+        });
+}
+
+fn gerer_navigation_chat(
+    ctx: &egui::Context,
+    vue: &VueChat,
+    etat: &mut EtatChat,
+    action: &mut ActionPartie,
+) {
+    if egui::Popup::is_any_open(ctx) {
+        return;
+    }
+    let gauche = touche_pressee(ctx, egui::Key::ArrowLeft);
+    let droite = touche_pressee(ctx, egui::Key::ArrowRight);
+    let haut = touche_pressee(ctx, egui::Key::ArrowUp);
+    let bas = touche_pressee(ctx, egui::Key::ArrowDown);
+
+    if etat.confirmation.is_some() {
+        if gauche || haut {
+            etat.focus_confirmation = FocusConfirmation::Oui;
+        }
+        if droite || bas {
+            etat.focus_confirmation = FocusConfirmation::Non;
+        }
+    }
+    if touche_pressee(ctx, egui::Key::E) {
+        if let Some(commande) = etat.activer_bouton(vue) {
+            *action = ActionPartie::Chat(commande);
+        }
+    }
+}
+
+fn touche_pressee(ctx: &egui::Context, touche: egui::Key) -> bool {
+    ctx.input_mut(|input| {
+        let mut pressee = false;
+        input.events.retain(|event| match event {
+            egui::Event::Key {
+                key,
+                pressed: true,
+                repeat,
+                modifiers,
+                ..
+            } if *key == touche && modifiers.matches_logically(egui::Modifiers::NONE) => {
+                pressee |= !repeat;
+                false
+            }
+            _ => true,
+        });
+        pressee
+    })
 }
 
 fn afficher_journal(ctx: &egui::Context, quetes: &[EtatQuete]) {
@@ -401,17 +742,18 @@ fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
                 cadre_texte(ui, &format!("E : parler au {nom}"), couleur_pour_nom(nom));
             });
     }
-    if let Some(progression) = vue.progression_scan {
-        afficher_jauge_scan(ctx, progression);
+    if let Some((source, progression)) = vue.progression_scan {
+        afficher_jauge_scan(ctx, source, progression);
     } else if vue.trace_a_portee {
+        let invite = if vue.scan_disponible {
+            "E : analyser la trace"
+        } else {
+            "C : analyser avec le chat"
+        };
         egui::Area::new(egui::Id::new("invite_trace"))
             .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
             .show(ctx, |ui| {
-                cadre_texte(
-                    ui,
-                    "E : analyser la trace",
-                    egui::Color32::from_rgb(0x4d, 0xc8, 0xd8),
-                );
+                cadre_texte(ui, invite, egui::Color32::from_rgb(0x4d, 0xc8, 0xd8));
             });
     }
     if vue.objet_a_portee {
@@ -438,19 +780,23 @@ fn afficher_invites(ctx: &egui::Context, vue: &VuePartie) {
     }
 }
 
-fn afficher_jauge_scan(ctx: &egui::Context, progression: f32) {
+fn afficher_jauge_scan(ctx: &egui::Context, source: SourceScan, progression: f32) {
     egui::Area::new(egui::Id::new("invite_scan"))
         .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -60.0])
         .show(ctx, |ui| {
+            let (titre, instruction) = match source {
+                SourceScan::Assistant => ("Analyse de l'assistant", "Attente de 3 secondes"),
+                SourceScan::ToucheE => ("Analyse", "Maintiens E pour analyser"),
+            };
             ui.add(
                 egui::ProgressBar::new(progression.clamp(0.0, 1.0))
                     .text(format!(
-                        "Analyse : {} %",
+                        "{titre} : {} %",
                         (progression * 100.0).round() as u32
                     ))
                     .desired_width(320.0),
             );
-            ui.label("Maintiens E pour analyser");
+            ui.label(instruction);
         });
 }
 
@@ -650,4 +996,268 @@ fn cadre_texte(ui: &mut egui::Ui, texte: &str, couleur: egui::Color32) {
                     .strong(),
             );
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vue_chat_pour_test() -> VueChat {
+        VueChat {
+            commande_courante: Some(CommandeChat::PoursuivreRebelle {
+                quete: "poursuite_rebelle".to_owned(),
+                trace: "trace_rebelle_1".to_owned(),
+            }),
+            progression: None,
+        }
+    }
+
+    #[test]
+    fn chat_dessine_son_bouton_contextuel() {
+        let contexte = egui::Context::default();
+        let vue = vue_chat_pour_test();
+        let mut etat = EtatChat::default();
+        let mut action = ActionPartie::Aucune;
+        let entree = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(800.0, 600.0),
+            )),
+            ..Default::default()
+        };
+
+        let sortie = contexte.run(entree, |ctx| {
+            afficher_chat(ctx, &vue, &mut etat, &mut action);
+        });
+
+        assert!(!sortie.shapes.is_empty());
+    }
+
+    fn entree_clavier(touche: egui::Key) -> egui::RawInput {
+        let mut entree = entree_clavier_avec_repeat(touche, false);
+        entree.events.push(egui::Event::Key {
+            key: touche,
+            physical_key: Some(touche),
+            pressed: false,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        entree
+    }
+
+    fn entree_clavier_avec_repeat(touche: egui::Key, repeat: bool) -> egui::RawInput {
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(800.0, 600.0),
+            )),
+            events: vec![egui::Event::Key {
+                key: touche,
+                physical_key: Some(touche),
+                pressed: true,
+                repeat,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        }
+    }
+
+    fn taper(
+        contexte: &egui::Context,
+        vue: &VueChat,
+        etat: &mut EtatChat,
+        action: &mut ActionPartie,
+        touche: egui::Key,
+    ) {
+        let _ = contexte.run(entree_clavier(touche), |ctx| {
+            afficher_chat(ctx, vue, etat, action);
+        });
+    }
+
+    #[test]
+    fn e_active_le_bouton_contextuel() {
+        let contexte = egui::Context::default();
+        let vue = vue_chat_pour_test();
+        let mut etat = EtatChat::default();
+        let mut action = ActionPartie::Aucune;
+
+        taper(&contexte, &vue, &mut etat, &mut action, egui::Key::E);
+
+        assert!(matches!(
+            action,
+            ActionPartie::Chat(CommandeChat::PoursuivreRebelle { .. })
+        ));
+    }
+
+    #[test]
+    fn les_fleches_choisissent_oui_ou_non() {
+        let contexte = egui::Context::default();
+        let vue = vue_chat_pour_test();
+        let mut etat = EtatChat::default();
+        let mut action = ActionPartie::Aucune;
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+        assert_eq!(etat.focus_confirmation, FocusConfirmation::Oui);
+        assert_eq!(
+            etat.historique.last().map(|message| message.texte.as_str()),
+            Some("Voulez-vous poursuivre la cible ?")
+        );
+
+        taper(
+            &contexte,
+            &vue,
+            &mut etat,
+            &mut action,
+            egui::Key::ArrowRight,
+        );
+        assert_eq!(etat.focus_confirmation, FocusConfirmation::Non);
+        taper(
+            &contexte,
+            &vue,
+            &mut etat,
+            &mut action,
+            egui::Key::ArrowLeft,
+        );
+        assert_eq!(etat.focus_confirmation, FocusConfirmation::Oui);
+    }
+
+    #[test]
+    fn les_repetitions_e_ne_soumettent_pas() {
+        let contexte = egui::Context::default();
+        let vue = vue_chat_pour_test();
+        let mut etat = EtatChat::default();
+        let mut action = ActionPartie::Aucune;
+
+        let _ = contexte.run(entree_clavier_avec_repeat(egui::Key::E, false), |ctx| {
+            afficher_chat(ctx, &vue, &mut etat, &mut action);
+        });
+        assert!(matches!(action, ActionPartie::Chat(_)));
+
+        action = ActionPartie::Aucune;
+        let _ = contexte.run(entree_clavier_avec_repeat(egui::Key::E, true), |ctx| {
+            afficher_chat(ctx, &vue, &mut etat, &mut action);
+        });
+        assert!(matches!(action, ActionPartie::Aucune));
+    }
+
+    #[test]
+    fn e_confirme_la_poursuite() {
+        let contexte = egui::Context::default();
+        let vue = vue_chat_pour_test();
+        let mut etat = EtatChat::default();
+        let mut action = ActionPartie::Aucune;
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+
+        taper(&contexte, &vue, &mut etat, &mut action, egui::Key::E);
+
+        assert!(matches!(
+            action,
+            ActionPartie::Chat(CommandeChat::PoursuivreRebelle { .. })
+        ));
+    }
+
+    #[test]
+    fn e_annule_la_poursuite_quand_non_est_selectionne() {
+        let contexte = egui::Context::default();
+        let vue = vue_chat_pour_test();
+        let mut etat = EtatChat::default();
+        let mut action = ActionPartie::Aucune;
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+        taper(
+            &contexte,
+            &vue,
+            &mut etat,
+            &mut action,
+            egui::Key::ArrowRight,
+        );
+
+        taper(&contexte, &vue, &mut etat, &mut action, egui::Key::E);
+
+        assert!(etat.confirmation.is_none());
+        assert!(matches!(action, ActionPartie::Aucune));
+        assert_eq!(
+            etat.historique.last().map(|message| message.texte.as_str()),
+            Some("Confirmation annulée.")
+        );
+    }
+
+    #[test]
+    fn reinitialiser_la_navigation_conserve_historique_et_confirmation() {
+        let mut etat = EtatChat::default();
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+        etat.focus_confirmation = FocusConfirmation::Non;
+        let historique = etat.historique.clone();
+        let confirmation = etat.confirmation.clone();
+
+        etat.reinitialiser_navigation();
+
+        assert_eq!(etat.focus_confirmation, FocusConfirmation::Oui);
+        assert_eq!(etat.confirmation, confirmation);
+        assert_eq!(etat.historique, historique);
+    }
+
+    #[test]
+    fn aucune_commande_n_est_acceptee_pendant_un_scan() {
+        let mut vue = vue_chat_pour_test();
+        vue.progression = Some((SourceScan::Assistant, 0.5));
+        let mut etat = EtatChat::default();
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+
+        assert!(etat.activer_bouton(&vue).is_none());
+    }
+
+    #[test]
+    fn confirmation_est_purgee_quand_la_cible_change() {
+        let mut etat = EtatChat::default();
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+        let courante = CommandeChat::PoursuivreRebelle {
+            quete: "poursuite_rebelle".to_owned(),
+            trace: "trace_rebelle_1".to_owned(),
+        };
+        etat.synchroniser_confirmation(Some(&courante));
+        assert!(etat.confirmation.is_some());
+
+        let nouvelle = CommandeChat::AnalyserTrace {
+            quete: "poursuite_rebelle".to_owned(),
+            trace: "trace_rebelle_2".to_owned(),
+        };
+        etat.synchroniser_confirmation(Some(&nouvelle));
+
+        assert!(etat.confirmation.is_none());
+        assert_eq!(
+            etat.historique.last().map(|message| message.texte.as_str()),
+            Some("Confirmation annulée.")
+        );
+    }
+
+    #[test]
+    fn confirmation_est_purgee_sans_cible_courante() {
+        let mut etat = EtatChat::default();
+        etat.demander_confirmation("poursuite_rebelle".to_owned(), "trace_rebelle_1".to_owned());
+
+        etat.synchroniser_confirmation(None);
+
+        assert!(etat.confirmation.is_none());
+    }
+
+    #[test]
+    fn historique_affiche_les_deux_messages_demande() {
+        let mut etat = EtatChat::default();
+
+        etat.enregistrer_commande(&CommandeChat::AnalyserTrace {
+            quete: "poursuite_rebelle".to_owned(),
+            trace: "trace_rebelle_1".to_owned(),
+        });
+
+        assert_eq!(etat.historique.len(), 2);
+        assert_eq!(etat.historique[0].auteur, AuteurChat::Jouteur);
+        assert_eq!(
+            etat.historique[0].texte,
+            "Demande d'analyse de la trace rebel 1."
+        );
+        assert_eq!(etat.historique[1].auteur, AuteurChat::Assistant);
+        assert_eq!(
+            etat.historique[1].texte,
+            "Je lance tout de suite l'analyse de la trace rebel 1."
+        );
+    }
 }

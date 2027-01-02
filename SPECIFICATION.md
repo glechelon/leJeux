@@ -34,18 +34,18 @@ combats et le Chat IA font partie de M5.
 
 | Entrée | Comportement | État |
 |---|---|---|
-| `E` | Parler, faire avancer un dialogue, ramasser un composant ou maintenir pour analyser une trace. | ✅ |
+| `E` | Parler, faire avancer un dialogue, ramasser un composant ou maintenir pour analyser une trace. Le scan est verrouillé au début du jeu. | ✅ |
 | `J` | Ouvrir ou fermer le journal de quête ; la simulation est gelée. | ✅ M4b6 |
 | `I` | Ouvrir ou fermer l'inventaire ; la simulation est gelée. | ✅ M4b6 |
 | `Échap` en partie | Fermer l'overlay ouvert, puis ouvrir ou fermer **Pause**. | ✅ M4b7 |
 | `Échap` dans le menu | Aucun effet. | ✅ M4b7 |
 | `F3` | Afficher ou masquer le compteur FPS. | ✅ |
+| `C` | Ouvrir le chat IA local non bloquant : bouton contextuel Analyser/Poursuivre, ZQSD pour se déplacer, `E` pour valider, flèches pour Oui/Non et historique. | ✅ M5a |
 
 ### Commandes à venir
 
 | Entrée | Comportement | État |
 |---|---|---|
-| `C` | Ouvrir le Chat IA cyberpunk. | ⬜ M5 |
 | `A` / `R` en combat | Matraque / contrer dans le dernier mode de combat. | ⬜ M5 |
 
 ## Déroulé de l'aventure
@@ -98,7 +98,9 @@ la touche est maintenue, se met en pause si on la relâche et affiche une jauge.
 Tant qu'une trace requise n'est pas analysée, la flèche du rebelle est masquée
 et ses interactions sont bloquées. Après le scan, un message révèle sa position.
 Les deux analyses sont intercalées entre les fuites, puis le dialogue final
-capture le joueur.
+capture le joueur. Au début du jeu, le scan `E` est verrouillé : M5a fournit
+l'analyse initiale par le chat local, avec une attente automatique de 3
+secondes, et le déblocage de `E` sera planifié ultérieurement.
 
 ## Quêtes et indicateurs
 
@@ -123,8 +125,14 @@ capture le joueur.
 
 ## Modes de combat — ⬜ M5
 
-1. **Chat IA** : touche `C`, avec des menus déroulants pour analyser une cible
-   ou aller à une position révélée par l'analyse.
+1. **Chat IA local** : touche `C`, overlay non bloquant avec un bouton
+   contextuel **Analyser la trace** ou **Poursuivre le rebelle**. `E` active le
+   bouton, les flèches choisissent **Oui/Non**, ZQSD déplace le joueur. L'analyse
+   assistée dure 3 secondes et affiche quatre résultats intermédiaires. À son
+   terme, l'historique donne les coordonnées `x/z` arrondies et la direction du
+   rebelle, puis demande **Voulez-vous poursuivre la cible ?**. **Oui** lance le
+   pilote automatique avec collisions à 1,5× la vitesse ; **Non** annule la
+   confirmation.
 2. **Premier combat** : l'IA combat automatiquement contre le rebelle, avec un
    affichage tour par tour.
 3. **Deuxième combat** : combat tour par tour avec les attaques **taser** et
@@ -134,6 +142,7 @@ capture le joueur.
 
 ## Éléments à définir
 
+- Déblocage du scan `E` après l'analyse initiale par le chat.
 - Concept art des personnages pour la refonte graphique.
 - Inputs et format des OST cyberpunk et solarpunk.
 

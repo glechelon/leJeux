@@ -82,6 +82,10 @@ pub struct EntreesClavier {
     pub reculer: bool,
     pub gauche: bool,
     pub droite: bool,
+    pub avancer_zqsd: bool,
+    pub reculer_zqsd: bool,
+    pub gauche_zqsd: bool,
+    pub droite_zqsd: bool,
     /// E enfoncé depuis la dernière image (front unitaire, pas l'état tenu).
     pub interagir: bool,
     /// E actuellement maintenu.
@@ -92,16 +96,30 @@ pub struct EntreesClavier {
     pub journal: bool,
     /// I enfoncé depuis la dernière image (front unitaire).
     pub inventaire: bool,
+    /// C enfoncé depuis la dernière image (front unitaire).
+    pub chat: bool,
 }
 
 impl EntreesClavier {
     fn definir(&mut self, touche: &Key, pressée: bool) {
         match touche {
             Key::Character(caractere) => match caractere.as_str() {
-                "z" | "w" => self.avancer = pressée,
-                "s" => self.reculer = pressée,
-                "q" | "a" => self.gauche = pressée,
-                "d" => self.droite = pressée,
+                "z" | "w" => {
+                    self.avancer = pressée;
+                    self.avancer_zqsd = pressée;
+                }
+                "s" => {
+                    self.reculer = pressée;
+                    self.reculer_zqsd = pressée;
+                }
+                "q" | "a" => {
+                    self.gauche = pressée;
+                    self.gauche_zqsd = pressée;
+                }
+                "d" => {
+                    self.droite = pressée;
+                    self.droite_zqsd = pressée;
+                }
                 _ => {}
             },
             Key::Named(nommée) => match nommée {
@@ -112,6 +130,18 @@ impl EntreesClavier {
                 _ => {}
             },
             _ => {}
+        }
+    }
+
+    fn definir_zqsd(&mut self, touche: &Key, pressee: bool) {
+        if let Key::Character(caractere) = touche {
+            match caractere.as_str() {
+                "z" | "w" => self.avancer_zqsd = pressee,
+                "s" => self.reculer_zqsd = pressee,
+                "q" | "a" => self.gauche_zqsd = pressee,
+                "d" => self.droite_zqsd = pressee,
+                _ => {}
+            }
         }
     }
 }
@@ -189,6 +219,7 @@ impl Application<'_> {
         self.entrees.echappe = false;
         self.entrees.journal = false;
         self.entrees.inventaire = false;
+        self.entrees.chat = false;
         if action == ActionApplication::Quitter {
             boucle.exit();
             return;
@@ -208,6 +239,10 @@ impl Application<'_> {
     }
 
     fn gerer_evenement(&mut self, evenement: WindowEvent) {
+        if let WindowEvent::KeyboardInput { event, .. } = &evenement {
+            self.entrees
+                .definir_zqsd(&event.logical_key, event.state == ElementState::Pressed);
+        }
         if let WindowEvent::KeyboardInput { event, .. } = &evenement {
             if est_echappe_presse(&event.logical_key, event.state, event.repeat) {
                 self.entrees.echappe = true;
@@ -230,6 +265,11 @@ impl Application<'_> {
             .map(|(interface, fenetre)| interface.gerer_evenement(&fenetre, &evenement).consumed)
             .unwrap_or(false);
         if consomme {
+            if let WindowEvent::KeyboardInput { event, .. } = &evenement {
+                if event.state == ElementState::Released {
+                    self.entrees.definir(&event.logical_key, false);
+                }
+            }
             if etat_e.is_some() {
                 self.entrees.interagir_maintenu = false;
             }
@@ -243,6 +283,7 @@ impl Application<'_> {
                             "e" => self.entrees.interagir = true,
                             "j" | "J" => self.entrees.journal = true,
                             "i" | "I" => self.entrees.inventaire = true,
+                            "c" | "C" => self.entrees.chat = true,
                             _ => {}
                         }
                     }

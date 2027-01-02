@@ -14,7 +14,7 @@ pub const RAYON_PERSONNAGE: f32 = 0.3;
 pub const ORIENTATION_INITIALE_JOUEUR: f32 = std::f32::consts::PI;
 
 pub use interlocuteurs::{Interlocuteur, PORTEE_INTERACTION};
-pub use monde::{Entrees, Monde, ScanPoursuite, GRAVITE};
+pub use monde::{CommandeChat, Entrees, Monde, ScanPoursuite, SourceScan, TraceChat, GRAVITE};
 
 #[cfg(test)]
 mod tests;

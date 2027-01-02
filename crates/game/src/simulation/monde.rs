@@ -16,6 +16,27 @@ use super::DEMI_HAUTEUR_PERSONNAGE;
 
 pub const GRAVITE: f32 = 20.0;
 const DUREE_SCAN: f32 = 3.0;
+const MESSAGES_ASSISTANT: [(f32, &str); 4] = [
+    (0.0, "Trace de type champ magnétique repéré."),
+    (
+        1.0 / 3.0,
+        "Mesure de la fréquence du champ électromagnétique.",
+    ),
+    (
+        2.0 / 3.0,
+        "Visualisation de la forme du champ électromagnétique.",
+    ),
+    (
+        1.0,
+        "Détermination de la nouvelle position la plus probable.",
+    ),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SourceScan {
+    ToucheE,
+    Assistant,
+}
 
 #[derive(Clone, Debug)]
 pub struct ScanPoursuite {
@@ -23,12 +44,71 @@ pub struct ScanPoursuite {
     pub trace: String,
     pub position_depart: Vec3,
     pub temps: f32,
+    pub source: SourceScan,
 }
 
 impl ScanPoursuite {
     pub fn progression(&self) -> f32 {
         (self.temps / DUREE_SCAN).clamp(0.0, 1.0)
     }
+}
+
+pub(super) fn message_localisation_rebelle(
+    position_joueur: Vec3,
+    position_rebelle: Vec3,
+) -> String {
+    let x = position_rebelle.x.round() as i32;
+    let z = position_rebelle.z.round() as i32;
+    match direction_vers(position_joueur, position_rebelle) {
+        "ici" => format!("Le rebelle a été trouvé aux positions ({x}, {z}), c'est ici."),
+        direction => format!(
+            "Le rebelle a été trouvé aux positions ({x}, {z}), c'est au {direction} de ta position."
+        ),
+    }
+}
+
+fn direction_vers(position_joueur: Vec3, position_rebelle: Vec3) -> &'static str {
+    let ecart = position_rebelle - position_joueur;
+    if ecart.z.abs() <= 0.001 && ecart.x.abs() <= 0.001 {
+        return "ici";
+    }
+    if ecart.z < -0.001 {
+        if ecart.x > 0.001 {
+            return "nord-est";
+        }
+        if ecart.x < -0.001 {
+            return "nord-ouest";
+        }
+        return "nord";
+    }
+    if ecart.z > 0.001 {
+        if ecart.x > 0.001 {
+            return "sud-est";
+        }
+        if ecart.x < -0.001 {
+            return "sud-ouest";
+        }
+        return "sud";
+    }
+    if ecart.x > 0.001 {
+        "est"
+    } else {
+        "ouest"
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TraceChat {
+    pub quete: String,
+    pub trace: String,
+    pub position: Vec3,
+    pub analysee: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CommandeChat {
+    AnalyserTrace { quete: String, trace: String },
+    PoursuivreRebelle { quete: String, trace: String },
 }
 
 struct Objet {
@@ -62,6 +142,8 @@ pub struct Monde {
     objets: Vec<Objet>,
     traces_poursuite: Vec<schema::TracePoursuiteScene>,
     scan: Option<ScanPoursuite>,
+    prochain_message_assistant: usize,
+    scan_debloque: bool,
     message_analyse: Option<String>,
     capture_demandee: bool,
     fin_demandee: bool,
@@ -140,6 +222,8 @@ impl Monde {
             objets,
             traces_poursuite: scene.traces_poursuite.clone(),
             scan: None,
+            prochain_message_assistant: 0,
+            scan_debloque: false,
             message_analyse: None,
             capture_demandee: false,
             fin_demandee: false,
@@ -198,8 +282,10 @@ impl Monde {
 
     pub fn mettre_a_jour(&mut self, dt: f32, entrees: &Entrees) {
         if self.capture_demandee || self.fin_demandee {
+            self.gestionnaire_joueur.annuler_trajet();
             return;
         }
+        self.actualiser_poursuite();
         self.avancer_scan(dt, entrees.interagir_maintenu);
         self.gestionnaire_joueur
             .deplacer(&mut self.physique, entrees, dt);
@@ -385,6 +471,140 @@ impl Monde {
         self.trace_a_portee_active().is_some()
     }
 
+    pub fn scan_disponible(&self) -> bool {
+        self.scan_debloque
+    }
+
+    pub fn traces_chat(&self) -> Vec<TraceChat> {
+        let quetes = self.gestionnaire_quetes.journal();
+        let courante = self.gestionnaire_interlocuteurs.trace_courante();
+        self.traces_poursuite
+            .iter()
+            .filter_map(|trace| {
+                let quete = quetes
+                    .iter()
+                    .find(|quete| {
+                        quete.acceptee
+                            && self
+                                .gestionnaire_quetes
+                                .trace_analysee(&quete.id, &trace.id)
+                    })
+                    .map(|quete| quete.id.clone())
+                    .or_else(|| {
+                        courante
+                            .as_ref()
+                            .filter(|courante| courante.trace == trace.id)
+                            .map(|courante| courante.quete.clone())
+                    })?;
+                if !self.gestionnaire_quetes.quete_acceptee(&quete) {
+                    return None;
+                }
+                Some(TraceChat {
+                    analysee: self.gestionnaire_quetes.trace_analysee(&quete, &trace.id),
+                    quete,
+                    trace: trace.id.clone(),
+                    position: trace.position,
+                })
+            })
+            .collect()
+    }
+
+    pub fn commande_chat_courante(&self) -> Option<CommandeChat> {
+        if self.capture_demandee || self.fin_demandee || self.scan.is_some() {
+            return None;
+        }
+        let courante = self.gestionnaire_interlocuteurs.trace_courante()?;
+        if !self.gestionnaire_quetes.quete_acceptee(&courante.quete) {
+            return None;
+        }
+        let analysee = self
+            .gestionnaire_quetes
+            .trace_analysee(&courante.quete, &courante.trace);
+        Some(if analysee {
+            CommandeChat::PoursuivreRebelle {
+                quete: courante.quete,
+                trace: courante.trace,
+            }
+        } else {
+            CommandeChat::AnalyserTrace {
+                quete: courante.quete,
+                trace: courante.trace,
+            }
+        })
+    }
+
+    pub fn executer_commande_chat(&mut self, commande: &CommandeChat) -> bool {
+        if self.capture_demandee || self.fin_demandee || self.scan.is_some() {
+            return false;
+        }
+        match commande {
+            CommandeChat::AnalyserTrace { quete, trace } => self.analyser_trace_chat(quete, trace),
+            CommandeChat::PoursuivreRebelle { quete, trace } => {
+                self.poursuivre_rebelle(quete, trace)
+            }
+        }
+    }
+
+    fn analyser_trace_chat(&mut self, quete: &str, trace: &str) -> bool {
+        if !self
+            .traces_chat()
+            .iter()
+            .any(|cible| !cible.analysee && cible.quete == quete && cible.trace == trace)
+        {
+            return false;
+        }
+        self.scan = Some(ScanPoursuite {
+            quete: quete.to_owned(),
+            trace: trace.to_owned(),
+            position_depart: self.position_joueur(),
+            temps: 0.0,
+            source: SourceScan::Assistant,
+        });
+        self.prochain_message_assistant = 0;
+        self.message_analyse = None;
+        true
+    }
+
+    fn poursuivre_rebelle(&mut self, quete: &str, trace: &str) -> bool {
+        if !self
+            .traces_chat()
+            .iter()
+            .any(|cible| cible.analysee && cible.quete == quete && cible.trace == trace)
+        {
+            return false;
+        }
+        let Some(destination) = self.gestionnaire_interlocuteurs.position_cible_quete(quete) else {
+            return false;
+        };
+        self.gestionnaire_joueur.definir_trajet(
+            quete.to_owned(),
+            Vec3::new(destination.x, DEMI_HAUTEUR_PERSONNAGE, destination.z),
+        );
+        true
+    }
+
+    pub fn poursuite_active(&self) -> bool {
+        self.gestionnaire_joueur.trajet_actif()
+    }
+
+    fn actualiser_poursuite(&mut self) {
+        let Some(quete) = self.gestionnaire_joueur.trajet_quete().map(str::to_owned) else {
+            return;
+        };
+        let Some(destination) = self
+            .gestionnaire_interlocuteurs
+            .position_cible_quete(&quete)
+        else {
+            self.gestionnaire_joueur.annuler_trajet();
+            return;
+        };
+        self.gestionnaire_joueur.actualiser_destination(Vec3::new(
+            destination.x,
+            DEMI_HAUTEUR_PERSONNAGE,
+            destination.z,
+        ));
+    }
+
     pub fn scan_en_cours(&self) -> Option<&ScanPoursuite> {
         self.scan.as_ref()
     }
@@ -399,19 +619,29 @@ impl Monde {
             trace: self.traces_poursuite[index].id.clone(),
             position_depart: self.position_joueur(),
             temps: 0.0,
+            source: SourceScan::ToucheE,
         });
+        self.prochain_message_assistant = 0;
         self.message_analyse = None;
     }
 
     fn avancer_scan(&mut self, dt: f32, maintenu: bool) {
-        let Some(scan) = &mut self.scan else {
-            return;
+        let (source, temps) = {
+            let Some(scan) = &self.scan else {
+                return;
+            };
+            if scan.source == SourceScan::ToucheE && !maintenu {
+                return;
+            }
+            (scan.source, scan.temps + dt.max(0.0))
         };
-        if !maintenu {
-            return;
+        if let Some(scan) = &mut self.scan {
+            scan.temps = temps;
         }
-        scan.temps += dt.max(0.0);
-        if scan.temps < DUREE_SCAN {
+        if source == SourceScan::Assistant {
+            self.emettre_messages_intermediaires_assistant(temps);
+        }
+        if temps < DUREE_SCAN {
             return;
         }
         let Some(scan) = self.scan.take() else {
@@ -431,6 +661,33 @@ impl Monde {
         {
             self.message_analyse = Some(trace.replique_analyse);
             self.enregistrer_evenement(evenement);
+            if scan.source == SourceScan::Assistant {
+                if let Some(position_rebelle) = self
+                    .gestionnaire_interlocuteurs
+                    .position_cible_quete(&scan.quete)
+                {
+                    let message =
+                        message_localisation_rebelle(self.position_joueur(), position_rebelle);
+                    self.message_analyse = Some(message.clone());
+                    self.enregistrer_evenement(EvenementJeu::MessageAssistant(message));
+                }
+                self.enregistrer_evenement(EvenementJeu::ConfirmationPoursuite {
+                    quete: scan.quete,
+                    trace: scan.trace,
+                });
+            }
+        }
+    }
+
+    fn emettre_messages_intermediaires_assistant(&mut self, temps: f32) {
+        let progression = (temps / DUREE_SCAN).clamp(0.0, 1.0);
+        while self.prochain_message_assistant < MESSAGES_ASSISTANT.len() {
+            let (palier, texte) = MESSAGES_ASSISTANT[self.prochain_message_assistant];
+            if progression < palier {
+                break;
+            }
+            self.enregistrer_evenement(EvenementJeu::MessageAssistant(texte.to_owned()));
+            self.prochain_message_assistant += 1;
         }
     }
 
@@ -441,6 +698,10 @@ impl Monde {
     pub fn teleporter_joueur(&mut self, position: Vec3) {
         self.gestionnaire_joueur
             .teleporter(&mut self.physique, position);
+    }
+
+    pub fn debloquer_scan(&mut self) {
+        self.scan_debloque = true;
     }
 
     fn indice_objet_a_portee(&self) -> Option<usize> {
@@ -501,7 +762,9 @@ impl Monde {
             return;
         }
         if let Some((indice, courante)) = self.trace_a_portee_active() {
-            self.demarrer_scan(indice, courante);
+            if self.scan_debloque {
+                self.demarrer_scan(indice, courante);
+            }
             return;
         }
         if let Some(indice) = self.indice_objet_a_portee() {

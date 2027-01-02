@@ -75,8 +75,11 @@ La collecte avec `E` reste dans la simulation pure, sans collider.
 `GestionnaireInventaire` conserve les objets regroupés, les soldes de monnaies et
 les récompenses déjà créditées ; il est alimenté par les événements de simulation
 et transmis entre les scenes avec les autres gestionnaires. `Jeu` possède un
-overlay pur `Aucun`, `Journal` ou `Inventaire` : ces interfaces gèlent la
-simulation et `Échap` les ferme avant de basculer la pause.
+overlay pur `Aucun`, `Journal`, `Inventaire` ou `Chat`. Le journal et
+l'inventaire gèlent la simulation ; le chat la laisse avancer, avec ZQSD pour
+se déplacer et les flèches pour naviguer, tandis que les interactions `E` sont
+ignorées pendant son ouverture. `Échap` ferme l'overlay avant de
+basculer la pause.
 Les définitions des interlocuteurs sont centralisées dans
 `assets/interlocuteurs.ron`. `GestionnaireInterlocuteurs` charge ce fichier,
 résout les placements des scenes par identifiant et conserve les instances,
@@ -89,7 +92,14 @@ les étapes du rebelle référencent la trace à analyser. `Monde` avance le sca
 met la progression en pause. Tant qu'une trace est requise, la flèche et les
 interactions du rebelle sont bloquées. À la fin, le scan enregistre la trace
 dans `GestionnaireQuetes` et révèle sa position. `Scene` dessine les particules
-et l'anneau en CPU, sans modifier la simulation pure.
+et l'anneau en CPU, sans modifier la simulation pure. Le scan `E` est verrouillé
+au début ; M5a expose au chat local un bouton contextuel **Analyser la trace**
+ou **Poursuivre le rebelle**, activé avec `E`. L'analyse assistée dure 3
+secondes et émet quatre messages intermédiaires. À son terme, la simulation
+émet la position dynamique du rebelle puis `ConfirmationPoursuite` ; `Jeu`
+ajoute ces messages à l'historique et présente **Oui/Non**. **Oui** utilise le
+contrôleur Rapier pour marcher vers la position actuelle du rebelle à 1,5× la
+vitesse, avec annulation manuelle, sans nouvelle dépendance.
 `assets/scenes/prairie.ron` déclare aussi des zones de pelouse. Leurs capteurs
 Rapier sont non bloquants et le contrôleur du joueur les exclut de ses requêtes
 de mouvement. `Monde` expose les zones actives ; `game::scene::pelouse` calcule
@@ -120,12 +130,12 @@ uniforme de modèle entre instances écraserait leur transformation.
 | `game::palette` | Chargement de `assets/palette.ron` et résolution des couleurs RGB/RGBA, rôles/alias ou valeurs inline |
 | `game::jeu` | Orchestration menu/partie/pause, pas fixe, événements, transitions et sorties |
 | `game::session` | Session active : `Monde`, `Scene`, données RON et changement de scène avec persistance des quêtes |
-| `game::presentation` | Caméra, interfaces egui, journal, inventaire 12×6, overlay de pause, fondus et actions de rendu |
+| `game::presentation` | Caméra, interfaces egui, journal, inventaire 12×6, chat local non bloquant, overlay de pause, fondus et actions de rendu |
 | `game::menu` | Disposition RON, géométries pures et assemblage GPU du menu |
 | `game::menu::schema` | Parsing et validation de `assets/scenes/menu.ron` |
 | `game::menu::geometrie` | Primitives et construction pure du décor, du rotor et du dôme |
-| `game::simulation` | Monde physique Rapier, gravité, collisions, dialogues et orchestration des sous-systèmes |
-| `game::simulation::joueur` | `GestionnaireJoueur` : corps, collider, contrôleur Rapier, orientation et mouvement |
+| `game::simulation` | Monde physique Rapier, gravité, collisions, dialogues, commandes de chat et orchestration des sous-systèmes |
+| `game::simulation::joueur` | `GestionnaireJoueur` : corps, collider, contrôleur Rapier, orientation, mouvement et pilote automatique de poursuite |
 | `game::simulation::gestions` | `GestionnaireQuetes` : parsing RON, types de quêtes, états et API de progression |
 | `game::simulation::inventaire` | `GestionnaireInventaire` : objets regroupés, monnaies et récompenses créditées une fois |
 | `game::simulation::interlocuteurs` | `GestionnaireInterlocuteurs` : définitions RON, placements, instances, étapes et dialogues |

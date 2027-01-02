@@ -957,3 +957,81 @@ incrémentaux était l'édition de liens.
   simultanées et la grille d'inventaire. Checklist : 19 TU engine, 88 TU game
   (1 benchmark ignoré), 16 scénarios Cucumber (85 steps) et 15 rendus offscreen,
   tous verts.
+
+## 2027-01-01 — M5a : chat local non bloquant
+
+- `C` ouvre un chat à commandes locales, sans API IA ni nouvelle dépendance.
+  La simulation continue pendant l'overlay, mais les interactions `E` sont
+  ignorées tant qu'il est ouvert.
+- Le chat analyse immédiatement une trace active et téléporte vers une trace déjà
+  analysée. Le scan `E` est verrouillé au début ; son déblocage sera planifié
+  dans un jalon ultérieur.
+
+## 2027-01-01 — M5a : formulaire clavier et analyse temporisée
+
+- Le chat est ancré en haut à droite avec un formulaire **Action → Cible →
+  Soumettre** et un historique Jouteur/Assistant plus bas. La navigation utilise
+  les flèches/ZQSD et `E`, sans dépendance à la souris.
+- La simulation continue pendant le chat, mais le déplacement du joueur et les
+  interactions `E` sont neutralisés pendant la navigation.
+- L'analyse assistée réutilise le scan de 3 secondes avec une source `Assistant`
+  qui avance automatiquement ; le scan `E` conserve son maintien de touche et
+  reste verrouillé au début. Cette entrée révisée remplace le fonctionnement
+  immédiat décrit dans l'entrée précédente.
+
+## 2027-01-01 — M5a : navigation séparée et poursuite automatique
+
+- Les flèches pilotent le chat pendant que ZQSD déplace le joueur ; `E` valide
+  le formulaire et les interactions `E` restent ignorées pendant son ouverture.
+- L'action **Poursuivre le rebelle** remplace la téléportation par un trajet
+  automatique avec collisions vers la position actuelle du rebelle, à 1,5× la
+  vitesse normale. Le trajet s'arrête à portée d'interaction et est annulé par
+  une entrée manuelle.
+- Cette entrée révisée remplace la neutralisation du déplacement et la
+  téléportation vers la trace décrites dans l'entrée précédente.
+
+## 2027-01-02 — M5a : listes progressives et réponse dynamique
+
+- Les listes **Action** et **Cible** s'ouvrent avec les flèches ou `E`, se
+  changent avec les flèches et se valident avec `E`, puis le focus avance vers
+  **Soumettre**. ZQSD continue de déplacer le joueur pendant le chat.
+- À la fin de l'analyse assistée, la simulation émet
+  `EvenementJeu::MessageAssistant` avec les coordonnées `x/z` arrondies et la
+  direction actuelle du rebelle. `Jeu` ajoute ce message à l'historique du chat ;
+  le message de scan utilise également cette localisation dynamique.
+- Cette entrée révise la navigation par listes simples et la réponse statique
+  décrite dans les entrées précédentes, sans nouvelle dépendance.
+
+## 2027-01-02 — M5a : robustesse clavier et poursuite vérifiée
+
+- Les répétitions de touches sont ignorées dans le chat : maintenir `E` ou une
+  flèche ne fait plus avancer le formulaire ni soumettre plusieurs commandes.
+  La fermeture du chat réinitialise son formulaire sans effacer l'historique.
+- La direction du message assistant est formulée par rapport à la position du
+  joueur, cohérente avec le vecteur joueur → rebelle utilisé par la simulation.
+  Le scan `E` conserve sa réplique RON ; seule l'analyse assistée utilise cette
+  localisation dynamique.
+- Le scénario Cucumber de poursuite laisse le pilote automatique arriver au
+  rebelle au lieu de le téléporter, afin de vérifier le trajet avec collisions.
+
+## 2027-01-02 — M5a : boutons contextuels et confirmation de poursuite
+
+- Les listes Action/Cible/Soumettre sont remplacées par un bouton contextuel
+  unique : `Monde::commande_chat_courante` choisit **Analyser la trace** ou
+  **Poursuivre le rebelle** selon la trace courante, sans sélecteur de cible.
+- Le scan assisté émet quatre messages intermédiaires aux paliers 0 %, 33 %,
+  66 % et 100 %, puis la position dynamique et `ConfirmationPoursuite`. `Jeu`
+  ajoute la question à l'historique et présente **Oui/Non**.
+- **Oui** exécute la commande de poursuite existante avec le pilote automatique ;
+  **Non** annule la confirmation et revient au bouton contextuel. L'historique
+  est conservé et le scan `E` ne produit pas ces messages du chat.
+
+## 2027-01-02 — M5a : confirmation synchronisée avec la cible
+
+- La confirmation est purgée si la trace courante ou la scène ne correspond plus
+  à la cible demandée, afin d'éviter une question obsolète après un dialogue ou
+  une transition. Aucune commande n'est acceptée pendant un scan.
+- **Non** annule seulement la demande en cours : le bouton **Poursuivre le
+  rebelle** reste disponible pour une nouvelle action explicite. L'historique
+  indique « Confirmation annulée » plutôt qu'une poursuite définitivement
+  annulée.

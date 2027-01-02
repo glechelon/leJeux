@@ -1,5 +1,6 @@
 use super::*;
 
+use super::monde::message_localisation_rebelle;
 use super::schema::SceneDonnees;
 use crate::simulation::evenements::EvenementJeu;
 use crate::simulation::inventaire::Monnaie;
@@ -75,6 +76,7 @@ fn analyser_trace_courante(monde: &mut Monde) {
     for _ in 0..3 {
         monde.mettre_a_jour(DT, &Entrees::default());
     }
+    monde.debloquer_scan();
     assert!(monde.trace_a_portee(), "trace à portée");
     monde.interagir();
     assert!(monde.scan_en_cours().is_some(), "scan démarré");
@@ -93,6 +95,7 @@ fn analyser_trace_courante(monde: &mut Monde) {
 fn le_scan_se_met_en_pause_sans_e_maintenu() {
     let mut monde = monde_neuf();
     dialoguer_rebelle(&mut monde, 3);
+    monde.debloquer_scan();
     let position = monde.position_trace_active().expect("trace active");
     monde.teleporter_joueur(Vec3::new(position.x, DEMI_HAUTEUR_PERSONNAGE, position.z));
     for _ in 0..3 {
@@ -131,6 +134,195 @@ fn le_scan_se_met_en_pause_sans_e_maintenu() {
         monde.mettre_a_jour(DT, &entrees_scan);
     }
     assert!(monde.scan_en_cours().is_none());
+    assert!(!monde.consommer_evenements().iter().any(|evenement| {
+        matches!(
+            evenement,
+            EvenementJeu::MessageAssistant(_) | EvenementJeu::ConfirmationPoursuite { .. }
+        )
+    }));
+}
+
+#[test]
+fn le_scan_e_est_verrouille_au_debut() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    let position = monde.position_trace_active().expect("trace active");
+    monde.teleporter_joueur(Vec3::new(position.x, DEMI_HAUTEUR_PERSONNAGE, position.z));
+    for _ in 0..3 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+
+    assert!(monde.trace_a_portee());
+    assert!(!monde.scan_disponible());
+    monde.interagir();
+    assert!(monde.scan_en_cours().is_none());
+}
+
+#[test]
+fn le_chat_refuse_une_trace_inconnue() {
+    let mut monde = monde_neuf();
+
+    assert!(
+        !monde.executer_commande_chat(&CommandeChat::PoursuivreRebelle {
+            quete: "poursuite_rebelle".to_owned(),
+            trace: "trace_inconnue".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn le_chat_est_refuse_pendant_la_capture() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    analyser_trace_courante(&mut monde);
+    dialoguer_rebelle(&mut monde, 2);
+    analyser_trace_courante(&mut monde);
+    dialoguer_rebelle(&mut monde, 2);
+    assert!(monde.capture_demandee());
+    let cible = monde
+        .traces_chat()
+        .into_iter()
+        .find(|trace| trace.analysee)
+        .expect("trace analysée");
+    let position = monde.position_joueur();
+
+    assert!(
+        !monde.executer_commande_chat(&CommandeChat::PoursuivreRebelle {
+            quete: cible.quete,
+            trace: cible.trace,
+        })
+    );
+    assert_eq!(monde.position_joueur(), position);
+}
+
+#[test]
+fn le_message_d_analyse_utilise_les_coordonnees_et_la_direction_reelles() {
+    let message = message_localisation_rebelle(Vec3::ZERO, Vec3::new(123.4, 0.0, -2345.6));
+
+    assert_eq!(
+        message,
+        "Le rebelle a été trouvé aux positions (123, -2346), c'est au nord-est de ta position."
+    );
+}
+
+#[test]
+fn le_chat_analyse_la_trace_active() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    let cible = monde
+        .traces_chat()
+        .into_iter()
+        .find(|trace| !trace.analysee)
+        .expect("trace à analyser");
+
+    assert!(matches!(
+        monde.commande_chat_courante(),
+        Some(CommandeChat::AnalyserTrace { .. })
+    ));
+    assert!(monde.executer_commande_chat(&CommandeChat::AnalyserTrace {
+        quete: cible.quete.clone(),
+        trace: cible.trace.clone(),
+    }));
+    let scan = monde.scan_en_cours().expect("scan assistant démarré");
+    assert_eq!(scan.source, SourceScan::Assistant);
+    assert!(monde.message_analyse().is_none());
+    for _ in 0..170 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert!(monde.scan_en_cours().is_some());
+    assert!(
+        monde
+            .scan_en_cours()
+            .expect("scan encore actif avant 3 secondes")
+            .progression()
+            < 1.0
+    );
+    for _ in 0..30 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert!(monde.message_analyse().is_some());
+    assert!(monde
+        .gestionnaire_quetes()
+        .trace_analysee(&cible.quete, &cible.trace));
+    let position_rebelle = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle présent");
+    let message_attendu = message_localisation_rebelle(monde.position_joueur(), position_rebelle);
+    let evenements = monde.consommer_evenements();
+    let messages: Vec<&str> = evenements
+        .iter()
+        .filter_map(|evenement| match evenement {
+            EvenementJeu::MessageAssistant(texte) => Some(texte.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(messages.len() >= 4);
+    assert_eq!(
+        &messages[..4],
+        &[
+            "Trace de type champ magnétique repéré.",
+            "Mesure de la fréquence du champ électromagnétique.",
+            "Visualisation de la forme du champ électromagnétique.",
+            "Détermination de la nouvelle position la plus probable.",
+        ]
+    );
+    assert_eq!(messages.last().copied(), Some(message_attendu.as_str()));
+    assert!(evenements.contains(&EvenementJeu::ConfirmationPoursuite {
+        quete: cible.quete.clone(),
+        trace: cible.trace.clone(),
+    }));
+    assert!(matches!(
+        monde.commande_chat_courante(),
+        Some(CommandeChat::PoursuivreRebelle { .. })
+    ));
+    assert!(!monde.executer_commande_chat(&CommandeChat::AnalyserTrace {
+        quete: cible.quete,
+        trace: cible.trace,
+    }));
+}
+
+#[test]
+fn le_chat_lance_la_poursuite_vers_le_rebelle() {
+    let mut monde = monde_neuf();
+    dialoguer_rebelle(&mut monde, 3);
+    let cible = monde
+        .traces_chat()
+        .into_iter()
+        .find(|trace| !trace.analysee)
+        .expect("trace à analyser");
+    assert!(monde.executer_commande_chat(&CommandeChat::AnalyserTrace {
+        quete: cible.quete.clone(),
+        trace: cible.trace.clone(),
+    }));
+    for _ in 0..200 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    let destination = monde
+        .position_interlocuteur("Rebelle")
+        .expect("rebelle présent");
+    let position_avant = monde.position_joueur();
+
+    assert!(
+        monde.executer_commande_chat(&CommandeChat::PoursuivreRebelle {
+            quete: cible.quete,
+            trace: cible.trace,
+        })
+    );
+    assert!(monde.poursuite_active());
+    assert_eq!(monde.position_joueur(), position_avant);
+
+    for _ in 0..10 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    assert!(monde.vitesse_horizontale_joueur().length() > 3.0);
+    for _ in 0..20 {
+        monde.mettre_a_jour(DT, &Entrees::default());
+    }
+    let position = monde.position_joueur();
+    let distance = |position: Vec3| {
+        Vec3::new(position.x - destination.x, 0.0, position.z - destination.z).length()
+    };
+    assert!(distance(position) < distance(position_avant));
 }
 
 #[test]

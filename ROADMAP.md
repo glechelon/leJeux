@@ -414,16 +414,32 @@ rendus offscreen, tous verts.
 
 ## Prochain jalon : M5 — Chat IA cyberpunk et combats ⬜
 
-M5 est prioritaire avant les jalons M6. L'analyse et les interactions avec `E`
-restent disponibles comme mécanique alternative ; elles ne sont pas supprimées
-au profit de l'IA.
+M5 est prioritaire avant les jalons M6. Les interactions avec `E` restent
+disponibles comme mécanique alternative ; le scan `E` est verrouillé au début
+et son déblocage sera planifié ultérieurement.
 
-### M5a — Chat IA ⬜
-- Touche `C`, avec des menus déroulants pour analyser une cible ou aller à une
-  position révélée par l'analyse.
+### M5a — Chat IA ✅ *(terminé 2027-01-02)*
+- Touche `C`, avec un bouton contextuel **Analyser la trace** ou **Poursuivre
+  le rebelle** selon la trace courante, et un historique Jouteur/Assistant.
+- Navigation clavier sans souris : `E` active le bouton contextuel ; les
+  **flèches** choisissent **Oui** ou **Non** dans la confirmation. **ZQSD**
+  déplace le joueur pendant que le chat est ouvert. Le panneau est ancré en haut
+  à droite.
+- Overlay **non bloquant** : la simulation et le déplacement ZQSD continuent ;
+  les interactions `E` sont ignorées pendant l'ouverture du chat.
+- L'analyse assistée dure **3 secondes** et affiche quatre résultats
+  intermédiaires dans l'historique. À son terme, l'assistant donne les
+  coordonnées `x/z` arrondies et la direction du rebelle, puis demande **Oui/Non**
+  pour poursuivre. **Oui** lance le pilote automatique avec collisions à
+  **1,5× la vitesse** ; **Non** annule la confirmation. Le scan `E` reste
+  verrouillé au début.
 **Dépendance :** dialogues et scènes cyberpunk existants.
-**Critère :** le chat est utilisable en jeu et ses commandes sont validées
-visuellement.
+**Critère :** le chat est utilisable au clavier en jeu, la simulation continue
+pendant son ouverture et ses commandes sont validées visuellement.
+**Vérifié en conditions réelles :** bouton contextuel, messages intermédiaires,
+position dynamique, confirmation Oui/Non et pilote automatique validés visuellement
+par l'utilisateur. Checklist : 19 TU engine, 113 TU game (1 benchmark ignoré),
+18 scénarios Cucumber (103 steps) et 15 rendus offscreen, tous verts.
 
 ### M5b — Premier combat de l'IA ⬜
 - L'IA combat automatiquement contre le rebelle, avec un affichage tour par
@@ -447,7 +463,8 @@ visuellement.
 validés visuellement.
 
 **Critère global M5 :** les quatre étapes sont jouables de bout en bout, les
-commandes sont validées visuellement et la mécanique `E` reste accessible.
+commandes sont validées visuellement et les interactions `E` restent
+accessibles, avec le scan débloqué ultérieurement.
 
 ## M6 — Open world, ouverture et solarpunk ⬜
 
