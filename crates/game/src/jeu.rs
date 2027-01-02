@@ -5,7 +5,9 @@ use engine::pas_fixe::PasFixe;
 
 use crate::menu::{Menu, MenuDonnees};
 use crate::palette::Palette;
-use crate::presentation::{self, ActionMenu, ActionPartie, EtatInterfacePartie, OverlayPartie};
+use crate::presentation::{
+    self, ActionMenu, ActionPartie, EtatChat, EtatInterfacePartie, OverlayPartie,
+};
 use crate::session::SessionPartie;
 use crate::simulation::evenements::EvenementJeu;
 use crate::simulation::schema::{SceneDonnees, CHEMIN_PRAIRIE};
@@ -25,6 +27,7 @@ pub struct Jeu {
     donnees_menu: MenuDonnees,
     mode: ModeJeu,
     overlay_partie: OverlayPartie,
+    etat_chat: EtatChat,
     menu: Option<Box<Menu>>,
     session: Option<Box<SessionPartie>>,
     transition: Transition,
@@ -41,6 +44,7 @@ impl Jeu {
             donnees_menu,
             mode: ModeJeu::Menu,
             overlay_partie: OverlayPartie::Aucun,
+            etat_chat: EtatChat::default(),
             menu: None,
             session: None,
             transition: Transition::nouvelle(),
@@ -109,6 +113,7 @@ impl Jeu {
         self.menu = None;
         self.mode = ModeJeu::Partie { pause: false };
         self.overlay_partie = OverlayPartie::Aucun;
+        self.etat_chat = EtatChat::default();
         self.quitter_demande = false;
     }
 
@@ -132,24 +137,32 @@ impl Jeu {
                 self.basculer_overlay(OverlayPartie::Journal);
             } else if entrees.inventaire {
                 self.basculer_overlay(OverlayPartie::Inventaire);
+            } else if entrees.chat {
+                self.basculer_overlay(OverlayPartie::Chat);
             }
         }
         let overlay = self.overlay_partie;
-        let interface_open = overlay != OverlayPartie::Aucun;
+        let overlay_bloquant = overlay_bloque_simulation(overlay);
 
-        if !pause && !interface_open {
+        if !pause && !overlay_bloquant {
             self.avancer_transition(contexte, dt as f32);
         }
 
         let action = {
             let session = self.session.as_mut().expect("session initialisée");
-            if !pause && !interface_open && !self.transition.active() {
-                avancer_simulation(&mut self.pas_fixe, session, entrees, dt as f32);
+            if !pause && !overlay_bloquant && !self.transition.active() {
+                avancer_simulation(
+                    &mut self.pas_fixe,
+                    session,
+                    entrees,
+                    dt as f32,
+                    overlay == OverlayPartie::Chat,
+                );
             }
-            let fin_evenement = if pause || interface_open {
+            let fin_evenement = if pause || overlay_bloquant {
                 false
             } else {
-                traiter_evenements(&mut self.transition, session)
+                traiter_evenements(&mut self.transition, session, &mut self.etat_chat)
             };
             synchroniser_scene(session);
 
@@ -159,7 +172,11 @@ impl Jeu {
                 session,
                 &self.transition,
                 fin_evenement,
-                EtatInterfacePartie { pause, overlay },
+                EtatInterfacePartie {
+                    pause,
+                    overlay,
+                    chat: &mut self.etat_chat,
+                },
                 dt as f32,
             )
         };
@@ -188,10 +205,22 @@ impl Jeu {
             ActionPartie::Aucune => {}
             ActionPartie::RevenirAuMenu => self.revenir_au_menu(),
             ActionPartie::Quitter => self.demander_sortie(),
+            ActionPartie::Chat(commande) => {
+                if let Some(session) = self.session.as_mut() {
+                    if session.monde.executer_commande_chat(&commande) {
+                        self.etat_chat.enregistrer_commande(&commande);
+                    } else {
+                        self.etat_chat.signaler_indisponible();
+                    }
+                }
+            }
         }
     }
 
     fn basculer_overlay(&mut self, overlay: OverlayPartie) {
+        if self.overlay_partie == OverlayPartie::Chat || overlay == OverlayPartie::Chat {
+            self.etat_chat.reinitialiser_navigation();
+        }
         self.overlay_partie = if self.overlay_partie == overlay {
             OverlayPartie::Aucun
         } else {
@@ -202,8 +231,7 @@ impl Jeu {
 
     fn fermer_overlay_ou_basculer_pause(&mut self) {
         if self.overlay_partie != OverlayPartie::Aucun {
-            self.overlay_partie = OverlayPartie::Aucun;
-            self.pas_fixe = PasFixe::nouveau(DT);
+            self.basculer_overlay(OverlayPartie::Aucun);
         } else {
             self.basculer_pause();
         }
@@ -223,6 +251,7 @@ impl Jeu {
         self.menu = None;
         self.mode = ModeJeu::Menu;
         self.overlay_partie = OverlayPartie::Aucun;
+        self.etat_chat = EtatChat::default();
         self.transition = Transition::nouvelle();
         self.pas_fixe = PasFixe::nouveau(DT);
         self.quitter_demande = false;
@@ -233,13 +262,18 @@ impl Jeu {
     }
 }
 
+fn overlay_bloque_simulation(overlay: OverlayPartie) -> bool {
+    matches!(overlay, OverlayPartie::Journal | OverlayPartie::Inventaire)
+}
+
 fn avancer_simulation(
     pas_fixe: &mut PasFixe,
     session: &mut SessionPartie,
     entrees: &EntreesClavier,
     dt: f32,
+    chat_ouvert: bool,
 ) {
-    let entrees_jeu = vers_entrees(entrees);
+    let entrees_jeu = vers_entrees(entrees, chat_ouvert);
     let nombre_pas = pas_fixe.avancer(dt);
     for _ in 0..nombre_pas {
         session.monde.mettre_a_jour(DT, &entrees_jeu);
@@ -255,17 +289,27 @@ fn avancer_simulation(
             .mettre_a_jour_pelouses(DT, session.monde.position_joueur(), &zones_actives);
     }
 
-    if entrees.interagir {
+    if !chat_ouvert && entrees.interagir {
         session.monde.interagir();
     }
 }
 
-fn traiter_evenements(transition: &mut Transition, session: &mut SessionPartie) -> bool {
+fn traiter_evenements(
+    transition: &mut Transition,
+    session: &mut SessionPartie,
+    etat_chat: &mut EtatChat,
+) -> bool {
     let mut fin_evenement = false;
     for evenement in session.monde.consommer_evenements() {
         match evenement {
             EvenementJeu::CaptureDemandee => transition.demarrer(),
             EvenementJeu::FinDemandee => fin_evenement = true,
+            EvenementJeu::MessageAssistant(texte) => {
+                etat_chat.ajouter_message_assistant(texte);
+            }
+            EvenementJeu::ConfirmationPoursuite { quete, trace } => {
+                etat_chat.demander_confirmation(quete, trace);
+            }
             EvenementJeu::QueteAcceptee(_)
             | EvenementJeu::ObjetRamasse { .. }
             | EvenementJeu::TraceAnalysee { .. }
@@ -290,13 +334,28 @@ fn synchroniser_scene(session: &mut SessionPartie) {
         .synchroniser_interlocuteurs(&etats_interlocuteurs);
 }
 
-fn vers_entrees(entrees: &EntreesClavier) -> Entrees {
+fn vers_entrees(entrees: &EntreesClavier, chat_ouvert: bool) -> Entrees {
+    let (avancer, reculer, gauche, droite) = if chat_ouvert {
+        (
+            entrees.avancer_zqsd,
+            entrees.reculer_zqsd,
+            entrees.gauche_zqsd,
+            entrees.droite_zqsd,
+        )
+    } else {
+        (
+            entrees.avancer || entrees.avancer_zqsd,
+            entrees.reculer || entrees.reculer_zqsd,
+            entrees.gauche || entrees.gauche_zqsd,
+            entrees.droite || entrees.droite_zqsd,
+        )
+    };
     Entrees {
-        avancer: entrees.avancer,
-        reculer: entrees.reculer,
-        gauche: entrees.gauche,
-        droite: entrees.droite,
-        interagir_maintenu: entrees.interagir_maintenu,
+        avancer,
+        reculer,
+        gauche,
+        droite,
+        interagir_maintenu: !chat_ouvert && entrees.interagir_maintenu,
     }
 }
 
@@ -313,6 +372,7 @@ mod tests {
             donnees_menu,
             mode: ModeJeu::Menu,
             overlay_partie: OverlayPartie::Aucun,
+            etat_chat: EtatChat::default(),
             menu: None,
             session: None,
             transition: Transition::nouvelle(),
@@ -375,6 +435,52 @@ mod tests {
 
         jeu.basculer_overlay(OverlayPartie::Inventaire);
         assert_eq!(jeu.overlay_partie, OverlayPartie::Aucun);
+    }
+
+    #[test]
+    fn chat_ne_bloque_pas_la_simulation() {
+        assert!(!overlay_bloque_simulation(OverlayPartie::Chat));
+        assert!(!overlay_bloque_simulation(OverlayPartie::Aucun));
+        assert!(overlay_bloque_simulation(OverlayPartie::Journal));
+        assert!(overlay_bloque_simulation(OverlayPartie::Inventaire));
+    }
+
+    #[test]
+    fn chat_separe_navigation_fleches_et_deplacement_zqsd() {
+        let entrees = EntreesClavier {
+            avancer: true,
+            avancer_zqsd: true,
+            interagir: true,
+            interagir_maintenu: true,
+            ..Default::default()
+        };
+
+        let converties = vers_entrees(&entrees, true);
+        assert!(converties.avancer);
+        assert!(!converties.interagir_maintenu);
+
+        let fleches_seules = EntreesClavier {
+            avancer: true,
+            ..Default::default()
+        };
+        assert!(!vers_entrees(&fleches_seules, true).avancer);
+
+        let zqsd_seule = EntreesClavier {
+            avancer_zqsd: true,
+            ..Default::default()
+        };
+        assert!(vers_entrees(&zqsd_seule, false).avancer);
+    }
+
+    #[test]
+    fn c_basculle_le_chat_sans_pause() {
+        let mut jeu = jeu_de_test();
+        jeu.mode = ModeJeu::Partie { pause: false };
+
+        jeu.basculer_overlay(OverlayPartie::Chat);
+
+        assert_eq!(jeu.overlay_partie, OverlayPartie::Chat);
+        assert_eq!(jeu.mode, ModeJeu::Partie { pause: false });
     }
 
     #[test]

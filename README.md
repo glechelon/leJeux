@@ -81,9 +81,15 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
   reste prioritaire pendant 1 seconde après une orbite manuelle, et le zoom
   reste manuel.
 - Les positions de caméra sont bornées depuis les dimensions du sol RON.
-- **`E`** parle, fait avancer un dialogue, ramasse un composant à proximité ou
-  maintient la touche pour analyser une trace. La quête de l'assistant affiche
-  son progression `n/10`, puis un écran de fin permet de revenir au menu.
+- **`E`** parle, fait avancer un dialogue ou ramasse un composant à proximité.
+  Le scan de trace est verrouillé au début du jeu ; son déblocage sera planifié
+  ultérieurement. La quête de l'assistant affiche sa progression `n/10`, puis un
+  écran de fin permet de revenir au menu.
+- **`C`** ouvre le chat IA local non bloquant avec un bouton contextuel
+  **Analyser la trace** ou **Poursuivre le rebelle**. `E` active le bouton,
+  les flèches choisissent **Oui/Non**, ZQSD déplace le joueur. L'analyse
+  assistée affiche quatre résultats intermédiaires puis demande si l'on veut
+  poursuivre. Les interactions `E` du monde sont ignorées pendant l'ouverture.
 - **`J`** ouvre le journal de quête et **`I`** l'inventaire. Ces overlays gèlent
   la simulation et se ferment avec leur touche ou `Échap`.
 
@@ -104,6 +110,18 @@ pas du framerate. Le rendu lit l'état de la simulation, jamais l'inverse.
 - Tant qu'une trace est requise, la flèche et les interactions du rebelle sont
   verrouillées. La position n'est révélée qu'après le scan. Le parcours complet
   a été validé visuellement par l'utilisateur.
+
+## Chat IA local (M5a)
+
+- `C` ouvre un panneau en haut à droite avec un bouton contextuel **Analyser la
+  trace** ou **Poursuivre le rebelle** et un historique Jouteur/Assistant.
+- `E` active le bouton contextuel ; les flèches choisissent **Oui** ou **Non**,
+  ZQSD déplace le joueur simultanément ; la souris n'est pas nécessaire.
+- L'analyse assistée dure 3 secondes et affiche quatre résultats intermédiaires.
+  À son terme, l'assistant donne les coordonnées `x/z` arrondies et la direction
+  actuelle du rebelle, puis demande **Voulez-vous poursuivre la cible ?**. **Oui**
+  lance le pilote automatique avec collisions à 1,5× la vitesse ; **Non** annule
+  la confirmation. Le scan `E` reste verrouillé au début.
 
 ## Journal, inventaire et récompenses (M4b6)
 

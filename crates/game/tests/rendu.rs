@@ -820,6 +820,7 @@ fn les_traces_et_le_scan_sont_rendus() {
         trace: "trace_rebelle_1".to_owned(),
         position_depart: position_joueur,
         temps: 0.9,
+        source: game::simulation::SourceScan::ToucheE,
     }));
     let image_scan = harnais.rendre_avec_ciel(
         &device,

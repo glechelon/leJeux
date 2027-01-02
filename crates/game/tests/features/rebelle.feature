@@ -28,6 +28,26 @@ Fonctionnalité: Contact avec le rebelle
     Et il appuie sur E
     Alors la réplique « Tu veux du travail ? Reste à ma portée. » s'affiche
 
+  Scénario: Le scan E est verrouillé au début
+    Étant donné un personnage au point de départ
+    Quand il accepte la quête du PNJ
+    Et il se téléporte à côté du rebelle
+    Et il appuie sur E 4 fois
+    Et il se téléporte à la trace active
+    Et il appuie sur E
+    Alors aucun scan n'est démarré
+
+  Scénario: Le scan E fonctionne après déblocage
+    Étant donné un personnage au point de départ
+    Quand il accepte la quête du PNJ
+    Et il se téléporte à côté du rebelle
+    Et il appuie sur E 4 fois
+    Et il débloque le scan E pour le test
+    Et il se téléporte à la trace active
+    Et il appuie sur E
+    Et il maintient E pendant 3.2 secondes
+    Alors la position du rebelle est révélée
+
   Scénario: Deux analyses de traces intercalent les fuites puis la capture
     Étant donné un personnage au point de départ
     Quand il accepte la quête du PNJ
@@ -35,15 +55,17 @@ Fonctionnalité: Contact avec le rebelle
     Et il appuie sur E 4 fois
     Alors le rebelle s'est déplacé
     Quand il se téléporte à la trace active
-    Et il appuie sur E
-    Et il maintient E pendant 3.2 secondes
+    Et il analyse la trace active avec le chat
+    Et il attend 3.2 secondes
     Alors la position du rebelle est révélée
-    Quand il se téléporte à côté du rebelle
+    Quand il lance la poursuite avec le chat
+    Alors la poursuite automatique est active
+    Quand il laisse le pilote automatique arriver au rebelle
     Et il appuie sur E 3 fois
     Alors le rebelle s'est encore déplacé
     Quand il se téléporte à la trace active
-    Et il appuie sur E
-    Et il maintient E pendant 3.2 secondes
+    Et il analyse la trace active avec le chat
+    Et il attend 3.2 secondes
     Alors la position du rebelle est révélée
     Quand il se téléporte à côté du rebelle
     Et il appuie sur E 3 fois

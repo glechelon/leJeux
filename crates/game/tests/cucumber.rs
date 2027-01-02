@@ -1,5 +1,5 @@
 use cucumber::{given, then, when, World};
-use game::simulation::{Entrees, Monde};
+use game::simulation::{CommandeChat, Entrees, Monde};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -214,6 +214,65 @@ fn teleporte_a_la_trace_active(monde_jeu: &mut MondeJeu) {
     monde_jeu.simuler(0.1, Entrees::default());
 }
 
+#[when("il débloque le scan E pour le test")]
+fn debloquer_scan_pour_test(monde_jeu: &mut MondeJeu) {
+    monde_jeu.monde().debloquer_scan();
+}
+
+#[when("il analyse la trace active avec le chat")]
+fn analyser_trace_active_avec_chat(monde_jeu: &mut MondeJeu) {
+    let (quete, trace) = {
+        let monde = monde_jeu.monde();
+        let position_active = monde
+            .position_trace_active()
+            .expect("une trace active est disponible");
+        let trace = monde
+            .traces_chat()
+            .into_iter()
+            .find(|trace| !trace.analysee && trace.position == position_active)
+            .expect("la trace active est disponible dans le chat");
+        (trace.quete, trace.trace)
+    };
+    assert!(monde_jeu
+        .monde()
+        .executer_commande_chat(&CommandeChat::AnalyserTrace { quete, trace }));
+}
+
+#[when("il lance la poursuite avec le chat")]
+fn lancer_poursuite_avec_chat(monde_jeu: &mut MondeJeu) {
+    let (quete, trace) = {
+        let monde = monde_jeu.monde();
+        let trace = monde
+            .traces_chat()
+            .into_iter()
+            .find(|trace| trace.analysee)
+            .expect("une position révélée est disponible");
+        (trace.quete, trace.trace)
+    };
+    assert!(monde_jeu
+        .monde()
+        .executer_commande_chat(&CommandeChat::PoursuivreRebelle { quete, trace }));
+}
+
+#[then("la poursuite automatique est active")]
+fn poursuite_automatique_active(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().poursuite_active(),
+        "le pilote automatique devrait être actif"
+    );
+}
+
+#[when("il laisse le pilote automatique arriver au rebelle")]
+fn laisse_pilote_automatique_arriver(monde_jeu: &mut MondeJeu) {
+    for _ in 0..(15.0 / DT) as usize {
+        monde_jeu.simuler(DT, Entrees::default());
+        if monde_jeu.monde().interactif_a_portee() == Some("Rebelle") {
+            return;
+        }
+    }
+    panic!("le pilote automatique n'a pas amen le joueur à portée du rebelle");
+}
+
 #[when(regex = r"il maintient E pendant (\d+(?:\.\d+)?) secondes?")]
 fn maintient_e_pendant(monde_jeu: &mut MondeJeu, secondes: f32) {
     monde_jeu.simuler(
@@ -296,6 +355,14 @@ fn position_rebelle_revelee(monde_jeu: &mut MondeJeu) {
     assert!(
         monde_jeu.monde().message_analyse().is_some(),
         "l analyse de la trace devrait révéler la position"
+    );
+}
+
+#[then("aucun scan n'est démarré")]
+fn aucun_scan_demarre(monde_jeu: &mut MondeJeu) {
+    assert!(
+        monde_jeu.monde().scan_en_cours().is_none(),
+        "le scan E devrait être verrouillé au début"
     );
 }
 
